@@ -1,0 +1,6 @@
+# example log file for the UDL demo
+INFO starting service
+WARN cache is cold
+ERROR could not open /tmp/demo.txt
+INFO retrying "connection"
+ERROR timeout after 30 seconds

@@ -1,0 +1,301 @@
+# Developer Guide – Notepad++
+
+## Overview
+
+Notepad++ is a native macOS clone of Notepad++'s core features built on
+**Scintilla 5.7.0** (Cocoa) and **Lexilla 5.6.0**. The entire application lives
+in one Objective-C++ file [`../app/main.mm`](../../app/main.mm) (~20,000 lines,
+ARC), built via [`../build.sh`](../../build.sh) using `clang++` and `make`. Xcode
+is only used for its command-line developer tools.
+
+**Invariants**
+- The upstream checkout `notepad-plus-plus/` is never modified.
+- The libraries under `src/` (`scintilla`, `lexilla`, `uchardet`,
+  `boostregex`) are static copies and are not edited.
+- No plugin system (by design).
+- All UI text goes through `L(@"English")` with a German translation in the
+  central `de` table; add new keys there.
+
+## Build
+
+```sh
+./scripts/build.sh
+```
+
+Steps:
+1. **Lexilla** is built once via `make` into `src/lexilla/bin/liblexilla.a`.
+2. **Scintilla** (C++ sources + Cocoa Objective-C++ wrapper) is compiled into
+   `build/obj` and linked into `build/libscintilla.a` (incremental).
+3. **Boost.Regex glue** (for Notepad++-style regex search via `SCI_OWNREGEX`)
+   and **uchardet** are built statically.
+4. `app/main.mm` is linked with the static libraries and the `Cocoa` and
+   `QuartzCore` frameworks into `build/Notepad++.app`, `Info.plist` is copied,
+   and the bundle is ad-hoc signed.
+
+Flags: `-std=c++20 -O2 -DNDEBUG -DSCI_OWNREGEX -DBOOST_REGEX_STANDALONE`,
+minimum macOS 12.0, arm64.
+
+## File Organization (thematic sections in `main.mm`)
+
+| Area | Contents |
+|---|---|
+| Language table and localization | `LanguageTable()`, `LanguageTitleForPath()`, `LexerNameForPath()`, `L()` |
+| Themes and appearance | `ThemeColors`, `ApplyThemeColors()`, `ApplyLexerThemeColors()`, `ApplyAppearance()`, `ApplyLanguageKeywords()`, `SetupEditor()` |
+| Encodings | `DecodeDataToString()`, `LoadFileIntoViewEncoding()`, `EncodingName()` |
+| Search/replace | `CollectAllMatches()`, `FindInRange()`, regex/in-selection/extended helpers, `findNext:`, `replaceAll:`, `findAllInDocument:` |
+| Compare | `ComputeDiffItems()`, `ApplyCompare()`, `ClearCompareMarkers()`, Diff Overview view, `runCompare:`, `refreshCompareLive`, compare options |
+| UDL | `UdlLexer` (Lexilla `LexerBase`), `UdlList()`, `ApplyUdlToView()`, UDL dialog |
+| External tools | `FindGitExecutable()`, `RunProcessCapture()`, `RunProcessAsync()`, Git and FTP methods |
+| AppDelegate | Window, tabs/panes, file operations, menus, panels, debugger, tasks, sessions |
+| Tests | static `Run*Test()` functions at the end of the file, dispatch in `main()` |
+
+## Core `AppDelegate` Data Structures
+
+Per pane (left/right):
+- `leftTabView` / `rightTabView` (`NSTabView`) – UI tabs.
+- `leftEditors` / `rightEditors` – `ScintillaView` per tab (same order).
+- `leftPaths` / `rightPaths` – `NSString` or `NSNull` (untitled).
+- `leftEncodings` / `rightEncodings` – `NSNumber` (encoding ID).
+- `leftEditor` / `rightEditor` – currently selected editor.
+
+Other central fields:
+- `window`, `rightPane`, `editorSplit` (NSSplitView), `outerSplit`.
+- `compareMenu`, `viewMenu`, `encodingMenu`, `languageMenu`, `settingsMenu`,
+  `macroMenu`, `windowMenu`, `themeMenu`, `fontSizeMenu`, `recentMenu`,
+  `sessionsMenu`.
+- `_diffOps`, `_diffPositions`, `_diffNavIndex`, compare flags.
+- Debugger: `DapClient`, breakpoints (`debug.breakpoints`), debug panel.
+- `outputTextView`, `outputWindow`, `runningTask` (task runner/output).
+- `editorLanguages` – map editor pointer → language title.
+- `secondaryInstance` – true for instances started via “New Window”.
+
+### Single-Pane Model
+By default the right pane is empty and `rightPane.hidden == YES`
+(`shouldShowRightPane` checks `rightEditors.count > 0`). When opening files,
+`nextOpenGoesToLeftWithPreferred:` selects the pane: first file left, second
+right, afterwards the explicitly requested side. `updatePaneVisibility`
+shows/hides the right pane, updates compare buttons, and lays out the split.
+Sessions containing only right-pane files are migrated to the left via
+`NormalizeSessionDictionary`.
+
+### Split Layout
+`resizeSubviewsWithOldSize:` and `layoutEditorSplitForVisible:` respect
+`editorSplit.vertical` (vertical = side by side, horizontal = stacked) and
+hidden panes. `toggleHorizontalSplit:` flips `horizontalSplit` and persists
+`editor.horizontalSplit`.
+
+### Tabs
+`addEditorToTabView:...` creates the editor, applies language/theme/keywords,
+loads the file, registers the MacroRecorder, and inserts the tab.
+`moveTabInTabView:fromIndex:toIndex:` moves the tab together with parallel
+arrays; `reorderSelectedTabInTabView:horizontalDelta:` estimates tab widths and
+is called by the local mouse event monitor (`installTabDragMonitor`) when
+dragging in the tab bar area.
+
+### Search
+Four modes: plain text, regex (Boost via Scintilla), “In Selection” (range
+remembered via `_inSel*`), and “Extended” (`DecodeExtendedPattern`).
+`effectiveFindQuery`/`effectiveReplaceText` return the actual strings used.
+
+### Compare
+`ComputeDiffItems` (LCS with optional moved detection) produces `DiffOp`s;
+`ApplyCompare` sets markers (indices 10–13) and character indicators.
+`runCompare:` jumps to the first difference; `refreshCompareLive` is scheduled
+by a 0.25 s timer from `SCN_MODIFIED` (insert/delete) and preserves
+caret/scroll.
+
+### Dialogs and Panels
+- Preferences: `showPreferences:`, `applyPrefsLive`,
+  `synchronizePrefControls`; font size (`editor.fontSize`, 9–32, default 15) is
+  applied to **all** styles 0..`STYLE_MAX` via `ApplyAppearance`.
+- UDL dialog: `showUdlDialog:` with fields for four keyword groups, two string
+  delimiters, two line comments, block comment, operators.
+- Colors: `ColorFromHexString`/`HexStringFromColor` for `NSColorWell`, caret
+  line color via `editor.caretLineColor`.
+
+### Git
+Commands run `/usr/bin/git` (plus fallbacks) without a shell using
+`RunProcessCapture`/`RunProcessAsync`. `GitTopLevel` finds the repo,
+`GitRelativePath` the file path. Branch cache (`gitBranchCache`, `gitRootCache`)
+feeds the window title; `refreshGitCaches` clears it after Git actions. Diff
+vs HEAD opens a temporary comparison editor in the opposite view (empty buffer
+labelled `(new file)` when no HEAD blob exists).
+
+### FTP/FTPS/SFTP
+- **FTP/FTPS:** transfers use `/usr/bin/curl` (`RunProcessAsync`).
+- **SFTP:** real implementation via OpenSSH `/usr/bin/sftp` (independent of the
+  curl build) with batch commands on stdin (`RunProcessWithInputAsync`), `-b -`,
+  `-P`, `-i`/`IdentitiesOnly` for an optional key file (`ftp.identityFile`),
+  `StrictHostKeyChecking=accept-new`, `BatchMode=yes` without password. With a
+  password, a temporary `SSH_ASKPASS` script (0700) plus
+  `SSH_ASKPASS_REQUIRE=force` and `NPP_SFTP_PASSWORD` is used and removed
+  afterwards. `SFTPBatchUpload` creates parent directories with `-mkdir`;
+  `SFTPBatchDownload`/`SFTPBatchList` handle download/test.
+- Curl credentials are written to a temporary config (0600) and deleted;
+  passwords live in `~/Library/Application Support/NppMac/ftp-credentials.json`
+  (0600). Pure helper functions (URL/path encoding, config escaping, SFTP
+  arguments/batch scripts) are static and individually testable.
+
+### Multi-Window
+Jedes Fenster ist eine eigene Prozessinstanz. `newWindow:`/`openInNewWindow:` launch
+`/usr/bin/open -n <bundle> --args --new-window <files…>`. Instances started with
+`--new-window` set `secondaryInstance = YES`: no session restore/save, no
+recovery snapshot/check, no recovery write on exit. `application:openFiles:`
+opens Finder files in the current window.
+
+### Multi-Root Workspace und Tab-Transfer
+- `folderRoots` hält mehrere `FolderNode`-Wurzeln; `setWorkspaceRootPaths:`,
+  `addWorkspaceRootPaths:` (Duplikate werden ignoriert), `removeWorkspaceRootPath:`,
+  `restoreWorkspaceFromPrefs` (Prefs `workspace.paths` + `workspace.path` als
+  erste Wurzel). `workspaceRootPaths` wird von Go to File/Definition genutzt.
+- Jede Instanz schreibt bei Start und Titeländerung einen Eintrag nach
+  `.../NppMac/windows/<instanceID>.json` (PID, ID, Fenstertitel) und registriert
+  einen `NSDistributedNotificationCenter`-Observer
+  `local.notepadppmac.tabtransfer.<instanceID>`. Test-Overrides:
+  `gWindowRegistryDirOverride`, `gTabTransferDirOverride`.
+- „Tab in anderes Fenster verschieben…“ wählt ein anderes lebendes Fenster aus
+  der Registry, schreibt eine JSON-Payload (`path`, `label`, `encoding`,
+  `modified`, `text`) mit Rechten 0600 nach `.../NppMac/transfer/`, postet die
+  Notification und entfernt das Quell-Tab ohne Speichern-Dialog. Der Empfänger
+  öffnet das Tab mit Pufferinhalt, Pfad, Kodierung und Modified-Status und
+  löscht die Payload. „Tab in neues Fenster verschieben“ startet eine neue
+  Instanz mit `--new-window --transfer-payload <datei>`; `didFinishLaunching`
+  liest die Payload nach dem Fensteraufbau ein.
+
+### Debugger and Tasks
+- `DapClient` talks over stdio to `lldb-dap` or `python3 -m debugpy.adapter`.
+  Rust: Cargo projects via `cargo build` + `cargo metadata`, single files via
+  `rustc -g`. Pause sends `threads` + `pause`; Restart relaunches the last file.
+- Tasks: JSONC parser accepts VS Code and Zed files; `runTaskDictionary:`
+  starts `/usr/bin/env <command> args…` with `ZED_*` environment variables and
+  output reader threads; auto task detection for Cargo/npm/Make/CMake/Go.
+
+### Sessions, Recovery, Autosave
+- Session prefs: `session.leftPaths/leftEncodings/leftSelected/rightPaths/…`.
+- Named sessions: `<App Support>/NppMac/sessions/<name>.json`.
+- Recovery: `recovery/manifest.json` + buffer files; `gRecoveryDirOverride` for
+  tests; `applicationWillTerminate` clears the directory on clean exit (primary
+  only).
+- `autoSaveTick:` (5 s) checks external changes and writes recovery (at most
+  every 8 s) and optional auto-save (30 s).
+
+## Extending
+
+### Adding a New Lexer
+1. The Lexilla module must exist under `src/lexilla`; check the module
+   name via `LexerModule lm…(…, "name", …)` in `lexers/Lex*.cxx`.
+2. Add an entry `@[@"Display Name", @"lexername"]` to `LanguageTable()`.
+3. Add extension(s) to the `map` in `LanguageTitleForPath()`.
+4. Optionally add keywords in `ApplyLanguageKeywords()` (group 0, maybe more).
+5. Optionally add colors in `ApplyLexerThemeColors()` using `SCE_*` constants
+   from `SciLexer.h` (comment, keyword, number, string, operator).
+6. Extend the test in `RunParityTest()` (title/lexer name/`CreateLexer`).
+
+### UDL
+`UdlLexer` reads properties (`udl.lineComment`, `udl.lineComment2`,
+`udl.blockOpen/Close`, `udl.stringOpen/Close`, `udl.stringOpen2/Close2`,
+`udl.operators`, `udl.caseIgnore`) and four keyword lists. Styles 80–90:
+comment, line comment, KW1–KW4, number, string1, operator, string2, line
+comment 2. `ApplyUdlToView` transfers a dictionary from prefs (`udl.languages`).
+`ApplyThemeColors` colors the UDL styles; `ApplyAppearance` bolds KW1–KW4.
+Folding (`UdlLexer::Fold`, controlled by `udl.foldIndent`/`udl.foldComments`)
+computes levels from indentation (4 columns per tab) and folds multi-line block
+comments. `UdlToXMLString`/`UdlFromXMLData` serialize/parse the UDL dictionary
+as XML (`<UserLang>` with `<Global>`, `<Comments>`, `<Strings>`, `<Operators>`,
+`<KeywordLists>`); the dialog offers import/export as `.udl.xml`.
+
+### Theme
+`ThemeColors` struct; `ThemeForName`/`ParseThemeFile` read keys such as `bg`,
+`fg`, `comment`, `keyword`, `number`, `string`, `operator`, `preproc`, `caret`,
+`selBack` from `~/Library/Application Support/NppMac/themes/<Name>.theme`.
+
+### Adding a Preference
+1. Read a key such as `editor.foo` via `Prefs()` (`PrefBool` pattern).
+2. Create checkbox/slider in `showPreferences:`, assign a tag.
+3. Set state in `synchronizePrefControls`, save in the action handler, call
+   `applyPrefsLive`.
+
+### Adding an Action with Shortcut
+1. Add the action method to `AppDelegate`.
+2. Add a menu item with `menuItemWithTitle:action:keyEquivalent:target:self`.
+3. Optionally add an entry to the shortcut registry (`add(@"Title",
+   @"selector:", @"key", mods)`) near `RunShortcutTest`; overrides are applied
+   via `applyShortcutOverridesToMenu`.
+4. Run menu/locale/shortcut tests.
+
+## Testing
+
+See [TESTS.md](TESTS.md). Conventions:
+- Each `Run*Test()` prints `ok=1`/`ok=0` and returns exit code 0/1; `main()`
+  dispatches the test flags before `[app run]`.
+- Tests modifying preferences/session keys save and restore them.
+- Temporary files use `NSTemporaryDirectory()` with the prefix `nppmac-`.
+- Git tests configure `user.email`/`user.name` locally; FTP tests use
+  `gFTPCredentialsOverride` and clean up.
+- UI-adjacent logic is tested through real `AppDelegate` instances with
+  manually assigned tab views/arrays (no visible window).
+
+## Known Pitfalls
+
+- `SCI_SETCARETLINEBACK` expects the color in `wParam`; set visibility after.
+- `LoadFileIntoViewEncoding` must re-enable undo after `SCI_CLEARUNDO`.
+- Non-ASCII strings in C++ source should use explicit UTF-8 bytes or
+  `L()`/`NSString`.
+- Session/preference keys must be saved and restored in tests.
+- Tests with arguments need the argument order from `main()` (e.g.
+  `--findtest <in> <out> <search> <replace>`).
+- The tab drag monitor relies on `NSEvent` coordinates and the visible tab bar
+  area; review when changing `NSTabView` layout.
+- Secondary instances must never overwrite the primary's session/recovery
+  (`secondaryInstance`).
+
+## Release, Updates, and GUI Tests (Phase 3)
+
+### Packaging (`scripts/package.sh`)
+- Builds via `build.sh`, copies the bundle into a stage, signs ad-hoc or with
+  `CODESIGN_IDENTITY` (hardened runtime, timestamp).
+- With `NOTARY_PROFILE` (from `xcrun notarytool store-credentials`) it submits a
+  temporary ZIP, waits (`--wait`), staples, and validates the ticket.
+- Produces `dist/Notepad++-<version>.zip`, `.dmg` (with `/Applications` link),
+  and `dist/SHA256SUMS.txt`. `SKIP_BUILD=1` reuses the existing bundle.
+- Version comes from `app/Info.plist` (`CFBundleShortVersionString`, currently
+  0.3.0).
+
+### Update Check
+- `CurrentAppVersion()` reads the bundle version; `VersionComponents`/
+  `IsVersionNewer` compare numerically; `ParseUpdateManifest` validates
+  `{version, url, notes}`.
+- Source: `update.feedURL` preference, otherwise `NPPMacUpdateFeedURL` from
+  Info.plist. Fetch and download use `/usr/bin/curl` (`RunProcessAsync`), so they
+  can be tested with `file://` URLs (`--updatetest`).
+- “Help → Check for Updates…” downloads a newer package into `~/Downloads` and
+  reveals it in Finder; no automatic self-replacement.
+
+### Automated GUI Smoke Test (`--guitest <file1> <file2>`)
+- `main()` calls `RunGuiSmokeTest`; it creates a real `NSApplication` and invokes
+  `applicationDidFinishLaunching:` on an `AppDelegate`.
+- `didFinishLaunching` ignores arguments starting with `--`; `--guitest` sets
+  `secondaryInstance` so neither session nor recovery is touched;
+  `gRecoveryDirOverride` points to an empty temp directory.
+- Verified: visible window with two files (left/right, compare, buttons),
+  collapsing the right pane, reopening with compare, horizontal split on/off,
+  visible print preview with text.
+- Requires a running macOS GUI session (not plain SSH/CI without a window
+  server). The window appears briefly.
+
+## Phase Status
+
+- Phases 0, 1, 2a, 2b, and 3 are complete (version 0.3.0).
+- Remaining detail limits: see README/user manual (two panes only; tab transfer
+  via context menu rather than dragging).
+
+## Extended Search in Files
+
+`SearchFilesEx`/`ReplaceInFilesEx` accept an optional `extended` parameter
+(default `NO`). With `extended && !isRegex`, `SearchFilesExtended`/
+`ReplaceInFilesExtended` run: `DecodeExtendedPattern` converts
+`\n \r \t \0 \\ \xHH \uHHHH`; matching is literal over the whole file text
+(including multi-line), with optional ignore-case and whole-word
+(`FifFindLiteral`). Matches report line number and the start-line preview;
+replace writes the file back in its detected encoding. The “Find in Files”
+dialog provides an **Extended** checkbox for this.

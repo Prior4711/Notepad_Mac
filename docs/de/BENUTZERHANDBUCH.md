@@ -1,0 +1,265 @@
+# Benutzerhandbuch – Notepad++
+
+Stand: Phase 3 (Version 0.3.0; funktionaler Klon der Kernfunktionen von
+Notepad++, ohne Plugin-System). Die Oberfläche ist auf Deutsch und Englisch
+verfügbar
+(Einstellungen → Oberflächensprache).
+
+## 1. Installation und Start
+
+Die App wird als lokales Bundle gebaut und direkt gestartet:
+
+```sh
+./scripts/build.sh
+"./build/Notepad++.app/Contents/MacOS/Notepad++"
+```
+
+- **Ohne Argument:** letzte Sitzung wird wiederhergestellt, sonst ein leerer
+  Editor.
+- **Mit einer Datei:** ein Editorbereich über die volle Breite.
+- **Mit zwei Dateien:** erste Datei links, zweite rechts, der Vergleich startet
+  automatisch.
+- Weitere Dateien: **Datei → Öffnen** (⌘O), **Öffnen rechts** (⌥⌘O) oder Drag &
+  Drop auf das Fenster.
+- **Neues Fenster** (⌥⌘N) öffnet eine eigenständige Instanz; **In neuem Fenster
+  öffnen…** (⇧⌥⌘O) startet die gewählten Dateien in einer neuen Instanz.
+
+## 2. Oberfläche
+
+- **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
+  Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
+  Werkzeuge (mit **Compare**, Git/FTP), Makro, Fenster, Hilfe.
+- **Suchleiste oben:** Suchen, Ersetzen, Match Case, Regex, Whole Word,
+  In Selection, Erweitert, Compare, Next Diff, Prev Diff.
+- **Tabs:** ein Tab-Streifen pro Bereich; Tabs können per Drag horizontal
+  umsortiert werden (Tab anklicken und ziehen). Rechtsklick auf einen Tab bietet
+  Kontextbefehle (Move Tab Left/Right, Close Others, …).
+- **Statusleiste unten:** Zeile/Spalte/Auswahl, Zeilen, Zeichen, EOL, Kodierung,
+  Sprache, INS/OVR, Read-Only, Markierungen.
+- **Fenstertitel:** Dateiname und – falls die Datei in einem Git-Repository
+  liegt – der aktuelle Branch, z. B. `main.c (main) — Notepad++`.
+
+## 3. Bearbeiten
+
+- Standard-Editorfunktionen: Undo/Redo, Ausschneiden/Kopieren/Einfügen,
+  Alles auswählen, Suchen/Ersetzen.
+- **Zeilenoperationen:** Duplizieren (⌘D), Löschen, nach oben/unten verschieben,
+  auf-/absteigend sortieren (auch numerisch), Duplikate entfernen (auch
+  aufeinanderfolgende), leere Zeilen entfernen, Zeilen verbinden, Leerzeile
+  oberhalb/unterhalb einfügen.
+- **Groß-/Kleinschreibung:** UPPERCASE, lowercase, Title Case, Sentence case,
+  Invert Case.
+- **Leerzeichen:** führende/abschließende Leerzeichen entfernen, TAB → SPACE,
+  führende SPACE → TAB.
+- **Kommentare:** Einzelzeile (⌘/) und Block (⇧⌘/) – sprachabhängig.
+- **Spaltenmodus:** Rechteckauswahl per ⌥-Ziehen; Spalten-Editor für
+  durchnummerierte/fortlaufende Einfügungen.
+- **Mehrfachcursor:** Nächster Treffer (⇧⌘D), alle Treffer (⌥⌘A), Cursor
+  darüber/darunter (⌥⌘↑/↓).
+- **Weitere:** Einrückung (Auto-Indent, Auto-Dedent), Klammern- und
+  Tag-Autovervollständigung, Klammern-Hervorhebung, Go to Matching Brace (⌘B),
+  Smart Highlighting, Folding (alle zu-/aufklappen, am Cursor umschalten),
+  Read-Only, Overtype, Zoom (⌘=/⌘-/⌘0), Lesezeichen.
+- **Wortvervollständigung:** ⌃Space; beim Tippen nach 2 Zeichen automatisch.
+
+## 4. Suchen und Ersetzen
+
+- **Suchleiste:** Suchen/Ersetzen mit Verlauf, Match Case, Regex (Boost-Syntax),
+  Whole Word, In Selection und **Erweitert**.
+- **Erweitert:** wandelt `\n`, `\r`, `\t`, `\0`, `\\`, `\xHH`, `\uHHHH` in
+  Suchen und Ersetzen um (nur aktiv, wenn Regex aus ist).
+- **Regex:** Boost-Regex mit `$1`-Rückreferenzen in der Ersetzung.
+- **Find All:** im aktuellen Dokument (⇧⌘A) oder in allen offenen Dokumenten;
+  Trefferliste mit Doppelklick-Sprung.
+- **In Dateien suchen/ersetzen:** ⇧⌘F bzw. ⇧⌘H, mit Ausschlussfiltern
+  (`; , Leerzeichen` trennen; Muster ohne `/` matchen Namen auf jeder Ebene,
+  mit `/` relative Pfade mit `*`/`?`) sowie **Erweitert** (auch mehrzeilige
+  Muster mit `\n` in Suche und Ersetzung).
+- **Alle Treffer markieren** / **Markierungen löschen**.
+
+## 5. Kodierungen und Zeilenenden
+
+- 17 Kodierungen, BOM-/UTF-16-Erkennung, uchardet für unbekannte Dateien.
+- **Kodierung → Konvertieren in** ändert die gespeicherte Kodierung.
+- **Kodierung → Mit Kodierung neu laden** interpretiert die Datei neu, ohne sie
+  umzuwandeln.
+- **Zeilenende umwandeln:** Unix (LF), Windows (CRLF), Mac (CR).
+
+## 6. Vergleich (Compare)
+
+- Zweite Datei öffnen → rechter Bereich erscheint, Vergleich startet.
+- Markierungen: hinzugefügt (grün), entfernt (rot), geändert (gelb),
+  verschoben (orange); Zeichen-Diff innerhalb geänderter Zeilen.
+- **Compare-Leiste:** Compare, Next Diff, Prev Diff; Optionen für
+  Groß/Klein, Leerzeichen, leere Zeilen, verschobene Zeilen.
+- **Live:** Änderungen beim Tippen aktualisieren Markierungen und Diff Overview
+  nach ca. 0,25 s, ohne Cursor/Scroll zu verschieben.
+- Tab-Wechsel, Tab-Schließen und **Ansicht → Ansichten tauschen** behalten den
+  Vergleich bei. Wird der letzte rechte Tab geschlossen, klappt der Bereich ein.
+- **Diff Overview:** schmale Leiste rechts mit Übersicht, Klick springt zum
+  Unterschied, Scrollen verschiebt beide Editoren; **Synchrones Scrollen** ist
+  zuschaltbar.
+
+## 7. Ansichten
+
+- Standard: ein Bereich. Zweiter Bereich erscheint bei Bedarf rechts.
+- **Ansicht → Horizontal teilen:** stapelt die Bereiche übereinander (Zustand
+  wird gespeichert).
+- **Funktionsliste**, **Dokumentkarte**, **Ordner als Workspace** (mehrere
+  Wurzelordner möglich), **Projekte**, **Zwischenablage-Verlauf**, **Zeichenpanel**.
+- **Tab verschieben/klonen:** aktuelles Tab in den anderen Bereich verschieben
+  oder klonen; per Tab-Kontextmenü **Tab in anderes Fenster verschieben…** oder
+  **Tab in neues Fenster verschieben** (überträgt auch ungespeicherte Inhalte).
+
+## 8. Sitzungen und Wiederherstellung
+
+- Automatische Sitzung: offene Dateien/Auswahl werden beim Beenden gespeichert
+  und beim Start ohne Argumente wiederhergestellt.
+- **Datei → Sitzungen:** Sitzung speichern unter…, laden, löschen.
+- **Crash-Recovery:** ungespeicherte Tabs werden regelmäßig gesichert; nach
+  einem Absturz bietet die App beim Start Wiederherstellen/Verwerfen an.
+- **Externe Änderungen:** Datei wird bei Änderung auf der Platte automatisch neu
+  geladen (wenn ungeändert) oder mit Rückfrage (wenn geändert).
+- **Auto-Save** (30 s, optional), **Trim Trailing on Save**, **.bak beim
+  Speichern**, **Speichern unter**, **Kopie speichern**, **Umbenennen**,
+  **Alle speichern**, **Zuletzt geschlossene Tabs** (bis 20).
+
+## 9. Werkzeuge
+
+### Git (Werkzeuge → Git)
+- **Status**, **Diff der aktuellen Datei mit HEAD** (auch neue/untracked Dateien
+  werden gegen eine leere `(neue Datei)`-Ansicht verglichen), **Aktuelle Datei
+  vormerken**, **Alle Änderungen vormerken**, **Änderungen verwerfen…** (mit
+  Rückfrage), **Commit…** (mit optionalem „Zuerst alle Änderungen vormerken“),
+  **Pull**, **Push**, **Fetch**, **Dateihistorie**, **Blame**.
+- Ausgaben erscheinen im Ausgabefenster; der Branch steht im Fenstertitel.
+
+### FTP/FTPS/SFTP (Werkzeuge → FTP)
+- **FTP-Einstellungen…:** Protokoll (FTP, FTPS (TLS), SFTP), Host, Port,
+  Benutzer, Passwort, Remote-Verzeichnis, **SSH-Schlüsseldatei (SFTP)** optional,
+  Zertifikatsprüfung für FTPS.
+- **SFTP** nutzt OpenSSH `/usr/bin/sftp` (unabhängig vom curl-Build) mit
+  Schlüssel- oder Passwort-Authentifizierung; Host-Schlüssel werden beim ersten
+  Verbinden akzeptiert (`accept-new`), spätere Änderungen abgelehnt.
+- **Aktuelle Datei hochladen** (speichert vorher, legt Remote-Verzeichnisse an),
+  **Aktuelle Datei herunterladen** (lädt in den Editor-Puffer, Speichern
+  entscheidet der Benutzer), **Verbindung testen** (Listing).
+- Passwörter liegen in `~/Library/Application Support/NppMac/ftp-credentials.json`
+  mit Rechten `0600`, nicht in den Preferences.
+
+### Debugger
+- **Ausführen → Debugger starten** (F4) für C/C++/ObjC/Rust (lldb-dap, Rust
+  auch Cargo) und Python (debugpy).
+- **launch.json:** Liegt `.vscode/launch.json` im Workspace (oder global unter
+  `~/Library/Application Support/NppMac/launch.json`), wird die erste bzw. per
+  Dialog gewählte Konfiguration verwendet (`type` lldb/debugpy/python,
+  `program`, `args`, `cwd`, `stopOnEntry`; Variablen `${workspaceFolder}`,
+  `${file}`, `${fileDirname}`, `${fileBasename}`, `${fileBasenameNoExtension}`,
+  `${env:NAME}`).
+- Continue (F5), Step Over (F10), Step Into (F11), Step Out (⇧F11), Pause,
+  Restart, Stop; Breakpoints (F9, bedingt ⇧F9, Mausklick in den Rand),
+  Breakpoints werden dauerhaft gespeichert.
+- Debug-Panel: Stack, Variablen, Watch-Tabelle, Evaluate, Stdout/Stderr.
+
+### Tasks und Diagnose
+- **Task starten…** (⇧⌘R), **Aktuelle Datei ausführen** (⌘R), **Letzten Task
+  wiederholen** (⌥⌘R), **Aktuelle Datei prüfen** (Syntaxprüfung ohne Speichern,
+  Squiggles und Problemliste F8/⇧F8).
+- `tasks.json` global unter `~/Library/Application Support/NppMac/tasks.json`
+  sowie Workspace `.zed/tasks.json` / `.vscode/tasks.json` (JSONC, VS-Code-Format).
+- Variablen: `$ZED_FILE`, `$ZED_DIRNAME`, `$ZED_FILENAME`, `$ZED_STEM`,
+  `$ZED_EXTENSION`, `$ZED_RELATIVE_FILE`, `$ZED_RELATIVE_DIR`,
+  `$ZED_WORKTREE_ROOT`, `$ZED_SELECTED_TEXT`, `$LINE`, `$COLUMN` (plus `$FILE`,
+  `$DIR`, `$FILE_NAME`, `$WORKSPACE`).
+- Auto-Tasks für Cargo, package.json, Makefile, CMakeLists.txt, go.mod.
+- Ausgabefenster mit Eingabefeld (stdin senden) und Stop.
+
+### Weitere Werkzeuge
+- **Rechtschreibprüfung** (NSSpellChecker, Sprachen Automatisch/Englisch/Deutsch),
+  **Hashwerte** (MD5/SHA-1/SHA-256/SHA-512), **Base64**, **Datum/Uhrzeit**,
+  **Pfad in Zwischenablage**, **Im Terminal öffnen**, **Im Finder zeigen**.
+
+## 10. Makros
+
+- **Makro → Aufnahme starten/stoppen**, **Letztes Makro abspielen**, **Makro
+  speichern unter…**, gespeicherte Makros direkt im Makro-Menü ausführen,
+  **Gespeichertes Makro löschen…**.
+
+## 11. Drucken und Druckvorschau
+
+- **Datei → Druckvorschau…** zeigt das Dokument in echten Seiten (Papierformat
+  minus 36 pt Ränder): mehrere weiße Seiten mit Abstand, Seitenzahlen
+  („Seite X von Y“), Syntaxfarben und Zeilennummern; der Inhalt bricht an
+  Zeilengrenzen um. **Drucken…** verwendet dieselbe Seiteneinteilung.
+- **Drucken…** (⌥⌘P) druckt mit Syntaxfarben, Zeilennummern und für Papier
+  abgedunkelten Farben.
+
+## 12. Einstellungen
+
+**Einstellungen → Voreinstellungen…** (⌘,):
+- Schriftart, **Schriftgröße 9–32 pt** (Standard 15), Tab-Breite.
+- Theme (Light, Dark, Solarized Dark, eigene `.theme`-Dateien unter
+  `~/Library/Application Support/NppMac/themes/`).
+- Optionen: Tabs verwenden, Wortumbruch, Zeilennummern, EOL/Whitespace anzeigen,
+  Auto-Completion, Calltips, aktuelle Zeile hervorheben, Klammern schließen,
+  Trim Trailing, `.bak`, Externe Änderungen erkennen, Smart Highlighting,
+  Auto-Save, Einrückungslinien, Auto-Indent.
+- Cursorzeilenfarbe (eigener Farbwähler, zurücksetzbar).
+- **Einstellungen → Schriftgröße** mit Presets und Größer/Kleiner.
+- **Einstellungen → Theme**, **Oberflächensprache**, **Tastenkürzel-Zuordnung…**,
+  **Designs-Ordner öffnen…**.
+
+## 13. Datenverzeichnis
+
+`~/Library/Application Support/NppMac/`
+
+| Datei/Ordner | Inhalt |
+|---|---|
+| `tasks.json` | globale Tasks |
+| `themes/` | eigene `.theme`-Dateien |
+| `sessions/` | benannte Sitzungen (`<name>.json`) |
+| `recovery/` | Crash-Recovery-Snapshot |
+| `ftp-credentials.json` | FTP-Passwörter (Rechte 0600) |
+
+## 14. Tastenkürzel
+
+Eine vollständige Übersicht steht in der App unter **Hilfe → Tastenkürzel** sowie
+in [SHORTCUTS.md](SHORTCUTS.md). Die wichtigsten:
+
+| Kürzel | Aktion |
+|---|---|
+| ⌘N / ⌥⌘N | Neue Datei / Neues Fenster |
+| ⌘O / ⌥⌘O / ⇧⌥⌘O | Öffnen / rechts öffnen / in neuem Fenster öffnen |
+| ⌘S / ⇧⌘S | Speichern / Speichern unter |
+| ⌘W | Tab schließen |
+| ⌘Z / ⇧⌘Z | Undo / Redo |
+| ⌘F / ⌘G / ⇧⌘G | Suchen / weitersuchen / rückwärts |
+| ⌘L | Gehe zu Zeile |
+| ⌘P / ⇧⌘O | Gehe zu Datei / Symbol |
+| ⌘D / ⇧⌘D / ⌥⌘A | Zeile duplizieren / nächster Treffer / alle Treffer |
+| ⌥⌘↑ / ⌥⌘↓ | Cursor darüber / darunter |
+| ⌘B / ⇧⌘B | Passende Klammer / Lesezeichen |
+| ⌘/ / ⇧⌘/ | Zeilen-/Blockkommentar |
+| ⌘= / ⌘- / ⌘0 | Vergrößern / Verkleinern / Zoom zurück |
+| ⌘R / ⇧⌘R / ⌥⌘R | Datei ausführen / Task / letzten Task |
+| ⌃⇥ / ⌃⇧⇥ | Nächster / vorheriger Tab |
+| ⇧⌘T | Geschlossenen Tab wiederöffnen |
+| ⌥⌘P | Drucken |
+| F4 / F5 / F9 / F10 / F11 | Debugger Start / Continue / Breakpoint / Step Over / Step Into |
+| ⇧⌘/ | Tastenkürzel-Übersicht |
+
+## 15. Bekannte Grenzen
+
+- Kein Plugin-System (Vorgabe).
+- 72 Lexer statt ~80+; Keywordsätze decken die wichtigsten Sprachen ab, nicht
+  jede Sprachvariante vollständig.
+- Nur zwei Bereiche; Tab-Transfer erfolgt über das Tab-Kontextmenü (nicht per
+  Drag zwischen Fenstern).
+- Debugger ohne `launch.json`, Go/dlv, Exception-Breakpoints, Thread-/Registeransicht.
+- Updates: „Nach Updates suchen…“ lädt das Paket nach `~/Downloads`; das Ersetzen
+  der App ist manuell. Update-Quelle über Preference `update.feedURL` oder
+  `NPPMacUpdateFeedURL` setzen.
+- Verteilung: `./scripts/package.sh` erzeugt ZIP/DMG; ohne Developer-ID ad-hoc
+  signiert, Notarization benötigt `CODESIGN_IDENTITY` und `NOTARY_PROFILE`.
+- Der automatisierte GUI-Smoke-Test deckt Fenster, Compare, Split und
+  Druckvorschau ab; übrige Dialoge und Mausgesten bleiben manuell geprüft.

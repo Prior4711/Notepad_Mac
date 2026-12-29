@@ -1,0 +1,84 @@
+# Changelog (Milestones)
+
+## Phase 3 – Release Preparation (completed)
+- Version 0.3.0 in `Info.plist`.
+- `scripts/package.sh`: builds, signs (Developer ID or ad-hoc), optionally notarizes
+  via `NOTARY_PROFILE`, creates ZIP, DMG with Applications link, and
+  `SHA256SUMS.txt`.
+- Settings now live as a submenu in the application menu directly below
+  “About Notepad++” (macOS convention), no longer as a top-level menu.
+- Compare is now a submenu under Tools (together with Git/FTP).
+- Real SFTP via OpenSSH `/usr/bin/sftp` (key or password auth, remote
+  directories, optional SSH key field), independent of the curl build.
+- UDL folding (by indentation and for block comments, toggleable in the dialog)
+  and XML import/export of UDL definitions (`.udl.xml`).
+- Multi-root workspace (several roots in the folder sidebar, persisted as
+  `workspace.paths`, Go to File/Definition across all roots) and tab transfer
+  between windows via distributed notifications, including unsaved buffers.
+- Tab drag: dragging inside the tab bar reorders; dragging into the other pane
+  moves the tab there (right half opens a collapsed right pane); dragging onto
+  another Notepad++ window transfers the tab with its unsaved buffer.
+- Debugger: `.vscode/launch.json` (JSONC) with `configurations`,
+  `program`/`args`/`cwd`/`stopOnEntry`, type `lldb`/`debugpy`/`python`,
+  variables `${workspaceFolder}`, `${file}`, `${fileDirname}`,
+  `${fileBasename}`, `${fileBasenameNoExtension}`, `${env:NAME}`; picker dialog
+  when several configurations exist.
+- Extended search (`\n`, `\t`, `\xHH`, `\uHHHH`) is now also available in
+  “Find/Replace in Files”, including multi-line patterns, ignore case, whole word.
+- Update check under Help → Check for Updates…: JSON manifest (`version`, `url`,
+  `notes`) from `update.feedURL`/`NPPMacUpdateFeedURL`, version comparison,
+  download to `~/Downloads`.
+- Automated GUI smoke test (`--guitest`): real window, compare, collapse/reopen,
+  horizontal split, print preview.
+- Tests `--updatetest`, `--guitest`; documentation in German and English.
+
+## Phase 2b – Integration and Polish (completed)
+- Single editor pane by default; a second file opens on the right and starts the
+  comparison automatically. Closing the last right tab collapses the pane;
+  sessions containing only right-pane files are migrated to the left.
+- Live comparison while typing (0.25 s debounce, caret/scroll preserved);
+  comparison stays active across tab switches, tab closing, and Swap Views.
+- Font size applies to all syntax styles (default 15 pt), slider 9–32 pt,
+  Settings → Font Size with presets/Larger/Smaller, line-number margin grows.
+- Multi-instance/multi-window: File → New Window (⌥⌘N), Open in New Window…
+  (⇧⌥⌘O); additional instances never overwrite session or recovery of the primary.
+- Git integration under Tools: status, diff vs HEAD (including new files),
+  stage, discard, commit dialog, pull/push/fetch, history, blame; branch shown
+  in the window title.
+- FTP/FTPS integration under Tools: settings, upload/download, connection test
+  via curl; credentials stored in a 0600 file.
+- Compare buttons disabled in single-pane mode; branding without “Phase 1”.
+- Documentation created (`docs/`).
+
+## Parity Gaps Closed
+- **Lexer expansion:** 72 language profiles with real Lexilla lexers, keyword
+  sets, and theme colors for new lexers.
+- **UDL:** four keyword groups, two string delimiters, two line comment tokens,
+  block comments, operators, ignore case.
+- **Horizontal split:** View → Horizontal Split (persisted).
+- **Print preview:** dedicated preview window with syntax colors and line numbers;
+  real page breaks via `PaginateAttributedString` (NSLayoutManager with multiple
+  text containers), multiple pages with page numbers, `PrintPaginatedView` prints
+  the same pages.
+- **Tab reorder:** drag inside the tab strip; tab and parallel arrays stay in sync.
+- **Extended search:** `\n`, `\r`, `\t`, `\0`, `\\`, `\xHH`, `\uHHHH` in the find bar.
+
+## Phase 2a – Feature Expansion
+- Find/replace in files with exclude filters, result lists, marks.
+- Encodings (17), reload with encoding, EOL conversion, status bar.
+- Compare with character diff, moved detection, Diff Overview, Sync Scroll.
+- Themes (Light/Dark/Solarized Dark + custom), lexer colors, caret line.
+- Preferences, sessions, named sessions, crash recovery, external changes,
+  auto-save, `.bak`, trim trailing.
+- Line/case/comment/indent operations, folding, bookmarks, auto-close,
+  auto-indent, brace matching, multi-cursor, column mode.
+- Function list, document map, folder workspace, projects, clipboard history,
+  character panel, shortcut mapper, command palette, go to file/symbol.
+- Debugger (DAP: lldb-dap/debugpy) incl. breakpoints, watch, pause, restart.
+- Task runner (`tasks.json`, auto tasks), syntax checks with squiggles, spell
+  check, printing with syntax colors, macros, basic UDL support.
+
+## Phase 0/1 – Prototype and Editor Core
+- Build with `clang++`/`make`, static Scintilla/Lexilla/uchardet/Boost.Regex.
+- Tabs, two-pane split, open/save/save as, find/replace, encodings, basic
+  compare, themes, first preferences.

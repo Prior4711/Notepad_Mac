@@ -1,0 +1,158 @@
+# Tests und Prüfungen
+
+Alle Tests sind Headless-Kommandozeilenschalter im selben Binary. Sie bauen
+keine sichtbare Oberfläche auf (Ausnahme: `--multiwindowtest` startet einen
+kurzlebigen Kindprozess, der sofort wieder endet) und geben eine Ergebniszeile
+mit `ok=1` bzw. `ok=0` aus. Exit-Code 0 = bestanden.
+
+```sh
+B="./build/Notepad++.app/Contents/MacOS/Notepad++"
+$B --twopanetest
+$B --paritytest
+```
+
+Tests mit Argumenten nutzen Dateien aus `testdata/`:
+
+```sh
+TD=$(pwd)/testdata
+$B --selftest "$TD/sample.cpp" /tmp/out.cpp
+$B --comparetest "$TD/compare-a.txt" "$TD/compare-b.txt"
+$B --autotest "$TD/sample.cpp"
+$B --themetest "$TD/sample.cpp"
+$B --fiftest "$TD" /tmp/fif-scratch
+$B --maptest "$TD/sample.cpp"
+$B --foldertest "$TD"
+$B --functiontest "$TD/sample.cpp"
+$B --macrotest "$TD/sample.cpp" /tmp/macro-out.txt
+$B --findtest "$TD/sample.cpp" /tmp/find-out.cpp hello world
+$B --regextest "$TD/sample.cpp" /tmp/regex-out.cpp 'pat' 'rep'
+$B --encodingtest "$TD/enc-cp1252.txt" /tmp/enc-out.txt
+$B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
+```
+
+## Kern- und Editor-Tests (ohne Argumente)
+
+| Schalter | Prüft |
+|---|---|
+| `--selftest <in> <out>` | Scintilla/Lexilla laden, runden, speichern |
+| `--filetest` | Speichern/Geändert-Status, Datum/Uhrzeit, Statuszeile |
+| `--editopstest` | Sortieren, Duplikate, Join, Case, Trim, Tabs |
+| `--linoptest` | Zeilenoperationen |
+| `--commenttest` | Kommentar-Toggle |
+| `--indenttest` | Einrückung/Dedent |
+| `--autoclosetest` | Klammern-/Anführungszeichen-Autoclose |
+| `--tagclosetest` | HTML/XML-Tag-Autoclose |
+| `--bracetest` | Klammern-Hervorhebung, Sprung zur Klammer |
+| `--foldtest`, `--foldalltest` | Folding |
+| `--bookmarktest` | Lesezeichen und Lesezeichen-Operationen |
+| `--tabtest` | Tabs, Schließen, Wiederöffnen |
+| `--reopentest` | Zuletzt geschlossene Tabs |
+| `--cursortest` | Multi-Cursor |
+| `--occurtest` | Nächster Treffer / alle Treffer |
+| `--wordcomptest` | Wortvervollständigung |
+| `--smarttest` | Smart Highlighting |
+| `--cliptest` | Zwischenablage-Verlauf |
+| `--comforttest` | Komfortfunktionen (Auto-Indent/Close) |
+| `--autosavetest` | Auto-Save |
+| `--baktest` | `.bak` beim Speichern |
+| `--trimtest` | Trim Trailing beim Speichern |
+| `--externaltest` | Externe Dateiänderungen |
+| `--encodingtest <in> <out>` | Kodierungserkennung und -konvertierung |
+| `--reopenenctest` | Neu laden mit Kodierung |
+| `--selftest` | siehe oben |
+
+## Suchen und Ersetzen
+
+| Schalter | Prüft |
+|---|---|
+| `--findtest <in> <out> <search> <replace>` | Suchen/Ersetzen |
+| `--regextest <in> <out> <pat> <rep>` | Boost-Regex |
+| `--findalltest` | Find All / Markierungen |
+| `--multifindtest` | Suche über mehrere Dokumente |
+| `--fiftest <root> <scratch>` | In Dateien suchen/ersetzen |
+| `--fifexcludetest` | Ausschlussfilter |
+| `--fifextendedtest` | Erweiterte Suche/Ersetzen in Dateien (mehrzeilig, Whole Word, Ignore Case) |
+| `--inseltest` | In Selection |
+| `--marktest` | Treffer markieren/löschen |
+| `--problemtest` | Syntaxdiagnosen/Squiggles/Problemliste |
+
+## Vergleich, Darstellung, Druck
+
+| Schalter | Prüft |
+|---|---|
+| `--comparetest <A> <B>` | Diff-Engine und Markierungen |
+| `--diffoverviewtest` | Diff Overview Geometrie/Farben/Hit-Testing |
+| `--livecomparetest` | Live-Aktualisierung beim Tippen, Timer, Clear |
+| `--twopanetest` | Ein-Bereich-Standard, zweite Datei rechts, Zuklappen, Sessions |
+| `--swapviewstest` | Ansichten tauschen, Einzelansicht-No-op |
+| `--phase2btest` | Compare-Buttons, Git-Branch-Cache, untracked Diff |
+| `--paritytest` | Lexer-Ausbau, UDL-Erweiterung, horizontaler Split, Druckvorschau, Tab-Reorder, erweiterte Suche |
+| `--themetest <in>` | Themes, Cursorzeilenfarbe, Lexer-Farben |
+| `--lexercolortest` | Lexer-Farbzuordnung |
+| `--fonttest` | Schriftgröße für alle Stile, Slider, Menü, Klemmen |
+| `--printtest` | Druck-Attributstring (Farben, Nummern, Papier-Ink) |
+| `--printpreviewtest` | Druckvorschau mit echten Seitenumbrüchen (mehrseitig, Seitenzahlen, Frames, Textverlust, Einzelseite) |
+
+## Sitzungen, Fenster, Integrationen
+
+| Schalter | Prüft |
+|---|---|
+| `--sessiontest` | Sitzung speichern/laden |
+| `--namedsessiontest` | Benannte Sitzungen |
+| `--recoverytest` | Crash-Recovery-Snapshot |
+| `--multiwindowtest` | Neues-Fenster-Argumente, Sekundärinstanz ohne Session-Schreiben, echter `open -n`-Start |
+| `--gittest` | Git-Repo, Status, Stage+Commit, Fehlerfall |
+| `--ftptest` | FTP-URL/Config/Escaping, Credentials 0600, curl-Argumente |
+| `--sftptest` | Echte SFTP-Implementierung: Batch-Skripte/Argumente + End-to-End gegen lokalen sshd (Schlüssel-Auth, Upload, Download, Verbindungstest) |
+| `--recenttest` | Zuletzt verwendete Dateien |
+| `--workspacetest` | Multi-Root-Workspace: Wurzeln, Duplikate, Persistenz `workspace.paths`, Entfernen |
+| `--transfertest` | Tab-Transfer: Fenster-Registry, Transfer-Payload (ungespeicherter Puffer), Zustellung an anderes Fenster, Quell-Tab-Entfernung |
+
+## Werkzeuge, Sprachen, UI
+
+| Schalter | Prüft |
+|---|---|
+| `--udltest` | UDL-Lexer (Klassiker + Erweiterungen in `--paritytest`) |
+| `--udlfoldxmltest` | UDL-Folding (Einrückung, Blockkommentare, abschaltbar) und XML-Import/Export-Roundtrip |
+| `--launchjsontest` | launch.json (JSONC), Variablen-Expansion (`${workspaceFolder}`, `${file}`, …), Fehlerfälle, Workspace-Suche |
+| `--autotest <sample.cpp>` | Auto-Completion, Calltips, Keywords |
+| `--functiontest <in>` | Funktionsliste |
+| `--maptest <in>` | Dokumentkarte |
+| `--foldertest <dir>` | Ordner als Workspace |
+| `--projecttest` | Projekt-Panels |
+| `--summarytest` | Zusammenfassung |
+| `--spelltest` | Rechtschreibung |
+| `--macrotest <in> <out>` | Makro aufnehmen/abspielen |
+| `--macromenutest` | Gespeicherte Makros im Menü |
+| `--tasktest`, `--task2test` | Task-Runner/Parser |
+| `--cargotest` | Cargo-Erkennung |
+| `--menutest` | Menüstruktur inkl. Git/FTP unter Werkzeuge |
+| `--shortcuttest` | Kürzel-Parser, Zuordnung, Registry |
+| `--localetest` | Deutsch/Englisch |
+
+## Debugger-Tests
+
+| Schalter | Prüft |
+|---|---|
+| `--dapclienttest <program> <source> [python]` | DAP-Client mit lldb-dap (oder debugpy) |
+| `--updatetest` | Update-Versionsvergleich, Manifest-Parser, curl-Abruf und Download über `file://` |
+| `--guitest <file1> <file2>` | Automatisierter GUI-Smoke-Test mit echtem Fenster: Start mit 2 Dateien + Compare, Zuklappen, Wiederöffnen, Horizontal Split, Druckvorschau |
+| `--debugpausetest` | Pause/Restart-Ablauf |
+| `--watchtest` | Watch-Tabelle |
+| `--bpstoretest` | Persistente Breakpoints |
+
+## Vollständiger Durchlauf (Beispiel)
+
+```sh
+for t in --paritytest --phase2btest --gittest --ftptest --menutest --localetest \
+         --shortcuttest --twopanetest --livecomparetest --fonttest \
+         --multiwindowtest --swapviewstest --recoverytest --namedsessiontest \
+         --closesidestest --sessiontest --udltest --printtest; do
+  r=$(timeout 40 $B $t 2>/dev/null | tail -1)
+  case "$r" in *ok=1*) ;; *) echo "FEHLER $t: $r" ;; esac
+done
+```
+
+Hinweis: Tests, die Preferences oder Session-Keys schreiben, stellen die
+vorherigen Werte wieder her. GUI-Interaktionen (Dialoge, Drag & Drop,
+Maus-Breakpoints, sichtbare Fenster) werden zusätzlich manuell geprüft.

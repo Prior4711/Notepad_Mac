@@ -1,0 +1,45 @@
+name: Bug report
+description: Report a problem with Notepad++ Mac
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version / build
+      description: Version (e.g. 0.3.0) and whether you used the DMG/ZIP or a local build.
+      placeholder: "0.3.0, local build via ./scripts/build.sh"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac model / architecture
+      placeholder: "macOS 15.x, Apple Silicon (arm64)"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open ...\n2. Click ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional context
+      description: Screenshots, logs, sample files or test switches (e.g. output of `./scripts/test.sh`).
+    validations:
+      required: false

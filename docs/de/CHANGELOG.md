@@ -1,0 +1,87 @@
+# Änderungsübersicht (Meilensteine)
+
+## Phase 3 – Release-Vorbereitung (abgeschlossen)
+- Version 0.3.0 in `Info.plist`.
+- `scripts/package.sh`: baut, signiert (Developer ID oder ad-hoc), optional
+  Notarization über `NOTARY_PROFILE`, erzeugt ZIP, DMG mit Applications-Verknüpfung
+  und `SHA256SUMS.txt`.
+- Einstellungen (Settings) liegen als Untermenü im App-Menü direkt unter
+  „Über Notepad++“ (macOS-Konvention), nicht mehr als eigenes Hauptmenü.
+- Compare liegt als Untermenü unter Werkzeuge (zusammen mit Git/FTP).
+- Echtes SFTP über OpenSSH `/usr/bin/sftp` (Schlüssel- oder Passwort-Auth,
+  Remote-Verzeichnisse, optionales SSH-Schlüsselfeld), unabhängig vom curl-Build.
+- UDL-Folding (nach Einrückung und für Blockkommentare, im Dialog abschaltbar)
+  sowie XML-Import/Export von UDL-Definitionen (`.udl.xml`).
+- Multi-Root-Workspace (mehrere Wurzeln in der Ordner-Sidebar, persistiert als
+  `workspace.paths`, Go to File/Definition über alle Wurzeln) und Tab-Transfer
+  zwischen Fenstern per Distributed Notifications inkl. ungespeicherter Puffer.
+- Tab-Drag: Ziehen im Tab-Bereich sortiert um; Ziehen in den anderen Bereich
+  verschiebt das Tab horizontal dorthin (bei zugeklapptem rechten Bereich in die
+  rechte Fensterhälfte); Ziehen auf ein anderes Notepad++-Fenster überträgt
+  das Tab samt ungespeichertem Puffer.
+- Debugger: `.vscode/launch.json` (JSONC) mit `configurations`,
+  `program`/`args`/`cwd`/`stopOnEntry`, Typ `lldb`/`debugpy`/`python`,
+  Variablen `${workspaceFolder}`, `${file}`, `${fileDirname}`,
+  `${fileBasename}`, `${fileBasenameNoExtension}`, `${env:NAME}`; Auswahl per
+  Dialog bei mehreren Konfigurationen.
+- Erweiterte Suche (`\n`, `\t`, `\xHH`, `\uHHHH`) auch in „In Dateien suchen/
+  ersetzen“ inkl. mehrzeiliger Muster, Ignore Case und Whole Word.
+- Update-Prüfung unter Hilfe → Nach Updates suchen…: JSON-Manifest
+  (`version`, `url`, `notes`) von `update.feedURL`/`NPPMacUpdateFeedURL`,
+  Versionsvergleich, Download nach `~/Downloads`.
+- Automatisierter GUI-Smoke-Test (`--guitest`): echtes Fenster, Compare,
+  Zuklappen/Wiederöffnen, Horizontal Split, Druckvorschau.
+- Tests `--updatetest`, `--guitest`; Dokumentation auf Deutsch und Englisch.
+
+## Phase 2b – Integration und Feinschliff (abgeschlossen)
+- Standardmäßig ein Editorbereich; zweite Datei öffnet rechts und startet den
+  Vergleich automatisch. Rechter Bereich klappt beim Schließen des letzten Tabs
+  ein; Sessions mit nur rechten Dateien werden nach links migriert.
+- Live-Vergleich beim Tippen (0,25 s entprellt, Cursor/Scroll bleiben erhalten);
+  Vergleich bleibt bei Tab-Wechsel, Tab-Schließen und Swap Views aktiv.
+- Schriftgröße für alle Syntax-Stile (Standard 15 pt), Regler 9–32 pt,
+  Einstellungen → Schriftgröße mit Presets/Größer/Kleiner, Zeilennummern-Spalte
+  wächst mit.
+- Multi-Instanz/Multi-Window: Datei → Neues Fenster (⌥⌘N), In neuem Fenster
+  öffnen… (⇧⌥⌘O); Zusatzinstanzen schreiben keine Session/Recovery.
+- Git-Integration unter Werkzeuge: Status, Diff gegen HEAD (inkl. neuer Dateien),
+  Stage, Discard, Commit-Dialog, Pull/Push/Fetch, Historie, Blame; Branch im
+  Fenstertitel.
+- FTP/FTPS-Integration unter Werkzeuge: Einstellungen, Upload/Download,
+  Verbindungstest über curl; Zugangsdaten in Datei mit Rechten 0600.
+- Compare-Buttons in der Einzelansicht deaktiviert; Branding ohne „Phase 1“.
+- Dokumentation erstellt (`docs/`).
+
+## Paritätslücken geschlossen
+- **Lexer-Ausbau:** 72 Sprachprofile mit echten Lexilla-Lexern, Keywordsätzen
+  und Theme-Farben für neue Lexer.
+- **UDL:** vier Keyword-Gruppen, zwei String-Begrenzer, zwei Zeilenkommentare,
+  Blockkommentare, Operatoren, Ignore-Case.
+- **Horizontales Teilen:** Ansicht → Horizontal teilen (persistiert).
+- **Druckvorschau:** eigenes Vorschaufenster mit Syntaxfarben und Zeilennummern;
+  echte Seitenumbrüche über `PaginateAttributedString` (NSLayoutManager mit
+  mehreren Textcontainern), mehrere Seiten mit Seitenzahlen, `PrintPaginatedView`
+  druckt dieselben Seiten.
+- **Tab-Reorder:** Drag im Tab-Bereich, Tab + Parallelarrays bleiben synchron.
+- **Erweiterte Suche:** `\n`, `\r`, `\t`, `\0`, `\\`, `\xHH`, `\uHHHH` in der
+  Suchleiste.
+
+## Phase 2a – Funktionsausbau
+- Suchen/Ersetzen in Dateien mit Exclude-Filtern, Trefferlisten, Markierungen.
+- Encodings (17), Reload mit Kodierung, EOL-Umwandlung, Statusleiste.
+- Compare mit Zeichen-Diff, Moved-Erkennung, Diff Overview, Sync Scroll.
+- Themes (Light/Dark/Solarized Dark + eigene), Lexer-Farben, Cursorzeile.
+- Preferences, Sessions, benannte Sessions, Crash-Recovery, externe Änderungen,
+  Auto-Save, `.bak`, Trim Trailing.
+- Zeilen-/Case-/Kommentar-/Einrückungsoperationen, Folding, Bookmarks,
+  Auto-Close, Auto-Indent, Klammernsprung, Multi-Cursor, Spaltenmodus.
+- Funktionsliste, Dokumentkarte, Ordner-Workspace, Projekte, Zwischenablage-
+  Verlauf, Zeichenpanel, Shortcut Mapper, Kommando-Palette, Gehe zu Datei/Symbol.
+- Debugger (DAP: lldb-dap/debugpy) inkl. Breakpoints, Watch, Pause, Restart.
+- Task-Runner (`tasks.json`, Auto-Tasks), Syntaxprüfung mit Squiggles,
+  Rechtschreibung, Druck mit Syntaxfarben, Makros, UDL-Grundgerüst.
+
+## Phase 0/1 – Prototyp und Editor-Kern
+- Build über `clang++`/`make`, Scintilla/Lexilla/uchardet/Boost.Regex statisch.
+- Tabs, Zwei-Bereich-Split, Öffnen/Speichern/Speichern unter, Suchen/Ersetzen,
+  Encodings, Compare-Grundfunktion, Themes, erste Preferences.

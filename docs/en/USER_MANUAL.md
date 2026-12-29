@@ -1,0 +1,262 @@
+# User Manual – Notepad++
+
+Status: Phase 3 (version 0.3.0; functional clone of Notepad++'s core features,
+without a plugin system). The UI is available in German and English
+(Settings → Interface Language).
+
+## 1. Installation and Launch
+
+The app is built as a local bundle and started directly:
+
+```sh
+./scripts/build.sh
+"./build/Notepad++.app/Contents/MacOS/Notepad++"
+```
+
+- **No arguments:** restores the last session, otherwise opens an empty editor.
+- **One file:** a single editor pane using the full width.
+- **Two files:** first file on the left, second on the right; Compare starts
+  automatically.
+- More files: **File → Open** (⌘O), **Open Right** (⌥⌘O), or drag and drop onto
+  the window.
+- **New Window** (⌥⌘N) starts an independent app instance; **Open in New
+  Window…** (⇧⌥⌘O) opens the selected files in a new instance.
+
+## 2. Interface
+
+- **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
+  File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
+  **Compare**, Git/FTP), Macro, Window, Help.
+- **Top find bar:** Find, Replace, Match Case, Regex, Whole Word, In Selection,
+  Extended, Compare, Next Diff, Prev Diff.
+- **Tabs:** one tab strip per pane; tabs can be reordered by dragging (click and
+  drag a tab horizontally). Right-clicking a tab offers context commands (Move
+  Tab Left/Right, Close Others, …).
+- **Status bar at the bottom:** line/column/selection, lines, characters, EOL,
+  encoding, language, INS/OVR, Read-Only, marks.
+- **Window title:** file name and – if the file is inside a Git repository –
+  the current branch, e.g. `main.c (main) — Notepad++`.
+
+## 3. Editing
+
+- Standard editing: undo/redo, cut/copy/paste, select all, find/replace.
+- **Line operations:** duplicate (⌘D), delete, move up/down, sort ascending/
+  descending (also numeric), remove duplicates (also consecutive), remove empty
+  lines, join lines, insert blank line above/below.
+- **Case conversion:** UPPERCASE, lowercase, Title Case, Sentence case, Invert
+  Case.
+- **Whitespace:** trim leading/trailing whitespace, TAB → SPACE, leading
+  SPACE → TAB.
+- **Comments:** single line (⌘/) and block (⇧⌘/), language-aware.
+- **Column mode:** rectangle selection via ⌥-drag; Column Editor for numbered/
+  incremental insertions.
+- **Multi-cursor:** Add Next Occurrence (⇧⌘D), Select All Occurrences (⌥⌘A),
+  Add Cursor Above/Below (⌥⌘↑/↓).
+- **More:** indentation (auto-indent, auto-dedent), bracket and HTML/XML tag
+  auto-close, bracket matching, Go to Matching Brace (⌘B), smart highlighting,
+  folding (fold/unfold all, toggle at caret), read-only, overtype, zoom
+  (⌘=/⌘-/⌘0), bookmarks.
+- **Word completion:** ⌃Space; also triggered automatically after typing two
+  characters.
+
+## 4. Search and Replace
+
+- **Find bar:** find/replace with history, Match Case, Regex (Boost syntax),
+  Whole Word, In Selection, and **Extended**.
+- **Extended:** converts `\n`, `\r`, `\t`, `\0`, `\\`, `\xHH`, `\uHHHH` in both
+  search and replacement terms (active only when Regex is off).
+- **Regex:** Boost regex with `$1` backreferences in replacements.
+- **Find All:** in the current document (⇧⌘A) or in all open documents; result
+  list with double-click jump.
+- **Find/Replace in Files:** ⇧⌘F / ⇧⌘H, with exclude filters (`; , space`
+  separate patterns; patterns without `/` match names at any level; patterns
+  with `/` match relative paths with `*`/`?`) and **Extended** (including
+  multi-line patterns with `\n` in search and replacement).
+- **Mark All Matches / Clear Marks.**
+
+## 5. Encodings and Line Endings
+
+- 17 encodings, BOM/UTF-16 detection, uchardet for unknown files.
+- **Encoding → Convert to** changes the stored encoding.
+- **Encoding → Reload with Encoding** reinterprets the file bytes without
+  converting or saving.
+- **Convert EOL:** Unix (LF), Windows (CRLF), Mac (CR).
+
+## 6. Compare
+
+- Opening a second file shows the right pane and starts the comparison.
+- Markers: added (green), removed (red), changed (yellow), moved (orange);
+  character-level diff inside changed lines.
+- **Compare bar:** Compare, Next Diff, Prev Diff; options for case, whitespace,
+  empty lines, moved lines.
+- **Live:** edits update markers and Diff Overview after about 0.25 s without
+  moving the caret or scroll position.
+- Tab switches, closing tabs, and **View → Swap Views** keep the comparison
+  active. Closing the last right-pane tab collapses the right pane.
+- **Diff Overview:** narrow strip on the right with an overview; clicking jumps
+  to a difference, scrolling moves both editors; **Synchronized Scrolling** can
+  be toggled.
+
+## 7. Views
+
+- Default: one pane. The second pane appears on demand on the right.
+- **View → Horizontal Split:** stacks the panes vertically (state is persisted).
+- **Function List**, **Document Map**, **Folder as Workspace** (multiple root
+  folders supported), **Projects**, **Clipboard History**, **Character Panel**.
+- **Move/Clone Tab to Other View**; tab context menu **Move Tab to Window…** or
+  **Move Tab to New Window** (transfers unsaved buffers too).
+
+## 8. Sessions and Recovery
+
+- Automatic session: open files/selection are saved on exit and restored on
+  launch without arguments.
+- **File → Sessions:** Save Session As…, load, delete.
+- **Crash recovery:** unsaved tabs are buffered periodically; after a crash the
+  app offers Restore/Discard on launch.
+- **External changes:** files changed on disk by other programs are reloaded
+  automatically if unmodified, or with a prompt if modified.
+- **Auto-Save** (30 s, optional), **Trim Trailing on Save**, **.bak on Save**,
+  **Save As**, **Save a Copy As**, **Rename**, **Save All**, **Reopen Closed
+  Tab** (up to 20).
+
+## 9. Tools
+
+### Git (Tools → Git)
+- **Status**, **Diff Current File vs HEAD** (untracked/new files are compared
+  against an empty `(new file)` view), **Stage Current File**, **Stage All
+  Changes**, **Discard Changes in Current File…** (with confirmation),
+  **Commit…** (with optional “Stage all changes first”), **Pull**, **Push**,
+  **Fetch**, **File History**, **Blame Current File**.
+- Output appears in the output window; the active branch is shown in the window
+  title.
+
+### FTP/FTPS/SFTP (Tools → FTP)
+- **FTP Settings…:** protocol (FTP, FTPS (TLS), SFTP), host, port, user,
+  password, remote directory, optional **SSH key file (SFTP)**, certificate
+  verification option for FTPS.
+- **SFTP** uses OpenSSH `/usr/bin/sftp` (independent of the curl build) with key
+  or password authentication; host keys are accepted on first connect
+  (`accept-new`), later changes are rejected.
+- **Upload Current File** (saves first, creates remote directories),
+  **Download Current File** (loads into the editor buffer; the user decides when
+  to save), **Test Connection** (directory listing).
+- Passwords are stored in `~/Library/Application Support/NppMac/ftp-credentials.json`
+  with permissions `0600`, not in the preferences.
+
+### Debugger
+- **Run → Start Debugger** (F4) for C/C++/ObjC/Rust (lldb-dap; Rust also via
+  Cargo) and Python (debugpy).
+- **launch.json:** if `.vscode/launch.json` exists in the workspace (or globally
+  in `~/Library/Application Support/NppMac/launch.json`), the first or
+  dialog-selected configuration is used (`type` lldb/debugpy/python, `program`,
+  `args`, `cwd`, `stopOnEntry`; variables `${workspaceFolder}`, `${file}`,
+  `${fileDirname}`, `${fileBasename}`, `${fileBasenameNoExtension}`,
+  `${env:NAME}`).
+- Continue (F5), Step Over (F10), Step Into (F11), Step Out (⇧F11), Pause,
+  Restart, Stop; breakpoints (F9, conditional ⇧F9, click in the gutter),
+  persistent across restarts.
+- Debug panel: stack, variables, watch table, evaluate, stdout/stderr.
+
+### Tasks and Diagnostics
+- **Spawn Task…** (⇧⌘R), **Run Current File** (⌘R), **Rerun Last Task** (⌥⌘R),
+  **Check Current File** (syntax check without saving, squiggles and problem
+  list F8/⇧F8).
+- `tasks.json` globally in `~/Library/Application Support/NppMac/tasks.json` and
+  per workspace in `.zed/tasks.json` / `.vscode/tasks.json` (JSONC, VS Code
+  format).
+- Variables: `$ZED_FILE`, `$ZED_DIRNAME`, `$ZED_FILENAME`, `$ZED_STEM`,
+  `$ZED_EXTENSION`, `$ZED_RELATIVE_FILE`, `$ZED_RELATIVE_DIR`,
+  `$ZED_WORKTREE_ROOT`, `$ZED_SELECTED_TEXT`, `$LINE`, `$COLUMN` (plus `$FILE`,
+  `$DIR`, `$FILE_NAME`, `$WORKSPACE`).
+- Auto tasks for Cargo, package.json, Makefile, CMakeLists.txt, go.mod.
+- Output panel with stdin input field and Stop button.
+
+### Other Tools
+- **Spell check** (NSSpellChecker; languages Automatic/English/German), **hash
+  values** (MD5/SHA-1/SHA-256/SHA-512), **Base64**, **date/time**, **copy path
+  to clipboard**, **Open in Terminal**, **Show in Finder**.
+
+## 10. Macros
+
+- **Macro → Start/Stop Recording**, **Playback Last Macro**, **Save Macro As…**,
+  run saved macros directly from the Macro menu, **Delete Saved Macro…**.
+
+## 11. Printing and Print Preview
+
+- **File → Print Preview…** shows the document as real pages (paper size minus
+  36 pt margins): multiple white pages with gaps, page numbers (“Page X of Y”),
+  syntax colours and line numbers; content wraps at line boundaries.
+  **Print…** uses the same pagination.
+- **Print…** (⌥⌘P) prints with syntax colours, line numbers, and colours
+  darkened for white paper.
+
+## 12. Settings
+
+**Settings → Preferences…** (⌘,):
+- Font, **font size 9–32 pt** (default 15), tab width.
+- Theme (Light, Dark, Solarized Dark, custom `.theme` files in
+  `~/Library/Application Support/NppMac/themes/`).
+- Options: use tabs, word wrap, line numbers, show EOL/whitespace,
+  auto-completion, calltips, highlight current line, auto-close brackets, trim
+  trailing, `.bak`, detect external changes, smart highlighting, auto-save,
+  indent guides, auto-indent.
+- Caret line colour (colour well, resettable to default).
+- **Settings → Font Size** with presets and Larger/Smaller.
+- **Settings → Theme**, **Interface Language**, **Shortcut Mapper…**,
+  **Open Themes Folder…**.
+
+## 13. Data Directory
+
+`~/Library/Application Support/NppMac/`
+
+| File/Folder | Contents |
+|---|---|
+| `tasks.json` | global tasks |
+| `themes/` | custom `.theme` files |
+| `sessions/` | named sessions (`<name>.json`) |
+| `recovery/` | crash recovery snapshot |
+| `ftp-credentials.json` | FTP passwords (permissions 0600) |
+
+## 14. Keyboard Shortcuts
+
+A complete list is available in the app under **Help → Keyboard Shortcuts** and
+in [SHORTCUTS.md](SHORTCUTS.md). The most important ones:
+
+| Shortcut | Action |
+|---|---|
+| ⌘N / ⌥⌘N | New file / New window |
+| ⌘O / ⌥⌘O / ⇧⌥⌘O | Open / Open right / Open in new window |
+| ⌘S / ⇧⌘S | Save / Save As |
+| ⌘W | Close tab |
+| ⌘Z / ⇧⌘Z | Undo / Redo |
+| ⌘F / ⌘G / ⇧⌘G | Find / Find next / Find previous |
+| ⌘L | Go to line |
+| ⌘P / ⇧⌘O | Go to file / symbol |
+| ⌘D / ⇧⌘D / ⌥⌘A | Duplicate line / next occurrence / all occurrences |
+| ⌥⌘↑ / ⌥⌘↓ | Add cursor above / below |
+| ⌘B / ⇧⌘B | Matching brace / bookmark |
+| ⌘/ / ⇧⌘/ | Line / block comment |
+| ⌘= / ⌘- / ⌘0 | Zoom in / out / reset |
+| ⌘R / ⇧⌘R / ⌥⌘R | Run file / Spawn task / Rerun last task |
+| ⌃⇥ / ⌃⇧⇥ | Next / previous tab |
+| ⇧⌘T | Reopen closed tab |
+| ⌥⌘P | Print |
+| F4 / F5 / F9 / F10 / F11 | Debugger start / continue / breakpoint / step over / step into |
+| ⇧⌘/ | Keyboard shortcuts overview |
+
+## 15. Known Limitations
+
+- No plugin system (by design).
+- 72 lexers instead of ~80+; keyword sets cover the main languages, not every
+  language variant completely.
+- Two panes only; tab transfer is done from the tab context menu (not by
+  dragging between windows).
+- Debugger lacks `launch.json`, Go/dlv, exception breakpoints, threads/registers.
+- Updates: “Check for Updates…” downloads the package to `~/Downloads`; replacing
+  the app is manual. Set the update source via the `update.feedURL` preference or
+  `NPPMacUpdateFeedURL`.
+- Distribution: `./scripts/package.sh` creates ZIP/DMG; without a Developer ID it is
+  ad-hoc signed, and notarization requires `CODESIGN_IDENTITY` and
+  `NOTARY_PROFILE`.
+- The automated GUI smoke test covers window, compare, split, and print preview;
+  other dialogs and mouse gestures remain manually verified.

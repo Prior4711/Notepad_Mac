@@ -1,0 +1,156 @@
+# Tests and Checks
+
+All tests are headless command-line switches in the same binary. They do not
+open visible windows (exception: `--multiwindowtest` starts a short-lived child
+process that exits immediately) and print a result line with `ok=1` or `ok=0`.
+Exit code 0 means passed.
+
+```sh
+B="./build/Notepad++.app/Contents/MacOS/Notepad++"
+$B --twopanetest
+$B --paritytest
+```
+
+Tests with arguments use files from `testdata/`:
+
+```sh
+TD=$(pwd)/testdata
+$B --selftest "$TD/sample.cpp" /tmp/out.cpp
+$B --comparetest "$TD/compare-a.txt" "$TD/compare-b.txt"
+$B --autotest "$TD/sample.cpp"
+$B --themetest "$TD/sample.cpp"
+$B --fiftest "$TD" /tmp/fif-scratch
+$B --maptest "$TD/sample.cpp"
+$B --foldertest "$TD"
+$B --functiontest "$TD/sample.cpp"
+$B --macrotest "$TD/sample.cpp" /tmp/macro-out.txt
+$B --findtest "$TD/sample.cpp" /tmp/find-out.cpp hello world
+$B --regextest "$TD/sample.cpp" /tmp/regex-out.cpp 'pat' 'rep'
+$B --encodingtest "$TD/enc-cp1252.txt" /tmp/enc-out.txt
+$B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
+```
+
+## Core and Editor Tests (no arguments)
+
+| Switch | Verifies |
+|---|---|
+| `--selftest <in> <out>` | Scintilla/Lexilla loading, round-trip, saving |
+| `--filetest` | Save/modified state, date/time, status bar |
+| `--editopstest` | Sorting, duplicates, join, case, trim, tabs |
+| `--linoptest` | Line operations |
+| `--commenttest` | Comment toggle |
+| `--indenttest` | Indentation/dedent |
+| `--autoclosetest` | Bracket/quote auto-close |
+| `--tagclosetest` | HTML/XML tag auto-close |
+| `--bracetest` | Bracket highlight, matching brace jump |
+| `--foldtest`, `--foldalltest` | Folding |
+| `--bookmarktest` | Bookmarks and bookmark operations |
+| `--tabtest` | Tabs, close, reopen |
+| `--reopentest` | Recently closed tabs |
+| `--cursortest` | Multi-cursor |
+| `--occurtest` | Next occurrence / all occurrences |
+| `--wordcomptest` | Word completion |
+| `--smarttest` | Smart highlighting |
+| `--cliptest` | Clipboard history |
+| `--comforttest` | Comfort features (auto-indent/close) |
+| `--autosavetest` | Auto-save |
+| `--baktest` | `.bak` on save |
+| `--trimtest` | Trim trailing on save |
+| `--externaltest` | External file changes |
+| `--encodingtest <in> <out>` | Encoding detection and conversion |
+| `--reopenenctest` | Reload with encoding |
+
+## Search and Replace
+
+| Switch | Verifies |
+|---|---|
+| `--findtest <in> <out> <search> <replace>` | Find/replace |
+| `--regextest <in> <out> <pat> <rep>` | Boost regex |
+| `--findalltest` | Find All / marks |
+| `--multifindtest` | Multi-document search |
+| `--fiftest <root> <scratch>` | Find/replace in files |
+| `--fifexcludetest` | Exclude filters |
+| `--fifextendedtest` | Extended search/replace in files (multi-line, whole word, ignore case) |
+| `--inseltest` | In Selection |
+| `--marktest` | Mark/clear matches |
+| `--problemtest` | Syntax diagnostics/squiggles/problem list |
+
+## Compare, Appearance, Printing
+
+| Switch | Verifies |
+|---|---|
+| `--comparetest <A> <B>` | Diff engine and markers |
+| `--diffoverviewtest` | Diff overview geometry/colors/hit-testing |
+| `--livecomparetest` | Live update while typing, timer, clear |
+| `--twopanetest` | Single-pane default, second file right, collapse, sessions |
+| `--swapviewstest` | Swap views, single-pane no-op |
+| `--phase2btest` | Compare buttons, Git branch cache, untracked diff |
+| `--paritytest` | Lexer expansion, UDL expansion, horizontal split, print preview, tab reorder, extended search |
+| `--themetest <in>` | Themes, caret line color, lexer colors |
+| `--lexercolortest` | Lexer color mapping |
+| `--fonttest` | Font size for all styles, slider, menu, clamping |
+| `--printtest` | Print attributed string (colors, numbers, paper ink) |
+| `--printpreviewtest` | Print preview with real page breaks (multi-page, page numbers, frames, no text loss, single page) |
+
+## Sessions, Windows, Integrations
+
+| Switch | Verifies |
+|---|---|
+| `--sessiontest` | Save/restore session |
+| `--namedsessiontest` | Named sessions |
+| `--recoverytest` | Crash recovery snapshot |
+| `--multiwindowtest` | New-window arguments, secondary instance does not write session, real `open -n` launch |
+| `--gittest` | Git repo, status, stage+commit, failure case |
+| `--ftptest` | FTP URL/config/escaping, credentials 0600, curl arguments |
+| `--sftptest` | Real SFTP implementation: batch scripts/arguments + end-to-end against local sshd (key auth, upload, download, connection test) |
+| `--recenttest` | Recent files |
+| `--workspacetest` | Multi-root workspace: roots, duplicates, `workspace.paths` persistence, removal |
+| `--transfertest` | Tab transfer: window registry, transfer payload (unsaved buffer), delivery to another window, source tab removal |
+
+## Tools, Languages, UI
+
+| Switch | Verifies |
+|---|---|
+| `--udltest` | UDL lexer (classic; extensions covered in `--paritytest`) |
+| `--udlfoldxmltest` | UDL folding (indentation, block comments, toggles) and XML import/export round-trip |
+| `--launchjsontest` | launch.json (JSONC), variable expansion (`${workspaceFolder}`, `${file}`, …), error cases, workspace lookup |
+| `--autotest <sample.cpp>` | Auto-completion, calltips, keywords |
+| `--functiontest <in>` | Function list |
+| `--maptest <in>` | Document map |
+| `--foldertest <dir>` | Folder as workspace |
+| `--projecttest` | Project panels |
+| `--summarytest` | Summary |
+| `--spelltest` | Spell check |
+| `--macrotest <in> <out>` | Record/play macro |
+| `--macromenutest` | Saved macros in menu |
+| `--tasktest`, `--task2test` | Task runner/parser |
+| `--cargotest` | Cargo detection |
+| `--menutest` | Menu structure incl. Git/FTP under Tools |
+| `--shortcuttest` | Shortcut parser, mapping, registry |
+| `--localetest` | German/English |
+
+## Debugger Tests
+
+| Switch | Verifies |
+|---|---|
+| `--dapclienttest <program> <source> [python]` | DAP client with lldb-dap (or debugpy) |
+| `--guitest <file1> <file2>` | Automated GUI smoke test with a real window: launch with 2 files + compare, collapse, reopen, horizontal split, print preview |
+| `--debugpausetest` | Pause/restart flow |
+| `--watchtest` | Watch table |
+| `--bpstoretest` | Persistent breakpoints |
+
+## Full Run (Example)
+
+```sh
+for t in --paritytest --phase2btest --gittest --ftptest --menutest --localetest \
+         --shortcuttest --twopanetest --livecomparetest --fonttest \
+         --multiwindowtest --swapviewstest --recoverytest --namedsessiontest \
+         --closesidestest --sessiontest --udltest --printtest; do
+  r=$(timeout 40 $B $t 2>/dev/null | tail -1)
+  case "$r" in *ok=1*) ;; *) echo "FAILED $t: $r" ;; esac
+done
+```
+
+Note: tests that modify preferences or session keys restore the previous values.
+GUI interactions (dialogs, drag and drop, mouse breakpoints, visible windows)
+are additionally verified manually.
