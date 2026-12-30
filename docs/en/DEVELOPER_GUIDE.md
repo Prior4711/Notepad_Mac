@@ -143,7 +143,7 @@ Jedes Fenster ist eine eigene Prozessinstanz. `newWindow:`/`openInNewWindow:` la
 recovery snapshot/check, no recovery write on exit. `application:openFiles:`
 opens Finder files in the current window.
 
-### Multi-Root Workspace und Tab-Transfer
+### Multi-Root Workspace and Tab Transfer
 - `folderRoots` hält mehrere `FolderNode`-Wurzeln; `setWorkspaceRootPaths:`,
   `addWorkspaceRootPaths:` (Duplikate werden ignoriert), `removeWorkspaceRootPath:`,
   `restoreWorkspaceFromPrefs` (Prefs `workspace.paths` + `workspace.path` als
@@ -286,8 +286,19 @@ See [TESTS.md](TESTS.md). Conventions:
 ## Phase Status
 
 - Phases 0, 1, 2a, 2b, and 3 are complete (version 0.3.0).
-- Remaining detail limits: see README/user manual (two panes only; tab transfer
-  via context menu rather than dragging).
+- Remaining detail limits: see README/user manual (two editor panes only).
+
+## Memory and Thread-Safety Guidelines
+- `ScintillaView.delegate` is `unsafe_unretained`: the `MacroRecorder` is attached
+  to its editor via `objc_setAssociatedObject`, so it lives exactly as long as
+  the editor (`app/main.mm`, `addEditorToTabView:...`).
+- `NSTask.terminationHandler` runs on a background queue: tasks capture an
+  immutable start `NSDate` created on the main thread instead of reading the
+  nonatomic property from the handler.
+- `NSTimer` instances (clipboard, auto-save, compare refresh) are block-based
+  with a `__weak` self and are invalidated in `applicationWillTerminate:`.
+- Process and Git/FTP results are dispatched to the main queue before touching
+  UI state.
 
 ## Extended Search in Files
 

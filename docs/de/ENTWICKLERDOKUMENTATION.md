@@ -275,8 +275,20 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
 ## Phasenstand
 
 - Phasen 0, 1, 2a, 2b und 3 sind abgeschlossen (Stand 0.3.0).
-- Verbleibende Detailgrenzen: siehe README/Anwenderhandbuch (nur zwei Bereiche;
-  Tab-Transfer per Kontextmenü statt Drag).
+- Verbleibende Detailgrenzen: siehe README/Anwenderhandbuch (nur zwei
+  Editorbereiche).
+
+## Speicher- und Thread-Sicherheit (Leitlinien)
+- `ScintillaView.delegate` ist `unsafe_unretained`: Der `MacroRecorder` wird per
+  `objc_setAssociatedObject` an den Editor gebunden und lebt so lange wie der
+  Editor (`app/main.mm`, `addEditorToTabView:...`).
+- `NSTask.terminationHandler` läuft auf einer Hintergrund-Queue: Bei Tasks wird
+  die Startzeit als unveränderliches `NSDate` auf dem Main-Thread gekapselt und
+  im Block verwendet, nicht die nicht-atomare Property gelesen.
+- `NSTimer` (Clipboard, Auto-Save, Compare-Refresh) sind block-basiert mit
+  `__weak`-Self und werden in `applicationWillTerminate:` invalidiert.
+- Prozess- und Git/FTP-Ergebnisse werden vor UI-Zugriffen auf die Main-Queue
+  dispatcht.
 
 ## Erweiterte Suche in Dateien
 

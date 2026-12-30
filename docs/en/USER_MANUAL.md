@@ -29,9 +29,11 @@ The app is built as a local bundle and started directly:
   **Compare**, Git/FTP), Macro, Window, Help.
 - **Top find bar:** Find, Replace, Match Case, Regex, Whole Word, In Selection,
   Extended, Compare, Next Diff, Prev Diff.
-- **Tabs:** one tab strip per pane; tabs can be reordered by dragging (click and
-  drag a tab horizontally). Right-clicking a tab offers context commands (Move
-  Tab Left/Right, Close Others, …).
+- **Tabs:** one tab strip per pane; drag horizontally to reorder. Dragging into the
+  other pane moves the tab there (right half opens a collapsed right pane), and
+  dropping onto another Notepad++ window transfers the tab with its unsaved
+  buffer. Right-click offers context commands (Move Tab Left/Right, Move to
+  Window/New Window, Close Others, …).
 - **Status bar at the bottom:** line/column/selection, lines, characters, EOL,
   encoding, language, INS/OVR, Read-Only, marks.
 - **Window title:** file name and – if the file is inside a Git repository –
@@ -103,8 +105,9 @@ The app is built as a local bundle and started directly:
 - **View → Horizontal Split:** stacks the panes vertically (state is persisted).
 - **Function List**, **Document Map**, **Folder as Workspace** (multiple root
   folders supported), **Projects**, **Clipboard History**, **Character Panel**.
-- **Move/Clone Tab to Other View**; tab context menu **Move Tab to Window…** or
-  **Move Tab to New Window** (transfers unsaved buffers too).
+- **Move/Clone Tab to Other View** by drag or context menu; tab context menu
+  **Move Tab to Window…** or **Move Tab to New Window** (transfers unsaved
+  buffers too).
 
 ## 8. Sessions and Recovery
 
@@ -249,9 +252,8 @@ in [SHORTCUTS.md](SHORTCUTS.md). The most important ones:
 - No plugin system (by design).
 - 72 lexers instead of ~80+; keyword sets cover the main languages, not every
   language variant completely.
-- Two panes only; tab transfer is done from the tab context menu (not by
-  dragging between windows).
-- Debugger lacks `launch.json`, Go/dlv, exception breakpoints, threads/registers.
+- Two editor panes only.
+- Debugger lacks Go/dlv, exception breakpoints, threads/registers.
 - Updates: “Check for Updates…” downloads the package to `~/Downloads`; replacing
   the app is manual. Set the update source via the `update.feedURL` preference or
   `NPPMacUpdateFeedURL`.

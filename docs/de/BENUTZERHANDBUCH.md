@@ -31,9 +31,11 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   Werkzeuge (mit **Compare**, Git/FTP), Makro, Fenster, Hilfe.
 - **Suchleiste oben:** Suchen, Ersetzen, Match Case, Regex, Whole Word,
   In Selection, Erweitert, Compare, Next Diff, Prev Diff.
-- **Tabs:** ein Tab-Streifen pro Bereich; Tabs können per Drag horizontal
-  umsortiert werden (Tab anklicken und ziehen). Rechtsklick auf einen Tab bietet
-  Kontextbefehle (Move Tab Left/Right, Close Others, …).
+- **Tabs:** ein Tab-Streifen pro Bereich; Tabs per Drag horizontal umsortieren.
+  Ziehen in den anderen Bereich verschiebt das Tab dorthin (bei zugeklapptem
+  rechten Bereich in die rechte Fensterhälfte), Ziehen auf ein anderes
+  Notepad++-Fenster überträgt es samt ungespeichertem Puffer. Rechtsklick bietet
+  Kontextbefehle (Move Tab Left/Right, Move to Window/New Window, Close Others, …).
 - **Statusleiste unten:** Zeile/Spalte/Auswahl, Zeilen, Zeichen, EOL, Kodierung,
   Sprache, INS/OVR, Read-Only, Markierungen.
 - **Fenstertitel:** Dateiname und – falls die Datei in einem Git-Repository
@@ -107,9 +109,9 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   wird gespeichert).
 - **Funktionsliste**, **Dokumentkarte**, **Ordner als Workspace** (mehrere
   Wurzelordner möglich), **Projekte**, **Zwischenablage-Verlauf**, **Zeichenpanel**.
-- **Tab verschieben/klonen:** aktuelles Tab in den anderen Bereich verschieben
-  oder klonen; per Tab-Kontextmenü **Tab in anderes Fenster verschieben…** oder
-  **Tab in neues Fenster verschieben** (überträgt auch ungespeicherte Inhalte).
+- **Tab verschieben/klonen:** per Drag oder Kontextmenü in den anderen Bereich
+  verschieben/klonen; per Tab-Kontextmenü **Tab in anderes Fenster verschieben…**
+  oder **Tab in neues Fenster verschieben** (überträgt auch ungespeicherte Inhalte).
 
 ## 8. Sitzungen und Wiederherstellung
 
@@ -253,9 +255,8 @@ in [SHORTCUTS.md](SHORTCUTS.md). Die wichtigsten:
 - Kein Plugin-System (Vorgabe).
 - 72 Lexer statt ~80+; Keywordsätze decken die wichtigsten Sprachen ab, nicht
   jede Sprachvariante vollständig.
-- Nur zwei Bereiche; Tab-Transfer erfolgt über das Tab-Kontextmenü (nicht per
-  Drag zwischen Fenstern).
-- Debugger ohne `launch.json`, Go/dlv, Exception-Breakpoints, Thread-/Registeransicht.
+- Nur zwei Editorbereiche.
+- Debugger ohne Go/dlv, Exception-Breakpoints, Thread-/Registeransicht.
 - Updates: „Nach Updates suchen…“ lädt das Paket nach `~/Downloads`; das Ersetzen
   der App ist manuell. Update-Quelle über Preference `update.feedURL` oder
   `NPPMacUpdateFeedURL` setzen.
