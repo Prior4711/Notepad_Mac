@@ -7824,27 +7824,32 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
   return preferLeft;
 }
 
-// Focuses the tab of an already open file in either pane.
-- (BOOL)focusEditorForPath:(NSString *)path {
+// Focuses the tab of an already open file in the requested pane. A file open
+// in the other pane is intentionally not focused: "Open Left/Right" must be
+// able to open the same file in the opposite pane (e.g. for comparison).
+- (BOOL)focusEditorForPath:(NSString *)path inPaneLeft:(BOOL)left {
   if (path.length == 0) return NO;
   if (![path isAbsolutePath]) {
     path = [[[NSFileManager defaultManager] currentDirectoryPath]
         stringByAppendingPathComponent:path];
   }
   path = [path stringByStandardizingPath];
-  NSUInteger idx = [self.leftPaths indexOfObject:path];
-  if (idx != NSNotFound && idx < self.leftEditors.count) {
-    [self.leftTabView selectTabViewItemAtIndex:(NSInteger)idx];
-    self.leftEditor = self.leftEditors[idx];
-    NoteRecentFile(path);
-    return YES;
-  }
-  idx = [self.rightPaths indexOfObject:path];
-  if (idx != NSNotFound && idx < self.rightEditors.count) {
-    [self.rightTabView selectTabViewItemAtIndex:(NSInteger)idx];
-    self.rightEditor = self.rightEditors[idx];
-    NoteRecentFile(path);
-    return YES;
+  if (left) {
+    NSUInteger idx = [self.leftPaths indexOfObject:path];
+    if (idx != NSNotFound && idx < self.leftEditors.count) {
+      [self.leftTabView selectTabViewItemAtIndex:(NSInteger)idx];
+      self.leftEditor = self.leftEditors[idx];
+      NoteRecentFile(path);
+      return YES;
+    }
+  } else {
+    NSUInteger idx = [self.rightPaths indexOfObject:path];
+    if (idx != NSNotFound && idx < self.rightEditors.count) {
+      [self.rightTabView selectTabViewItemAtIndex:(NSInteger)idx];
+      self.rightEditor = self.rightEditors[idx];
+      NoteRecentFile(path);
+      return YES;
+    }
   }
   return NO;
 }
@@ -7916,7 +7921,7 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 - (void)openPaths:(NSArray<NSString *> *)paths primaryPaneLeft:(BOOL)left {
   for (NSString *path in paths) {
     if (path.length == 0) continue;
-    if ([self focusEditorForPath:path]) continue;
+    if ([self focusEditorForPath:path inPaneLeft:left]) continue;
     // First file -> left pane; second file -> right pane; after that the
     // explicitly requested side (left for Open/Recent/drop, right for Open Right).
     BOOL paneLeft = [self nextOpenGoesToLeftWithPreferred:left];
@@ -18787,6 +18792,22 @@ static int RunTwoPaneOpenTest(void) {
     [d openPaths:@[ paths[0] ] primaryPaneLeft:YES];
     BOOL existingOk = d.leftEditors.count == 2 && d.rightEditors.count == 1 &&
                       d.leftEditor == d.leftEditors[0] && d.compareActive;
+    // Explicitly opening an already-left-open file in the right pane creates a
+    // second tab there; repeating that focuses the right tab without duplicates.
+    AppDelegate *dr = makeDelegate(YES);
+    [dr openPaths:@[ paths[0] ] primaryPaneLeft:YES];
+    [dr openPaths:@[ paths[0] ] primaryPaneLeft:NO];
+    BOOL rightDuplicateOk = dr.leftEditors.count == 1 && dr.rightEditors.count == 1 &&
+                            [dr.leftPaths[0] isEqualToString:paths[0]] &&
+                            [dr.rightPaths[0] isEqualToString:paths[0]] &&
+                            dr.rightEditor == dr.rightEditors[0] &&
+                            dr.rightTabView.selectedTabViewItem.view == dr.rightEditors[0] &&
+                            dr.compareActive;
+    [dr openPaths:@[ paths[0] ] primaryPaneLeft:NO];
+    [dr openPaths:@[ paths[0] ] primaryPaneLeft:YES];
+    rightDuplicateOk = rightDuplicateOk && dr.leftEditors.count == 1 &&
+                       dr.rightEditors.count == 1 && dr.leftEditor == dr.leftEditors[0] &&
+                       dr.rightEditor == dr.rightEditors[0];
     // Closing the last right-pane tab collapses the right pane again.
     [d removeEditor:d.rightEditors[0] fromPaneLeft:NO];
     BOOL collapseOk = d.rightEditors.count == 0 && d.rightTabView.numberOfTabViewItems == 0 &&
@@ -18859,14 +18880,15 @@ static int RunTwoPaneOpenTest(void) {
     }
     [Prefs() synchronize];
     [fm removeItemAtPath:dir error:nil];
-    BOOL ok = singleOk && firstOk && secondOk && thirdOk && existingOk && collapseOk &&
-              reopenOk && distOk && restoredOk && rightOnlyOk && bothOk && ensureNoop;
-    std::printf("TWOPANETEST single=%d first=%d second=%d third=%d existing=%d collapse=%d "
-                "reopen=%d dist=%d restore=%d rightOnly=%d both=%d ensure=%d ok=%d\n",
+    BOOL ok = singleOk && firstOk && secondOk && thirdOk && existingOk && rightDuplicateOk &&
+              collapseOk && reopenOk && distOk && restoredOk && rightOnlyOk && bothOk &&
+              ensureNoop;
+    std::printf("TWOPANETEST single=%d first=%d second=%d third=%d existing=%d rightDup=%d "
+                "collapse=%d reopen=%d dist=%d restore=%d rightOnly=%d both=%d ensure=%d ok=%d\n",
                 singleOk ? 1 : 0, firstOk ? 1 : 0, secondOk ? 1 : 0, thirdOk ? 1 : 0,
-                existingOk ? 1 : 0, collapseOk ? 1 : 0, reopenOk ? 1 : 0, distOk ? 1 : 0,
-                restoredOk ? 1 : 0, rightOnlyOk ? 1 : 0, bothOk ? 1 : 0,
-                ensureNoop ? 1 : 0, ok ? 1 : 0);
+                existingOk ? 1 : 0, rightDuplicateOk ? 1 : 0, collapseOk ? 1 : 0,
+                reopenOk ? 1 : 0, distOk ? 1 : 0, restoredOk ? 1 : 0,
+                rightOnlyOk ? 1 : 0, bothOk ? 1 : 0, ensureNoop ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
