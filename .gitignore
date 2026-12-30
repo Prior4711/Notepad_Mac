@@ -6,14 +6,34 @@
 *.a
 src/lexilla/bin/
 
+# Xcode / Swift Package Manager
+DerivedData/
+.build/
+xcuserdata/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+
 # macOS
 .DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100/
+.Trashes/
+.fseventsd/
 
 # Editors / IDEs
 .idea/
 .vscode/
-*.xcuserstate
 *.swp
+*~
+*.swo
+
+# Local environment / logs
+.env
+.env.*
+*.log
 
 # Backup / scratch files
 *.bak

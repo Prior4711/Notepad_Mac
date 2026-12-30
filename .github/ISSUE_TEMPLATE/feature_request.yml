@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest an improvement or missing Notepad++ feature
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what is missing or awkward today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behaviour you would like to see.
+    validations:
+      required: true
+  - type: dropdown
+    id: parity
+    attributes:
+      label: Notepad++ parity
+      description: Is this behaviour present in upstream Notepad++ on Windows?
+      options:
+        - "Yes, matches Notepad++ behaviour"
+        - "No, macOS-specific improvement"
+        - "Not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds or other approaches.
+    validations:
+      required: false

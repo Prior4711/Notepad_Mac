@@ -10,9 +10,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-test-package:
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,3 +40,4 @@ jobs:
             dist/*.dmg
             dist/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 14

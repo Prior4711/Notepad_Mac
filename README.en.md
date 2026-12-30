@@ -1,5 +1,10 @@
 # Notepad++ 0.3.0 (Phase 3)
 
+![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Platform](https://img.shields.io/badge/platform-macOS%2012%2B-lightgrey)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Tests](https://img.shields.io/badge/headless%20tests-75-brightgreen)
+
 > **Documentation:** [User Manual](docs/en/USER_MANUAL.md) ·
 > [Developer Guide](docs/en/DEVELOPER_GUIDE.md) ·
 > [Tests](docs/en/TESTS.md) · [Shortcuts](docs/en/SHORTCUTS.md) ·

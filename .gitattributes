@@ -1,0 +1,17 @@
+# Normalize project text files to LF in the repository
+* text=auto eol=lf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.icns binary
+*.dmg binary
+*.zip binary
+
+# Keep bundled third-party sources byte-for-byte (some use CRLF) and exclude
+# them from GitHub language statistics
+src/** -text linguist-vendored
+
+# Documentation is not counted as application source
+docs/** linguist-documentation
