@@ -4058,16 +4058,22 @@ static NSDictionary *AutoTaskForExtension(NSString *path) {
   if ([ext isEqualToString:@"r"])
     return @{@"label" : @"Run Current File (R)", @"command" : @"Rscript",
              @"args" : @[@"$ZED_FILE"]};
+  // Paths are passed as positional parameters ($1, $2, ...) to the shell, never
+  // interpolated into the script text itself, so special characters in file
+  // names cannot execute shell code.
   if ([ext isEqualToString:@"c"])
     return @{@"label" : @"Build & Run Current File (C)", @"command" : @"/bin/sh",
-             @"args" : @[@"-c", @"cc \"$ZED_FILE\" -o \"$ZED_DIRNAME/.nppmac_run\" && \"$ZED_DIRNAME/.nppmac_run\""]};
+             @"args" : @[@"-c", @"cc \"$1\" -o \"$2/.nppmac_run\" && \"$2/.nppmac_run\"",
+                         @"nppmac-run", @"$ZED_FILE", @"$ZED_DIRNAME"]};
   if ([ext isEqualToString:@"cpp"] || [ext isEqualToString:@"cxx"] ||
       [ext isEqualToString:@"cc"] || [ext isEqualToString:@"c++"])
     return @{@"label" : @"Build & Run Current File (C++)", @"command" : @"/bin/sh",
-             @"args" : @[@"-c", @"c++ -std=c++17 \"$ZED_FILE\" -o \"$ZED_DIRNAME/.nppmac_run\" && \"$ZED_DIRNAME/.nppmac_run\""]};
+             @"args" : @[@"-c", @"c++ -std=c++17 \"$1\" -o \"$2/.nppmac_run\" && \"$2/.nppmac_run\"",
+                         @"nppmac-run", @"$ZED_FILE", @"$ZED_DIRNAME"]};
   if ([ext isEqualToString:@"rs"])
     return @{@"label" : @"Build & Run Current File (Rust)", @"command" : @"/bin/sh",
-             @"args" : @[@"-c", @"rustc \"$ZED_FILE\" -o \"$ZED_DIRNAME/.nppmac_run\" && \"$ZED_DIRNAME/.nppmac_run\""]};
+             @"args" : @[@"-c", @"rustc \"$1\" -o \"$2/.nppmac_run\" && \"$2/.nppmac_run\"",
+                         @"nppmac-run", @"$ZED_FILE", @"$ZED_DIRNAME"]};
   if ([ext isEqualToString:@"go"])
     return @{@"label" : @"Run Current File (Go)", @"command" : @"go",
              @"args" : @[@"run", @"$ZED_FILE"]};
@@ -4079,7 +4085,8 @@ static NSDictionary *AutoTaskForExtension(NSString *path) {
              @"args" : @[@"$ZED_FILE"]};
   if ([ext isEqualToString:@"java"])
     return @{@"label" : @"Build & Run Current File (Java)", @"command" : @"/bin/sh",
-             @"args" : @[@"-c", @"mkdir -p \"$ZED_DIRNAME/.nppmac_java\" && javac -d \"$ZED_DIRNAME/.nppmac_java\" \"$ZED_FILE\" && java -cp \"$ZED_DIRNAME/.nppmac_java\" \"$ZED_STEM\""]};
+             @"args" : @[@"-c", @"mkdir -p \"$2/.nppmac_java\" && javac -d \"$2/.nppmac_java\" \"$1\" && java -cp \"$2/.nppmac_java\" \"$3\"",
+                         @"nppmac-run", @"$ZED_FILE", @"$ZED_DIRNAME", @"$ZED_STEM"]};
   return nil;
 }
 
@@ -20486,13 +20493,35 @@ static int RunTaskTest(void) {
     NSDictionary *py = AutoTaskForExtension(@"x.py");
     NSDictionary *cpp = AutoTaskForExtension(@"main.CPP");
     NSDictionary *unk = AutoTaskForExtension(@"file.xyz");
+    NSArray<NSDictionary *> *shellTasks = @[ AutoTaskForExtension(@"x.c"),
+        AutoTaskForExtension(@"x.cpp"), AutoTaskForExtension(@"x.rs"),
+        AutoTaskForExtension(@"A.java") ];
+    BOOL injectOk = YES;
+    for (NSDictionary *st in shellTasks) {
+      NSArray<NSString *> *args = st[@"args"];
+      NSString *script = args.count > 1 ? args[1] : @"";
+      if (![st[@"command"] isEqualToString:@"/bin/sh"] ||
+          [script containsString:@"$ZED_"] || ![script containsString:@"$1"] ||
+          ![args containsObject:@"$ZED_FILE"] || ![args containsObject:@"$ZED_DIRNAME"]) {
+        injectOk = NO;
+      }
+    }
+    NSDictionary<NSString *, NSString *> *evilVars = @{
+      @"ZED_FILE" : @"/tmp/$(touch /tmp/pwned)\"x.c",
+      @"ZED_DIRNAME" : @"/tmp/dir $(touch /tmp/pwned)",
+      @"ZED_STEM" : @"x",
+    };
+    NSString *expandedScript = ExpandTaskVariables(shellTasks[0][@"args"][1], evilVars);
+    NSString *expandedFile = ExpandTaskVariables(shellTasks[0][@"args"][3], evilVars);
+    injectOk = injectOk && ![expandedScript containsString:@"pwned"] &&
+               [expandedFile isEqualToString:evilVars[@"ZED_FILE"]];
     BOOL autoOk = [py[@"command"] isEqualToString:@"python3"] &&
                   [py[@"args"] isEqual:@[@"$ZED_FILE"]] &&
                   [cpp[@"command"] isEqualToString:@"/bin/sh"] &&
-                  [cpp[@"args"][1] containsString:@"c++"] && unk == nil;
+                  [cpp[@"args"][1] containsString:@"c++"] && unk == nil && injectOk;
     BOOL ok = expOk && autoOk;
-    std::printf("TASKTEST expand=%d auto=%d ok=%d\n", expOk ? 1 : 0, autoOk ? 1 : 0,
-                ok ? 1 : 0);
+    std::printf("TASKTEST expand=%d auto=%d inject=%d ok=%d\n", expOk ? 1 : 0, autoOk ? 1 : 0,
+                injectOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

@@ -31,6 +31,7 @@
 - Automated GUI smoke test (`--guitest`): real window, compare, collapse/reopen,
   horizontal split, print preview.
 - Tests `--updatetest`, `--guitest`; documentation in German and English.
+- Auto-task security: file/directory paths for C/C++/Rust/Java are passed as positional parameters to `/bin/sh -c` instead of being interpolated into the shell command (no command injection via filenames).
 - Tab transfer security: payload files are 0600 inside the transfer directory only (regular file, owned by current user), schema validation, deletion only after validation; window registry uses 0600 and a per-instance token, notifications with missing/wrong tokens are dropped.
 - Update security: feed/package URLs must use HTTPS (curl `--proto =https --proto-redir =https`), manifest requires `sha256`, and downloads are verified before being shown and discarded on mismatch.
 - Bug fixes: crash on focus change caused by a dangling `MacroRecorder` delegate (associated object on the editor, stale editor caches cleared); data race in the task termination handler (start time captured as an immutable `NSDate`); `NSTimer` retain cycles removed via block-based timers with weak self and invalidation on termination.
