@@ -6646,12 +6646,17 @@ static void RunProcessWithInputAsync(NSString *exe, NSArray<NSString *> *args, N
     return;
   }
   NSData *inData = [(stdinText ?: @"") dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data];
+  // Write stdin and drain stdout/stderr concurrently. The child may fill its
+  // output pipe before it consumes stdin; doing both sequentially on one thread
+  // deadlocks once both pipe buffers (about 64 KiB) are full.
   dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
     @try {
       [inPipe.fileHandleForWriting writeData:inData];
       [inPipe.fileHandleForWriting closeFile];
     } @catch (NSException *e) {
     }
+  });
+  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
     NSData *d = [outPipe.fileHandleForReading readDataToEndOfFile];
     [t waitUntilExit];
     int code = t.terminationStatus;
@@ -22684,6 +22689,26 @@ static int RunSFTPTest(void) {
                    [quotedNl isEqualToString:@"\"evilput x y!sh\""] &&
                    SFTPPathHasNewline(@"a\nb") && SFTPPathHasNewline(@"a\rb") &&
                    !SFTPPathHasNewline(@"a b.txt");
+    // Regression: stdin and output larger than the pipe buffers must be
+    // transferred concurrently; the child writes all output before reading
+    // stdin, which deadlocked when one thread did both sequentially.
+    __block BOOL pipeDone = NO;
+    __block int pipeCode = -99;
+    __block NSUInteger pipeOutLen = 0;
+    NSString *pipeIn = [@"" stringByPaddingToLength:262144 withString:@"x" startingAtIndex:0];
+    NSString *pipeScript =
+        @"i=0; while [ $i -lt 20000 ]; do echo 0123456789abcdef0123456789abcdef; "
+         "i=$((i+1)); done; cat >/dev/null";
+    RunProcessWithInputAsync(@"/bin/sh", @[ @"-c", pipeScript ], nil, nil, pipeIn,
+                             ^(int code, NSString *out) {
+      pipeCode = code;
+      pipeOutLen = out.length;
+      pipeDone = YES;
+    });
+    NSDate *pipeDeadline = [NSDate dateWithTimeIntervalSinceNow:10.0];
+    while (!pipeDone && [pipeDeadline timeIntervalSinceNow] > 0)
+      [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    BOOL pipeOk = pipeDone && pipeCode == 0 && pipeOutLen == 660000;
     NSString *up = SFTPBatchUpload(@"/tmp/a b.txt", @"/srv/uploads/sub/my file.txt");
     BOOL uploadBatchOk = [up containsString:@"-mkdir \"/srv\"\n"] &&
                          [up containsString:@"-mkdir \"/srv/uploads\"\n"] &&
@@ -22826,13 +22851,13 @@ static int RunSFTPTest(void) {
     gFTPCredentialsOverride = savedCred;
     [fm removeItemAtPath:dir error:nil];
 
-    BOOL ok = protoOk && pathOk && quoteOk && uploadBatchOk && downBatchOk && listBatchOk &&
-              argsOk && askpassOk && sshdStarted;
-    std::printf("SFTPTEST proto=%d path=%d quote=%d uploadBatch=%d downloadBatch=%d listBatch=%d args=%d askpass=%d e2e_started=%d upload=%d download=%d test=%d ok=%d\n",
-                protoOk ? 1 : 0, pathOk ? 1 : 0, quoteOk ? 1 : 0, uploadBatchOk ? 1 : 0,
-                downBatchOk ? 1 : 0, listBatchOk ? 1 : 0, argsOk ? 1 : 0, askpassOk ? 1 : 0,
-                sshdStarted ? 1 : 0, uploadOk ? 1 : 0, downloadOk ? 1 : 0, testOk ? 1 : 0,
-                ok ? 1 : 0);
+    BOOL ok = protoOk && pathOk && quoteOk && pipeOk && uploadBatchOk && downBatchOk &&
+              listBatchOk && argsOk && askpassOk && sshdStarted;
+    std::printf("SFTPTEST proto=%d path=%d quote=%d pipe=%d uploadBatch=%d downloadBatch=%d listBatch=%d args=%d askpass=%d e2e_started=%d upload=%d download=%d test=%d ok=%d\n",
+                protoOk ? 1 : 0, pathOk ? 1 : 0, quoteOk ? 1 : 0, pipeOk ? 1 : 0,
+                uploadBatchOk ? 1 : 0, downBatchOk ? 1 : 0, listBatchOk ? 1 : 0,
+                argsOk ? 1 : 0, askpassOk ? 1 : 0, sshdStarted ? 1 : 0,
+                uploadOk ? 1 : 0, downloadOk ? 1 : 0, testOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

@@ -103,7 +103,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--multiwindowtest` | Neues-Fenster-Argumente, Sekundärinstanz ohne Session-Schreiben, echter `open -n`-Start |
 | `--gittest` | Git-Repo, Status, Stage+Commit, Fehlerfall |
 | `--ftptest` | FTP-URL/Config/Escaping, Credentials 0600, curl-Argumente |
-| `--sftptest` | Echte SFTP-Implementierung: Batch-Skripte/Argumente inkl. CR/LF-Abwehr + End-to-End gegen lokalen sshd (Schlüssel-Auth, Upload, Download, Verbindungstest) |
+| `--sftptest` | Echte SFTP-Implementierung: Batch-Skripte/Argumente inkl. CR/LF-Abwehr, Pipe-Deadlock-Regression (großes stdin/stdout) + End-to-End gegen lokalen sshd (Schlüssel-Auth, Upload, Download, Verbindungstest) |
 | `--recenttest` | Zuletzt verwendete Dateien |
 | `--workspacetest` | Multi-Root-Workspace: Wurzeln, Duplikate, Persistenz `workspace.paths`, Entfernen |
 | `--transfertest` | Tab-Transfer: Fenster-Registry inkl. Token, Payload (0600, ungespeicherter Puffer), Zustellung an anderes Fenster, Quell-Tab-Entfernung; Abwehr fremder Pfade, falscher Tokens und falscher Dateirechte |
