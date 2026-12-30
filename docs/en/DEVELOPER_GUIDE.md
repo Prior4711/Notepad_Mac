@@ -86,11 +86,16 @@ hidden panes. `toggleHorizontalSplit:` flips `horizontalSplit` and persists
 
 ### Tabs
 `addEditorToTabView:...` creates the editor, applies language/theme/keywords,
-loads the file, registers the MacroRecorder, and inserts the tab.
-`moveTabInTabView:fromIndex:toIndex:` moves the tab together with parallel
-arrays; `reorderSelectedTabInTabView:horizontalDelta:` estimates tab widths and
-is called by the local mouse event monitor (`installTabDragMonitor`) when
-dragging in the tab bar area.
+loads the file, attaches the MacroRecorder to the editor via
+`objc_setAssociatedObject` (no separate retain array), and inserts the tab.
+When a tab is permanently closed, `forgetEditorBookkeeping:` removes
+language/snapshot caches, the scroll-view observer and strong special
+references (doc map, search-results editor, macro target); moving tabs between
+panes does not trigger this cleanup. `moveTabInTabView:fromIndex:toIndex:` moves
+the tab together with parallel arrays;
+`reorderSelectedTabInTabView:horizontalDelta:` estimates tab widths and is
+called by the local mouse event monitor (`installTabDragMonitor`) when dragging
+in the tab bar area.
 
 ### Search
 Four modes: plain text, regex (Boost via Scintilla), “In Selection” (range
@@ -126,56 +131,76 @@ labelled `(new file)` when no HEAD blob exists).
 - **SFTP:** real implementation via OpenSSH `/usr/bin/sftp` (independent of the
   curl build) with batch commands on stdin (`RunProcessWithInputAsync`), `-b -`,
   `-P`, `-i`/`IdentitiesOnly` for an optional key file (`ftp.identityFile`),
-  `StrictHostKeyChecking=accept-new` (or `=yes` with the `ftp.strictHostKeyChecking` preference), `BatchMode=yes` without password. With a
-  password, a temporary `SSH_ASKPASS` script (0700) plus
-  `SSH_ASKPASS_REQUIRE=force` and `NPP_SFTP_PASSWORD` is used and removed
-  afterwards. `SFTPBatchUpload` creates parent directories with `-mkdir`;
-  `SFTPBatchDownload`/`SFTPBatchList` handle download/test.
+  `StrictHostKeyChecking=accept-new` (or `=yes` with the `ftp.strictHostKeyChecking` preference), `BatchMode=yes` without password.
+  `RunProcessWithInputAsync` writes stdin on its own queue while draining
+  stdout/stderr concurrently on another queue, so large batches or output cannot
+  deadlock on full pipe buffers. With a password, a temporary `SSH_ASKPASS`
+  script (0700) plus `SSH_ASKPASS_REQUIRE=force` and `NPP_SFTP_PASSWORD` is used
+  and removed afterwards. `SFTPBatchUpload` creates parent directories with
+  `-mkdir`; `SFTPBatchDownload`/`SFTPBatchList` handle download/test; file and
+  directory names containing CR/LF are rejected before building the batch, and
+  `SFTPQuote` additionally strips line breaks.
 - Curl credentials are written to a temporary config (0600) and deleted;
   passwords live in `~/Library/Application Support/NppMac/ftp-credentials.json`
   (0600). Pure helper functions (URL/path encoding, config escaping, SFTP
   arguments/batch scripts) are static and individually testable.
 
 ### Multi-Window
-Jedes Fenster ist eine eigene Prozessinstanz. `newWindow:`/`openInNewWindow:` launch
+Each window is its own process instance. `newWindow:`/`openInNewWindow:` launch
 `/usr/bin/open -n <bundle> --args --new-window <files…>`. Instances started with
 `--new-window` set `secondaryInstance = YES`: no session restore/save, no
 recovery snapshot/check, no recovery write on exit. `application:openFiles:`
 opens Finder files in the current window.
 
 ### Multi-Root Workspace and Tab Transfer
-- `folderRoots` hält mehrere `FolderNode`-Wurzeln; `setWorkspaceRootPaths:`,
-  `addWorkspaceRootPaths:` (Duplikate werden ignoriert), `removeWorkspaceRootPath:`,
-  `restoreWorkspaceFromPrefs` (Prefs `workspace.paths` + `workspace.path` als
-  erste Wurzel). `workspaceRootPaths` wird von Go to File/Definition genutzt.
-- Jede Instanz schreibt bei Start und Titeländerung einen Eintrag nach
-  `.../NppMac/windows/<instanceID>.json` (PID, ID, Fenstertitel) und registriert
-  einen `NSDistributedNotificationCenter`-Observer
-  `local.notepadppmac.tabtransfer.<instanceID>`. Test-Overrides:
-  `gWindowRegistryDirOverride`, `gTabTransferDirOverride`.
-- „Tab in anderes Fenster verschieben…“ wählt ein anderes lebendes Fenster aus
-  der Registry, schreibt eine JSON-Payload (`path`, `label`, `encoding`,
-  `modified`, `text`) mit Rechten 0600 nach `.../NppMac/transfer/`, postet die
-  Notification und entfernt das Quell-Tab ohne Speichern-Dialog. Der Empfänger
-  öffnet das Tab mit Pufferinhalt, Pfad, Kodierung und Modified-Status und
-  löscht die Payload. „Tab in neues Fenster verschieben“ startet eine neue
-  Instanz mit `--new-window --transfer-payload <datei>`; `didFinishLaunching`
-  liest die Payload nach dem Fensteraufbau ein.
+- `folderRoots` holds several `FolderNode` roots; `setWorkspaceRootPaths:`,
+  `addWorkspaceRootPaths:` (duplicates are ignored), `removeWorkspaceRootPath:`,
+  and `restoreWorkspaceFromPrefs` (prefs `workspace.paths` plus `workspace.path`
+  as the first root). `workspaceRootPaths` is used by Go to File/Definition.
+- Each instance writes a private entry (`0600` via `WritePrivateFileData`) to
+  `.../NppMac/windows/<instanceID>.json` on launch and title change (PID, ID,
+  window title, random transfer token) and registers an
+  `NSDistributedNotificationCenter` observer
+  `local.notepadppmac.tabtransfer.<instanceID>`. Notifications without the
+  matching token are ignored.
+- “Move Tab to Window…” chooses a live instance from the registry, writes a
+  JSON payload (`path`, `label`, `encoding`, `modified`, `text`) with `0600`
+  into `.../NppMac/transfer/`, and posts the path plus token. The receiver accepts
+  only files that pass `IsValidTransferPayloadPath` (inside the transfer
+  directory, `.json`, regular file via `lstat`, owned by the current user, mode
+  `0600`) and `IsValidTransferPayloadDictionary` (field types); only such files
+  are deleted after reading. “Move Tab to New Window” launches a new instance
+  with `--new-window --transfer-payload <file>`; new windows/transfer
+  directories are created with `0700`.
+- Test overrides: `gWindowRegistryDirOverride`, `gTabTransferDirOverride`;
+  regressions in `--transfertest`.
 
 ### Debugger and Tasks
 - `DapClient` talks over stdio to `lldb-dap` or `python3 -m debugpy.adapter`.
   Rust: Cargo projects via `cargo build` + `cargo metadata`, single files via
   `rustc -g`. Pause sends `threads` + `pause`; Restart relaunches the last file.
+  `handleDapResponse:`/`handleDapEvent:` validate all array elements and fields
+  (dictionaries, `NSNumber`, `NSString`) and normalize frames/variables before
+  UI helpers use them; malformed adapter data is ignored.
 - Tasks: JSONC parser accepts VS Code and Zed files; `runTaskDictionary:`
   starts `/usr/bin/env <command> args…` with `ZED_*` environment variables and
-  output reader threads; auto task detection for Cargo/npm/Make/CMake/Go.
+  dispatches `NSFileHandle` reader output to the main queue; auto task detection
+  for Cargo/npm/Make/CMake/Go. Shell auto tasks pass file/directory paths as
+  positional parameters to `/bin/sh -c` instead of inserting them into the
+  script text.
 
 ### Sessions, Recovery, Autosave
 - Session prefs: `session.leftPaths/leftEncodings/leftSelected/rightPaths/…`.
+  `NormalizeSessionDictionary` filters paths to non-empty `NSString` and
+  encodings/selection values to `NSNumber` (defaults UTF-8/0) before
+  `restoreSessionIfAvailable` or named sessions use them.
 - Named sessions: `<App Support>/NppMac/sessions/<name>.json`.
-- Recovery: `recovery/manifest.json` + buffer files; `gRecoveryDirOverride` for
-  tests; `applicationWillTerminate` clears the directory on clean exit (primary
-  only).
+- Recovery: `recovery/` (`0700`) with `manifest.json` + `buf_<n>.txt` (all
+  `0600` via `WritePrivateFileData`), `gRecoveryDirOverride` for tests;
+  `restoreRecoveryManifest:` accepts only `buffer` names matching
+  `buf_<digits>.txt` and reads `side`/`encoding` only as `NSNumber` (safe
+  defaults left/UTF-8 otherwise); invalid entries are skipped.
+  `applicationWillTerminate` clears the directory on clean exit (primary only).
 - `autoSaveTick:` (5 s) checks external changes and writes recovery (at most
   every 8 s) and optional auto-save (30 s).
 
@@ -226,6 +251,9 @@ as XML (`<UserLang>` with `<Global>`, `<Comments>`, `<Strings>`, `<Operators>`,
 ## Testing
 
 See [TESTS.md](TESTS.md). Conventions:
+- `scripts/test.sh` currently runs 75 headless tests (including
+  `--debugpausetest` and Git/FTP/SFTP when `sshd` is available); `--guitest`
+  runs only with `RUN_GUI_TESTS=1`.
 - Each `Run*Test()` prints `ok=1`/`ok=0` and returns exit code 0/1; `main()`
   dispatches the test flags before `[app run]`.
 - Tests modifying preferences/session keys save and restore them.
@@ -295,15 +323,33 @@ See [TESTS.md](TESTS.md). Conventions:
 ## Memory and Thread-Safety Guidelines
 - `ScintillaView.delegate` is `unsafe_unretained`: the `MacroRecorder` is attached
   to its editor via `objc_setAssociatedObject`, so it lives exactly as long as
-  the editor (`app/main.mm`, `addEditorToTabView:...`).
+  the editor (`app/main.mm`, `addEditorToTabView:...`). There is no separate
+  retain array; `forgetEditorBookkeeping:` removes caches, observers and strong
+  special references when a tab closes.
 - `NSTask.terminationHandler` runs on a background queue: tasks capture an
   immutable start `NSDate` created on the main thread instead of reading the
   nonatomic property from the handler.
-- Sensitive files (FTP credentials, transfer payloads, registry) are created privately from the start (`open(..., 0600)` / `createFileAtPath:attributes:`); `WritePrivateFileData` enforces `fchmod(0600)` even for existing files.
+- `SCI_SETTEXT` expects a NUL-terminated string (`strlen` inside Scintilla):
+  `LoadFileIntoViewWithEncoding` therefore passes `std::string::c_str()`, never
+  raw `NSData.bytes`.
+- `DetectEncodingID` uses the uchardet charset pointer only before
+  `uchardet_delete`; unknown charsets fall back to UTF-8/Windows-1252.
+- `RunProcessWithInputAsync` writes stdin on its own queue while draining
+  stdout/stderr on another queue (no pipe deadlock with large batches/output).
+- Sensitive files (FTP credentials, transfer payloads, registry, recovery
+  snapshots) are created privately from the start (`open(..., 0600)` /
+  `createFileAtPath:attributes:`); `WritePrivateFileData` enforces `fchmod(0600)`
+  even for existing files. Transfer/registry/recovery directories use `0700`.
+- `ExpandRunVariables` shell-escapes values according to context (unquoted,
+  double/single quotes); auto tasks pass paths as positional parameters. Thus
+  filenames or selected text cannot inject shell commands.
+- Recovery manifest (`buffer`, `side`, `encoding`), session data from
+  `NSUserDefaults`, and DAP responses are type-checked and normalized before
+  use; invalid entries are skipped or mapped to safe defaults.
 - `NSTimer` instances (clipboard, auto-save, compare refresh) are block-based
   with a `__weak` self and are invalidated in `applicationWillTerminate:`.
-- Process and Git/FTP results are dispatched to the main queue before touching
-  UI state.
+- Process, Git, FTP and DAP results are dispatched to the main queue before
+  touching UI state.
 
 ## Extended Search in Files
 

@@ -115,7 +115,9 @@ The app is built as a local bundle and started directly:
   launch without arguments.
 - **File → Sessions:** Save Session As…, load, delete.
 - **Crash recovery:** unsaved tabs are buffered periodically; after a crash the
-  app offers Restore/Discard on launch.
+  app offers Restore/Discard on launch. The snapshot is stored privately in
+  `recovery/` (`0700`), buffers and manifest are written with mode `0600`, and
+  malformed manifest entries are validated and skipped.
 - **External changes:** files changed on disk by other programs are reloaded
   automatically if unmodified, or with a prompt if modified.
 - **Auto-Save** (30 s, optional), **Trim Trailing on Save**, **.bak on Save**,
@@ -175,6 +177,12 @@ The app is built as a local bundle and started directly:
   `$ZED_WORKTREE_ROOT`, `$ZED_SELECTED_TEXT`, `$LINE`, `$COLUMN` (plus `$FILE`,
   `$DIR`, `$FILE_NAME`, `$WORKSPACE`).
 - Auto tasks for Cargo, package.json, Makefile, CMakeLists.txt, go.mod.
+- **Run → Run Command…** starts a shell command with variables such as
+  `$(FULL_CURRENT_PATH)`, `$(CURRENT_DIRECTORY)`, `$(FILE_NAME)`,
+  `$(CURRENT_WORD)`, `$(CURRENT_LINE)` and `$(CURRENT_COLUMN)`. Values are
+  shell-escaped according to context (unquoted, double or single quotes), so
+  filenames or selected text cannot inject shell commands. Placeholders may be
+  quoted as in the dialog example `"$(FULL_CURRENT_PATH)"`.
 - Output panel with stdin input field and Stop button.
 
 ### Other Tools
@@ -220,7 +228,7 @@ The app is built as a local bundle and started directly:
 | `tasks.json` | global tasks |
 | `themes/` | custom `.theme` files |
 | `sessions/` | named sessions (`<name>.json`) |
-| `recovery/` | crash recovery snapshot |
+| `recovery/` | crash recovery snapshot (directory `0700`, files `0600`) |
 | `ftp-credentials.json` | FTP passwords (permissions 0600) |
 
 ## 14. Keyboard Shortcuts

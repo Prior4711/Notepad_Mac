@@ -119,7 +119,10 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   und beim Start ohne Argumente wiederhergestellt.
 - **Datei → Sitzungen:** Sitzung speichern unter…, laden, löschen.
 - **Crash-Recovery:** ungespeicherte Tabs werden regelmäßig gesichert; nach
-  einem Absturz bietet die App beim Start Wiederherstellen/Verwerfen an.
+  einem Absturz bietet die App beim Start Wiederherstellen/Verwerfen an. Der
+  Snapshot liegt privat in `recovery/` (`0700`), die Buffer und das Manifest
+  werden mit Rechten `0600` geschrieben; manipulierte oder beschädigte
+  Manifest-Einträge werden validiert und ungültige Einträge übersprungen.
 - **Externe Änderungen:** Datei wird bei Änderung auf der Platte automatisch neu
   geladen (wenn ungeändert) oder mit Rückfrage (wenn geändert).
 - **Auto-Save** (30 s, optional), **Trim Trailing on Save**, **.bak beim
@@ -177,6 +180,13 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   `$ZED_WORKTREE_ROOT`, `$ZED_SELECTED_TEXT`, `$LINE`, `$COLUMN` (plus `$FILE`,
   `$DIR`, `$FILE_NAME`, `$WORKSPACE`).
 - Auto-Tasks für Cargo, package.json, Makefile, CMakeLists.txt, go.mod.
+- **Ausführen → Befehl ausführen…** startet einen Shell-Befehl mit Variablen wie
+  `$(FULL_CURRENT_PATH)`, `$(CURRENT_DIRECTORY)`, `$(FILE_NAME)`,
+  `$(CURRENT_WORD)`, `$(CURRENT_LINE)` und `$(CURRENT_COLUMN)`. Die Werte werden
+  kontextabhängig shell-escaped (unquoted, in doppelten oder einfachen
+  Anführungszeichen), sodass Dateinamen oder markierter Text keine Shell-Befehle
+  einschleusen. Platzhalter können wie im Dialogbeispiel
+  `"$(FULL_CURRENT_PATH)"` gequotet werden.
 - Ausgabefenster mit Eingabefeld (stdin senden) und Stop.
 
 ### Weitere Werkzeuge
@@ -223,7 +233,7 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 | `tasks.json` | globale Tasks |
 | `themes/` | eigene `.theme`-Dateien |
 | `sessions/` | benannte Sitzungen (`<name>.json`) |
-| `recovery/` | Crash-Recovery-Snapshot |
+| `recovery/` | Crash-Recovery-Snapshot (Verzeichnis `0700`, Dateien `0600`) |
 | `ftp-credentials.json` | FTP-Passwörter (Rechte 0600) |
 
 ## 14. Tastenkürzel

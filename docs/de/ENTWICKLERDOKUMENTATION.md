@@ -87,7 +87,11 @@ speichert `editor.horizontalSplit`.
 
 ### Tabs
 `addEditorToTabView:...` erzeugt Editor, wendet Sprache/Theme/Keywords an, lädt
-die Datei, registriert den MacroRecorder und fügt das Tab ein.
+die Datei, registriert den MacroRecorder per `objc_setAssociatedObject` am
+Editor (kein separates Retain-Array) und fügt das Tab ein. Beim endgültigen
+Schließen räumt `forgetEditorBookkeeping:` Sprach-/Snapshot-Caches,
+Scroll-View-Observer und starke Sonderreferenzen (DocMap, Suchergebnis-Editor,
+Makro-Ziel) auf; reine Tab-Verschiebungen zwischen Bereichen lösen das nicht aus.
 `moveTabInTabView:fromIndex:toIndex:` verschiebt Tab + Parallelarrays;
 `reorderSelectedTabInTabView:horizontalDelta:` schätzt Tab-Breiten und wird vom
 lokalen Maus-Event-Monitor (`installTabDragMonitor`) beim Ziehen im Tab-Bereich
@@ -128,10 +132,15 @@ HEAD-Blob leer, Label `(neue Datei)`).
   curl-Build) mit Batch-Kommandos auf stdin (`RunProcessWithInputAsync`),
   `-b -`, `-P`, `-i`/`IdentitiesOnly` für optionale Schlüsseldatei
   (`ftp.identityFile`), `StrictHostKeyChecking=accept-new` (bzw. `=yes` bei Preference `ftp.strictHostKeyChecking`), `BatchMode=yes` ohne
-  Passwort. Mit Passwort wird ein temporäres `SSH_ASKPASS`-Skript (0700) plus
+  Passwort. `RunProcessWithInputAsync` schreibt stdin auf einer eigenen Queue
+  und liest stdout/stderr parallel auf einer anderen Queue, damit große Batches
+  oder Ausgaben die Pipe-Puffer nicht gegenseitig blockieren. Mit Passwort wird
+  ein temporäres `SSH_ASKPASS`-Skript (0700) plus
   `SSH_ASKPASS_REQUIRE=force` und `NPP_SFTP_PASSWORD` genutzt und danach
   gelöscht. `SFTPBatchUpload` legt Elternverzeichnisse per `-mkdir` an,
-  `SFTPBatchDownload`/`SFTPBatchList` für Download/Test.
+  `SFTPBatchDownload`/`SFTPBatchList` für Download/Test; Datei- und
+  Verzeichnisnamen mit CR/LF werden vor dem Batchbau abgelehnt, `SFTPQuote`
+  entfernt Zeilenumbrüche zusätzlich.
 - Zugangsdaten werden als temporäre curl-Config (0600) geschrieben und gelöscht;
   Passwörter liegen in `~/Library/Application Support/NppMac/ftp-credentials.json`
   (0600). Reine Hilfsfunktionen (URL-/Pfadkodierung, Config-Escaping,
@@ -144,20 +153,57 @@ mit `--new-window` setzen `secondaryInstance = YES`: kein Session-Restore/-Save,
 kein Recovery-Snapshot/Check, kein Schreiben der Recovery bei Beenden.
 `application:openFiles:` öffnet Finder-Dateien im aktuellen Fenster.
 
+### Multi-Root-Workspace und Tab-Transfer
+- `folderRoots` hält mehrere `FolderNode`-Wurzeln; `setWorkspaceRootPaths:`,
+  `addWorkspaceRootPaths:` (Duplikate werden ignoriert), `removeWorkspaceRootPath:`
+  und `restoreWorkspaceFromPrefs` (Prefs `workspace.paths` plus `workspace.path`
+  als erste Wurzel). `workspaceRootPaths` wird von Go to File/Definition genutzt.
+- Jede Instanz schreibt bei Start und Titeländerung einen privaten Eintrag
+  (`0600` über `WritePrivateFileData`) nach
+  `.../NppMac/windows/<instanceID>.json` (PID, ID, Fenstertitel, zufälliges
+  Transfer-Token) und registriert einen `NSDistributedNotificationCenter`-Observer
+  `local.notepadppmac.tabtransfer.<instanceID>`. Nachrichten ohne passendes Token
+  werden ignoriert.
+- „Tab in anderes Fenster verschieben…“ wählt eine lebende Instanz aus der
+  Registry, schreibt eine JSON-Payload (`path`, `label`, `encoding`, `modified`,
+  `text`) mit `0600` nach `.../NppMac/transfer/` und sendet Pfad plus Token.
+  Der Empfänger akzeptiert nur Dateien, die `IsValidTransferPayloadPath`
+  (innerhalb des Transfer-Verzeichnisses, `.json`, reguläre Datei per `lstat`,
+  Eigentümer aktueller Benutzer, Modus `0600`) und
+  `IsValidTransferPayloadDictionary` (Feldtypen) bestehen; nur solche Dateien
+  werden nach dem Einlesen gelöscht. „Tab in neues Fenster verschieben“ startet
+  eine neue Instanz mit `--new-window --transfer-payload <datei>`; die neuen
+  Fenster/Transfer-Verzeichnisse werden mit `0700` angelegt.
+- Test-Overrides: `gWindowRegistryDirOverride`, `gTabTransferDirOverride`;
+  Regressionen in `--transfertest`.
+
 ### Debugger und Tasks
 - `DapClient` spricht über stdio mit `lldb-dap` bzw. `python3 -m debugpy.adapter`.
   Rust: Cargo-Projekte über `cargo build` + `cargo metadata`, Einzeldateien über
   `rustc -g`. Pause sendet `threads` + `pause`, Restart startet die letzte Datei.
+  `handleDapResponse:`/`handleDapEvent:` prüfen alle Array-Elemente und Felder
+  (Dictionaries, `NSNumber`, `NSString`) und normalisieren Frames/Variablen,
+  bevor UI-Helfer sie verwenden; fehlerhafte Adapterdaten werden ignoriert.
 - Tasks: JSONC-Parser akzeptiert VS-Code- und Zed-Dateien; `runTaskDictionary:`
-  startet `/usr/bin/env <command> args…` mit `ZED_*`-Umgebungsvariablen und
-  Ausgabe-Reader-Threats; Auto-Task-Erkennung für Cargo/npm/Make/CMake/Go.
+  startet `/usr/bin/env <command> args…` mit `ZED_*`-Umgebungsvariablen; die
+  Ausgabe wird über `NSFileHandle`-Reader auf die Main-Queue dispatcht.
+  Auto-Task-Erkennung für Cargo/npm/Make/CMake/Go; Shell-Auto-Tasks übergeben
+  Datei-/Verzeichnispfade als Positionsparameter an `/bin/sh -c` statt sie in den
+  Skripttext einzusetzen.
 
 ### Sitzungen, Recovery, Autosave
 - Session-Prefs: `session.leftPaths/leftEncodings/leftSelected/rightPaths/…`.
+  `NormalizeSessionDictionary` filtert Pfade auf nicht-leere `NSString` und
+  Encodings/Auswahlwerte auf `NSNumber` (Defaults UTF-8/0), bevor
+  `restoreSessionIfAvailable` oder benannte Sitzungen sie verwenden.
 - Benannte Sessions: `<App Support>/NppMac/sessions/<name>.json`.
-- Recovery: `recovery/manifest.json` + Bufferdateien, `gRecoveryDirOverride`
-  für Tests; `applicationWillTerminate` löscht das Verzeichnis nach sauberem
-  Beenden (nur Hauptinstanz).
+- Recovery: `recovery/` (`0700`) mit `manifest.json` + `buf_<n>.txt` (alle
+  `0600` über `WritePrivateFileData`), `gRecoveryDirOverride` für Tests;
+  `restoreRecoveryManifest:` akzeptiert nur `buffer`-Namen im Schema
+  `buf_<Ziffern>.txt` und liest `side`/`encoding` nur als `NSNumber` (sonst
+  sichere Defaults links/UTF-8); ungültige Einträge werden übersprungen.
+  `applicationWillTerminate` löscht das Verzeichnis nach sauberem Beenden (nur
+  Hauptinstanz).
 - `autoSaveTick:` (5 s) prüft externe Änderungen und schreibt Recovery
   (max. alle 8 s) und optional Auto-Save (30 s).
 
@@ -211,6 +257,9 @@ der Dialog bietet Import/Export als `.udl.xml`.
 ## Testing
 
 Siehe [TESTS.md](TESTS.md). Konventionen:
+- `scripts/test.sh` führt aktuell 75 Headless-Tests aus (inklusive
+  `--debugpausetest` und Git/FTP/SFTP, sofern `sshd` vorhanden);
+  `--guitest` läuft nur mit `RUN_GUI_TESTS=1`.
 - Jede `Run*Test()`-Funktion gibt `ok=1`/`ok=0` aus und liefert 0/1 als
   Exit-Code; `main()` dispatcht vor `[NSApplication sharedApplication]` bzw.
   `[app run]`.
@@ -286,15 +335,37 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
 ## Speicher- und Thread-Sicherheit (Leitlinien)
 - `ScintillaView.delegate` ist `unsafe_unretained`: Der `MacroRecorder` wird per
   `objc_setAssociatedObject` an den Editor gebunden und lebt so lange wie der
-  Editor (`app/main.mm`, `addEditorToTabView:...`).
+  Editor (`app/main.mm`, `addEditorToTabView:...`). Ein separates Retain-Array
+  existiert nicht; `forgetEditorBookkeeping:` räumt Caches, Observer und starke
+  Sonderreferenzen beim Schließen eines Tabs auf.
 - `NSTask.terminationHandler` läuft auf einer Hintergrund-Queue: Bei Tasks wird
   die Startzeit als unveränderliches `NSDate` auf dem Main-Thread gekapselt und
   im Block verwendet, nicht die nicht-atomare Property gelesen.
-- Sensible Dateien (FTP-Zugangsdaten, Transfer-Payloads, Registry) werden mit `open(..., 0600)`/`createFileAtPath:attributes:` direkt privat angelegt; `WritePrivateFileData` erzwingt `fchmod(0600)` auch bei bestehenden Dateien.
+- `SCI_SETTEXT` erwartet einen NUL-terminierten String (`strlen` in Scintilla):
+  `LoadFileIntoViewWithEncoding` übergibt deshalb `std::string::c_str()`, nie
+  rohe `NSData.bytes`.
+- `DetectEncodingID` verwendet den uchardet-Charset-Zeiger nur vor
+  `uchardet_delete`; unbekannte Charsets fallen auf UTF-8/Windows-1252 zurück.
+- `RunProcessWithInputAsync` schreibt stdin auf einer eigenen Queue, während
+  stdout/stderr auf einer anderen Queue gelesen werden (kein Pipe-Deadlock bei
+  großen Batches/Ausgaben).
+- Sensible Dateien (FTP-Zugangsdaten, Transfer-Payloads, Registry,
+  Recovery-Snapshots) werden mit `open(..., 0600)`/`createFileAtPath:attributes:`
+  direkt privat angelegt; `WritePrivateFileData` erzwingt `fchmod(0600)` auch bei
+  bestehenden Dateien. Transfer-/Registry-/Recovery-Verzeichnisse werden mit
+  `0700` angelegt.
+- `ExpandRunVariables` escaped Variablenwerte kontextabhängig (unquoted,
+  doppelte/einfache Anführungszeichen); Auto-Tasks übergeben Pfade als
+  Positionsparameter. So können Dateinamen oder markierter Text keine
+  Shell-Befehle einschleusen.
+- Recovery-Manifest (`buffer`, `side`, `encoding`), Session-Daten aus
+  `NSUserDefaults` und DAP-Antworten werden vor der Verwendung typgeprüft und
+  normalisiert; ungültige Einträge werden übersprungen oder auf sichere Defaults
+  abgebildet.
 - `NSTimer` (Clipboard, Auto-Save, Compare-Refresh) sind block-basiert mit
   `__weak`-Self und werden in `applicationWillTerminate:` invalidiert.
-- Prozess- und Git/FTP-Ergebnisse werden vor UI-Zugriffen auf die Main-Queue
-  dispatcht.
+- Prozess-, Git-, FTP- und DAP-Ergebnisse werden vor UI-Zugriffen auf die
+  Main-Queue dispatcht.
 
 ## Erweiterte Suche in Dateien
 

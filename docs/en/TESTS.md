@@ -57,7 +57,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--baktest` | `.bak` on save |
 | `--trimtest` | Trim trailing on save |
 | `--externaltest` | External file changes |
-| `--encodingtest <in> <out>` | Encoding detection and conversion |
+| `--encodingtest <in> <out>` | Encoding detection and conversion incl. fallback for unmapped uchardet charsets (e.g. windows-1251) |
 | `--reopenenctest` | Reload with encoding |
 
 ## Search and Replace
@@ -97,6 +97,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | Switch | Verifies |
 |---|---|
 | `--sessiontest` | Save/restore session incl. type filtering of corrupt paths/encodings |
+| `--closesidestest` | Close tabs left/right, per-editor bookkeeping cleanup (`forgetEditorBookkeeping`) |
 | `--namedsessiontest` | Named sessions |
 | `--recoverytest` | Crash recovery snapshot incl. file permissions (`0700`/`0600`) and `buffer`/`side`/`encoding` validation (type, path traversal) |
 | `--multiwindowtest` | New-window arguments, secondary instance does not write session, real `open -n` launch |
@@ -114,7 +115,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--udltest` | UDL lexer (classic; extensions covered in `--paritytest`) |
 | `--udlfoldxmltest` | UDL folding (indentation, block comments, toggles), XML import/export round-trip, XXE/DOCTYPE rejection |
 | `--launchjsontest` | launch.json (JSONC), variable expansion (`${workspaceFolder}`, `${file}`, …), error cases, workspace lookup |
-| `--recordertest` | notification delegate (MacroRecorder) stays alive with its editor even after bookkeeping is replaced (crash-on-focus fix) |
+| `--recordertest` | notification delegate (MacroRecorder) stays alive through the editor's associated object (crash-on-focus fix) |
 | `--autotest <sample.cpp>` | Auto-completion, calltips, keywords |
 | `--functiontest <in>` | Function list |
 | `--maptest <in>` | Document map |
@@ -124,9 +125,9 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--spelltest` | Spell check |
 | `--macrotest <in> <out>` | Record/play macro |
 | `--macromenutest` | Saved macros in menu |
-| `--tasktest`, `--task2test` | Task runner/parser |
+| `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |
-| `--menutest` | Menu structure incl. Git/FTP under Tools |
+| `--menutest` | Menu structure incl. Git/FTP under Tools and Run dialog variable shell escaping (unquoted/double/single) |
 | `--shortcuttest` | Shortcut parser, mapping, registry |
 | `--localetest` | German/English |
 

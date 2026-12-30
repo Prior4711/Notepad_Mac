@@ -122,7 +122,8 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
     via `/usr/bin/curl`. Passwords live in
     `~/Library/Application Support/NppMac/ftp-credentials.json` (permissions 0600).
     SFTP uses OpenSSH (`/usr/bin/sftp`) and works independently of the curl
-    build; an SSH key file can be configured optionally.
+    build; an SSH key file and strict host-key checking can be configured
+    optionally (`ftp.strictHostKeyChecking`, default `accept-new`).
 - **Multi-window:** File → New Window (⌥⌘N) or Open in New Window… (⇧⌥⌘O)
   starts an independent instance; additional windows never overwrite the
   primary's session or recovery snapshot.
@@ -182,7 +183,30 @@ $B --guitest "$(pwd)/testdata/sample.cpp" "$(pwd)/testdata/hello.py"
 ```
 
 All test switches are listed at the end of `app/main.mm` in `main()` and in
-[docs/en/TESTS.md](docs/en/TESTS.md).
+[docs/en/TESTS.md](docs/en/TESTS.md). `scripts/test.sh` currently runs 75
+headless tests (including Git, FTP, SFTP and debugger tests; the GUI smoke test
+runs only with `RUN_GUI_TESTS=1`).
+
+## Security and Robustness
+
+- **Update check:** HTTPS only for feed and package, mandatory `sha256` in the
+  manifest; the package is verified before it is shown and deleted on mismatch.
+- **XML:** UDL import and XML syntax checking never resolve external
+  entities/DTDs; `DOCTYPE`/`ENTITY` is rejected during UDL import.
+- **Shell:** Run dialog variables are shell-escaped according to quoting context;
+  auto tasks (C/C++/Rust/Java) pass paths as positional parameters instead of
+  interpolating them into the shell command. Task and FTP/SFTP invocations do
+  not use an interactive shell.
+- **Tab transfer:** window registry and transfer payloads are authenticated by a
+  per-instance token; only private `0600` files inside the transfer directory
+  with a valid JSON schema are accepted.
+- **File permissions:** FTP credentials, transfer payloads, window registry and
+  recovery snapshots are written directly with `0600`; their directories are
+  created with `0700`.
+- **Input validation:** recovery manifest (`buffer`, `side`, `encoding`), session
+  data from `NSUserDefaults` and DAP responses are type-checked before use.
+- **SFTP:** optional strict host-key checking (`ftp.strictHostKeyChecking`);
+  default is `accept-new` (TOFU).
 
 ## Known Limitations
 

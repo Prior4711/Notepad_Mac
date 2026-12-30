@@ -128,7 +128,8 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
     Verbindungstest über `/usr/bin/curl`. Passwörter liegen in
     `~/Library/Application Support/NppMac/ftp-credentials.json` (Rechte 0600).
     SFTP läuft über OpenSSH (`/usr/bin/sftp`) und funktioniert unabhängig vom
-    curl-Build; optional mit SSH-Schlüsseldatei.
+    curl-Build; optional mit SSH-Schlüsseldatei und strikter Host-Key-Prüfung
+    (`ftp.strictHostKeyChecking`, Standard `accept-new`).
 - **Multi-Window:** Datei → Neues Fenster (⌥⌘N) bzw. In neuem Fenster öffnen…
   (⇧⌥⌘O) startet eine unabhängige Instanz; Zusatzfenster überschreiben weder
   Session noch Recovery-Snapshot der Hauptinstanz.
@@ -188,7 +189,31 @@ $B --guitest "$(pwd)/testdata/sample.cpp" "$(pwd)/testdata/hello.py"
 ```
 
 Alle Testschalter stehen am Ende von `app/main.mm` in `main()`; Details in
-[docs/de/TESTS.md](docs/de/TESTS.md).
+[docs/de/TESTS.md](docs/de/TESTS.md). `scripts/test.sh` führt aktuell 75
+Headless-Tests aus (einschließlich Git-, FTP-, SFTP- und Debugger-Tests; der
+GUI-Smoke-Test läuft nur mit `RUN_GUI_TESTS=1`).
+
+## Sicherheit und Robustheit
+
+- **Update-Prüfung:** nur HTTPS für Feed und Paket, Manifest mit Pflicht-`sha256`,
+  Paket wird vor der Anzeige verifiziert und bei Abweichung gelöscht.
+- **XML:** UDL-Import und XML-Syntaxprüfung lösen keine externen Entities/DTDs
+  auf; `DOCTYPE`/`ENTITY` werden beim UDL-Import abgelehnt.
+- **Shell:** Variablen im Run-Dialog werden kontextabhängig shell-escaped;
+  Auto-Tasks (C/C++/Rust/Java) übergeben Pfade als Positionsparameter statt sie
+  in den Shell-Befehl einzusetzen. Task- und FTP/SFTP-Aufrufe nutzen keine
+  interaktive Shell.
+- **Tab-Transfer:** Fenster-Registry und Transfer-Payloads sind per Instanz-Token
+  authentifiziert; akzeptiert werden nur private `0600`-Dateien im
+  Transfer-Verzeichnis mit gültigem JSON-Schema.
+- **Dateirechte:** FTP-Zugangsdaten, Transfer-Payloads, Fenster-Registry und
+  Recovery-Snapshots werden direkt mit `0600` geschrieben; die zugehörigen
+  Verzeichnisse werden mit `0700` angelegt.
+- **Eingabevalidierung:** Recovery-Manifest (`buffer`, `side`, `encoding`),
+  Session-Daten aus `NSUserDefaults` und DAP-Antworten werden typgeprüft, bevor
+  sie verwendet werden.
+- **SFTP:** optional strikte Host-Key-Prüfung (`ftp.strictHostKeyChecking`);
+  Standard ist `accept-new` (TOFU).
 
 ## Bekannte Grenzen
 

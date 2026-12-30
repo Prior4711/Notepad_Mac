@@ -57,7 +57,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--baktest` | `.bak` beim Speichern |
 | `--trimtest` | Trim Trailing beim Speichern |
 | `--externaltest` | Externe Dateiänderungen |
-| `--encodingtest <in> <out>` | Kodierungserkennung und -konvertierung |
+| `--encodingtest <in> <out>` | Kodierungserkennung und -konvertierung inkl. Fallback für nicht gemappte uchardet-Charsets (z. B. windows-1251) |
 | `--reopenenctest` | Neu laden mit Kodierung |
 | `--selftest` | siehe oben |
 
@@ -98,6 +98,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | Schalter | Prüft |
 |---|---|
 | `--sessiontest` | Sitzung speichern/laden inkl. Typfilterung korrupter Pfade/Encodings |
+| `--closesidestest` | Tabs links/rechts schließen, Tab-Bereinigung (`forgetEditorBookkeeping`) |
 | `--namedsessiontest` | Benannte Sitzungen |
 | `--recoverytest` | Crash-Recovery-Snapshot inkl. Dateirechte (`0700`/`0600`) und Validierung von `buffer`/`side`/`encoding` (Typ, Path-Traversal) |
 | `--multiwindowtest` | Neues-Fenster-Argumente, Sekundärinstanz ohne Session-Schreiben, echter `open -n`-Start |
@@ -115,7 +116,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--udltest` | UDL-Lexer (Klassiker + Erweiterungen in `--paritytest`) |
 | `--udlfoldxmltest` | UDL-Folding (Einrückung, Blockkommentare, abschaltbar), XML-Import/Export-Roundtrip, XXE-/DOCTYPE-Abwehr |
 | `--launchjsontest` | launch.json (JSONC), Variablen-Expansion (`${workspaceFolder}`, `${file}`, …), Fehlerfälle, Workspace-Suche |
-| `--recordertest` | Notification-Delegate (MacroRecorder) bleibt auch nach Ersetzen der Buchhaltung am Editor erhalten (Fix für Crash beim Fokuswechsel) |
+| `--recordertest` | Notification-Delegate (MacroRecorder) bleibt über das Associated Object am Editor erhalten (Fix für Crash beim Fokuswechsel) |
 | `--autotest <sample.cpp>` | Auto-Completion, Calltips, Keywords |
 | `--functiontest <in>` | Funktionsliste |
 | `--maptest <in>` | Dokumentkarte |
@@ -125,9 +126,9 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--spelltest` | Rechtschreibung |
 | `--macrotest <in> <out>` | Makro aufnehmen/abspielen |
 | `--macromenutest` | Gespeicherte Makros im Menü |
-| `--tasktest`, `--task2test` | Task-Runner/Parser |
+| `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
-| `--menutest` | Menüstruktur inkl. Git/FTP unter Werkzeuge |
+| `--menutest` | Menüstruktur inkl. Git/FTP unter Werkzeuge sowie Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) |
 | `--shortcuttest` | Kürzel-Parser, Zuordnung, Registry |
 | `--localetest` | Deutsch/Englisch |
 
