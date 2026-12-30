@@ -106,7 +106,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--sftptest` | Echte SFTP-Implementierung: Batch-Skripte/Argumente + End-to-End gegen lokalen sshd (Schlüssel-Auth, Upload, Download, Verbindungstest) |
 | `--recenttest` | Zuletzt verwendete Dateien |
 | `--workspacetest` | Multi-Root-Workspace: Wurzeln, Duplikate, Persistenz `workspace.paths`, Entfernen |
-| `--transfertest` | Tab-Transfer: Fenster-Registry, Transfer-Payload (ungespeicherter Puffer), Zustellung an anderes Fenster, Quell-Tab-Entfernung |
+| `--transfertest` | Tab-Transfer: Fenster-Registry inkl. Token, Payload (0600, ungespeicherter Puffer), Zustellung an anderes Fenster, Quell-Tab-Entfernung; Abwehr fremder Pfade, falscher Tokens und falscher Dateirechte |
 
 ## Werkzeuge, Sprachen, UI
 

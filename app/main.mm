@@ -6,6 +6,8 @@
 #import <Cocoa/Cocoa.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <objc/runtime.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #import "ScintillaView.h"
 #import "Scintilla.h"
 #import "SciLexer.h"
@@ -7115,6 +7117,7 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 @property(nonatomic, strong) FolderNode *folderRoot;
 @property(nonatomic, strong) NSMutableArray<FolderNode *> *folderRoots;
 @property(nonatomic, copy) NSString *instanceID;
+@property(nonatomic, copy) NSString *transferToken;
 @property(nonatomic, strong) NSTextField *folderPathLabel;
 @property(nonatomic, assign) BOOL folderWorkspaceVisible;
 @property(nonatomic, strong) NSView *docMapPane;
@@ -8606,23 +8609,55 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   (void)oldProto;
 }
 
+// Validates that a tab-transfer payload is a private 0600 regular file owned
+// by the current user inside the dedicated transfer directory.
+static BOOL IsValidTransferPayloadPath(NSString *path) {
+  if (![path isKindOfClass:[NSString class]] || path.length == 0) return NO;
+  NSString *dir = [TabTransferDirectory() stringByStandardizingPath];
+  if (![dir hasSuffix:@"/"]) dir = [dir stringByAppendingString:@"/"];
+  NSString *std = [path stringByStandardizingPath];
+  if (![std hasPrefix:dir]) return NO;
+  if (![[std pathExtension] isEqualToString:@"json"]) return NO;
+  struct stat st;
+  if (lstat(std.fileSystemRepresentation, &st) != 0) return NO;
+  if (!S_ISREG(st.st_mode)) return NO;
+  if (st.st_uid != getuid()) return NO;
+  if ((st.st_mode & 0777) != 0600) return NO;
+  return YES;
+}
+
+static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
+  if (![p isKindOfClass:[NSDictionary class]]) return NO;
+  if (![p[@"text"] isKindOfClass:[NSString class]]) return NO;
+  if (![p[@"label"] isKindOfClass:[NSString class]]) return NO;
+  if (![p[@"path"] isKindOfClass:[NSString class]]) return NO;
+  if (![p[@"encoding"] isKindOfClass:[NSNumber class]]) return NO;
+  if (![p[@"modified"] isKindOfClass:[NSNumber class]]) return NO;
+  return YES;
+}
+
 // ---------------- Multi-window registry and tab transfer ----------------------
 - (void)writeWindowRegistryEntry {
   if (self.instanceID.length == 0) return;
+  if (self.transferToken.length == 0) self.transferToken = NSUUID.UUID.UUIDString;
   NSString *title = self.window.title.length ? self.window.title : @"Notepad++";
   NSDictionary *entry = @{
     @"pid" : @([NSProcessInfo processInfo].processIdentifier),
     @"id" : self.instanceID,
+    @"token" : self.transferToken,
     @"title" : title,
   };
   NSData *data = [NSJSONSerialization dataWithJSONObject:entry options:0 error:nil];
   NSString *path = [[WindowsRegistryDirectory() stringByAppendingPathComponent:self.instanceID]
       stringByAppendingPathExtension:@"json"];
-  [data writeToFile:path atomically:YES];
+  NSFileManager *fm = [NSFileManager defaultManager];
+  [fm removeItemAtPath:path error:nil];
+  [fm createFileAtPath:path contents:data attributes:@{NSFilePosixPermissions : @(0600)}];
 }
 
 - (void)registerWindowInstance {
   if (self.instanceID.length == 0) self.instanceID = NSUUID.UUID.UUIDString;
+  self.transferToken = NSUUID.UUID.UUIDString;
   NSString *name = [@"local.notepadppmac.tabtransfer." stringByAppendingString:self.instanceID];
   [[NSDistributedNotificationCenter defaultCenter]
       addObserver:self
@@ -8643,6 +8678,10 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
 }
 
 - (void)receiveTabTransferNotification:(NSNotification *)note {
+  NSString *token = note.userInfo[@"token"];
+  if (![token isKindOfClass:[NSString class]] || token.length == 0 ||
+      self.transferToken.length == 0 || ![token isEqualToString:self.transferToken])
+    return;
   NSString *payload = note.userInfo[@"payload"];
   if (![payload isKindOfClass:[NSString class]] || payload.length == 0) return;
   if (![NSThread isMainThread]) {
@@ -8678,19 +8717,22 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   NSData *data = [NSJSONSerialization dataWithJSONObject:payload options:0 error:nil];
   NSString *file = [[TabTransferDirectory()
       stringByAppendingPathComponent:NSUUID.UUID.UUIDString] stringByAppendingPathExtension:@"json"];
-  if (![data writeToFile:file atomically:YES]) return nil;
-  [[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions : @(0600)}
-                                   ofItemAtPath:file
-                                          error:nil];
+  if (![[NSFileManager defaultManager] createFileAtPath:file
+                                               contents:data
+                                             attributes:@{NSFilePosixPermissions : @(0600)}])
+    return nil;
   return file;
 }
 
 - (ScintillaView *)openTransferPayloadAtPath:(NSString *)path {
+  // Never read or delete arbitrary files: only private payload files inside
+  // the tab-transfer directory with the expected JSON schema are accepted.
+  if (!IsValidTransferPayloadPath(path)) return nil;
   NSDictionary *p = ReadTransferPayload(path);
-  if (!p) return nil;
-  NSString *text = [p[@"text"] isKindOfClass:[NSString class]] ? p[@"text"] : @"";
-  NSString *label = [p[@"label"] isKindOfClass:[NSString class]] ? p[@"label"] : L(@"Untitled");
-  NSString *filePath = [p[@"path"] isKindOfClass:[NSString class]] ? p[@"path"] : @"";
+  if (!IsValidTransferPayloadDictionary(p)) return nil;
+  NSString *text = p[@"text"];
+  NSString *label = p[@"label"];
+  NSString *filePath = p[@"path"];
   if (filePath.length == 0) filePath = nil;
   BOOL left = [self focusedPaneIsLeft];
   if (self.leftEditors.count == 0) left = YES;
@@ -8728,13 +8770,16 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   return ed;
 }
 
-- (void)sendTabTransferPayloadPath:(NSString *)payloadPath toInstanceID:(NSString *)instanceID {
-  if (payloadPath.length == 0 || instanceID.length == 0) return;
+- (void)sendTabTransferPayloadPath:(NSString *)payloadPath
+                      toInstanceID:(NSString *)instanceID
+                             token:(NSString *)token {
+  if (payloadPath.length == 0 || instanceID.length == 0 || token.length == 0) return;
+  if (!IsValidTransferPayloadPath(payloadPath)) return;
   NSString *name = [@"local.notepadppmac.tabtransfer." stringByAppendingString:instanceID];
   [[NSDistributedNotificationCenter defaultCenter]
       postNotificationName:name
                     object:nil
-                  userInfo:@{@"payload" : payloadPath}
+                  userInfo:@{@"payload" : payloadPath, @"token" : token}
         deliverImmediately:YES];
 }
 
@@ -8758,7 +8803,9 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
       continue;
     }
     NSString *title = [e[@"title"] isKindOfClass:[NSString class]] ? e[@"title"] : @"Notepad++";
-    [out addObject:@{@"id" : eid, @"pid" : @(pid), @"title" : title}];
+    NSString *token = [e[@"token"] isKindOfClass:[NSString class]] ? e[@"token"] : @"";
+    if (token.length == 0) continue;
+    [out addObject:@{@"id" : eid, @"pid" : @(pid), @"title" : title, @"token" : token}];
   }
   [out sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
     return [a[@"title"] localizedCaseInsensitiveCompare:b[@"title"]];
@@ -8788,7 +8835,9 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   if (sel < 0 || sel >= (NSInteger)others.count) return;
   NSString *payload = [self writeTransferPayloadForEditor:ed];
   if (!payload) return;
-  [self sendTabTransferPayloadPath:payload toInstanceID:others[(NSUInteger)sel][@"id"]];
+  [self sendTabTransferPayloadPath:payload
+                      toInstanceID:others[(NSUInteger)sel][@"id"]
+                             token:others[(NSUInteger)sel][@"token"]];
   BOOL left = [self.leftEditors containsObject:ed];
   [self removeEditor:ed fromPaneLeft:left];
   if (!_diffOps.empty()) [self clearCompare:nil];
@@ -9211,7 +9260,7 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   if (!ed) return NO;
   NSString *payload = [self writeTransferPayloadForEditor:ed];
   if (!payload) return NO;
-  [self sendTabTransferPayloadPath:payload toInstanceID:target[@"id"]];
+  [self sendTabTransferPayloadPath:payload toInstanceID:target[@"id"] token:target[@"token"]];
   BOOL left = [self.leftEditors containsObject:ed];
   [self removeEditor:ed fromPaneLeft:left];
   if (!_diffOps.empty()) [self clearCompare:nil];
@@ -22274,13 +22323,16 @@ static int RunTransferTest(void) {
     MarkEditorModified(edA);
     NSArray<NSDictionary *> *others = [sender otherWindowRegistryEntries];
     BOOL registryOk = others.count == 1 &&
-                      [others[0][@"id"] isEqualToString:receiver.instanceID];
+                      [others[0][@"id"] isEqualToString:receiver.instanceID] &&
+                      [others[0][@"token"] isEqualToString:receiver.transferToken];
     NSString *payload = [sender writeTransferPayloadForEditor:edA];
     NSDictionary *p = ReadTransferPayload(payload);
     BOOL payloadOk = payload.length > 0 && [fm fileExistsAtPath:payload] && p != nil &&
                      [p[@"text"] isEqualToString:@"transferred unsaved\nline 2\n"] &&
-                     [p[@"path"] isEqualToString:fA] && [p[@"modified"] boolValue];
-    [sender sendTabTransferPayloadPath:payload toInstanceID:receiver.instanceID];
+                     [p[@"path"] isEqualToString:fA] && [p[@"modified"] boolValue] &&
+                     (([fm attributesOfItemAtPath:payload error:nil].filePosixPermissions & 0777) == 0600);
+    [sender sendTabTransferPayloadPath:payload toInstanceID:receiver.instanceID
+                                 token:others[0][@"token"]];
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3.0];
     while (receiver.leftEditors.count == 0 && [deadline timeIntervalSinceNow] > 0)
       [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
@@ -22290,6 +22342,38 @@ static int RunTransferTest(void) {
                      StringOfView(got) == "transferred unsaved\nline 2\n" &&
                      [got message:SCI_GETMODIFY] != 0 &&
                      ![fm fileExistsAtPath:payload];
+    // Security: payloads outside the transfer directory are ignored and never
+    // deleted; notifications with a missing or wrong token are rejected.
+    NSDictionary *evil = @{@"path" : @"", @"label" : @"x", @"encoding" : @0,
+                           @"modified" : @NO, @"text" : @"spoof"};
+    NSString *outside = [base stringByAppendingPathComponent:@"outside.json"];
+    [[NSJSONSerialization dataWithJSONObject:evil options:0 error:nil] writeToFile:outside atomically:YES];
+    BOOL outsideOk = [receiver openTransferPayloadAtPath:outside] == nil &&
+                     [fm fileExistsAtPath:outside];
+    NSString *payload2 = [sender writeTransferPayloadForEditor:edB];
+    NSString *transferName = [@"local.notepadppmac.tabtransfer."
+        stringByAppendingString:receiver.instanceID];
+    [[NSDistributedNotificationCenter defaultCenter]
+        postNotificationName:transferName object:nil
+                    userInfo:@{@"payload" : payload2 ?: @"", @"token" : @"wrong"}
+          deliverImmediately:YES];
+    [[NSDistributedNotificationCenter defaultCenter]
+        postNotificationName:transferName object:nil
+                    userInfo:@{@"payload" : payload2 ?: @""}
+          deliverImmediately:YES];
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.35]];
+    BOOL authOk = receiver.leftEditors.count == 1 && payload2.length > 0 &&
+                  [fm fileExistsAtPath:payload2];
+    // A file inside the transfer dir with wrong permissions is also rejected.
+    NSDictionary *badPerms = @{@"path" : @"", @"label" : @"bad", @"encoding" : @0,
+                               @"modified" : @NO, @"text" : @"bad"};
+    NSString *badFile = [xferDir stringByAppendingPathComponent:@"badperm.json"];
+    [[NSJSONSerialization dataWithJSONObject:badPerms options:0 error:nil]
+        writeToFile:badFile atomically:YES];
+    [fm setAttributes:@{NSFilePosixPermissions : @(0644)} ofItemAtPath:badFile error:nil];
+    BOOL permsOk = [receiver openTransferPayloadAtPath:badFile] == nil &&
+                   [fm fileExistsAtPath:badFile];
+    if (payload2) [fm removeItemAtPath:payload2 error:nil];
     // Source tab removal behaves like the menu command (no prompt).
     [sender removeEditor:edA fromPaneLeft:YES];
     BOOL removeOk = sender.leftEditors.count == 1 && sender.leftEditors[0] == edB &&
@@ -22312,9 +22396,11 @@ static int RunTransferTest(void) {
     gWindowRegistryDirOverride = savedReg;
     gTabTransferDirOverride = savedXfer;
     [fm removeItemAtPath:base error:nil];
-    BOOL ok = registryOk && payloadOk && receiveOk && removeOk && toRightOk && backLeftOk;
-    std::printf("TRANSFERTEST registry=%d payload=%d receive=%d remove=%d paneMove=%d paneBack=%d ok=%d\n",
+    BOOL ok = registryOk && payloadOk && receiveOk && outsideOk && authOk && permsOk &&
+              removeOk && toRightOk && backLeftOk;
+    std::printf("TRANSFERTEST registry=%d payload=%d receive=%d outside=%d auth=%d perms=%d remove=%d paneMove=%d paneBack=%d ok=%d\n",
                 registryOk ? 1 : 0, payloadOk ? 1 : 0, receiveOk ? 1 : 0,
+                outsideOk ? 1 : 0, authOk ? 1 : 0, permsOk ? 1 : 0,
                 removeOk ? 1 : 0, toRightOk ? 1 : 0, backLeftOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
