@@ -2644,18 +2644,24 @@ static NSString *RecoveryDirectory(void) {
       stringByAppendingPathComponent:@"recovery"];
 }
 
+static BOOL WritePrivateFileData(NSString *path, NSData *data, mode_t mode);
+
 static void ClearRecoveryDirectory(void) {
   [[NSFileManager defaultManager] removeItemAtPath:RecoveryDirectory() error:nil];
 }
 
 // Writes the given dirty tabs (each with @"data": NSData buffer contents) to
-// the recovery directory. An empty list removes the directory.
+// the recovery directory. An empty list removes the directory. Unsaved buffer
+// contents are private: the directory is 0700 and files are written 0600.
 static BOOL WriteRecoverySnapshot(NSArray<NSDictionary *> *tabs) {
   ClearRecoveryDirectory();
   if (tabs.count == 0) return YES;
   NSFileManager *fm = [NSFileManager defaultManager];
   NSString *dir = RecoveryDirectory();
-  if (![fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil])
+  if (![fm createDirectoryAtPath:dir
+     withIntermediateDirectories:YES
+                      attributes:@{NSFilePosixPermissions : @(0700)}
+                           error:nil])
     return NO;
   NSMutableArray<NSDictionary *> *manifestTabs = [NSMutableArray array];
   for (NSUInteger i = 0; i < tabs.count; i++) {
@@ -2663,7 +2669,8 @@ static BOOL WriteRecoverySnapshot(NSArray<NSDictionary *> *tabs) {
     NSData *data = t[@"data"];
     if (![data isKindOfClass:[NSData class]]) continue;
     NSString *bufName = [NSString stringWithFormat:@"buf_%lu.txt", (unsigned long)i];
-    if (![data writeToFile:[dir stringByAppendingPathComponent:bufName] atomically:YES]) return NO;
+    if (!WritePrivateFileData([dir stringByAppendingPathComponent:bufName], data, 0600))
+      return NO;
     [manifestTabs addObject:@{
       @"side" : t[@"side"] ?: @0,
       @"path" : t[@"path"] ?: @"",
@@ -2675,7 +2682,7 @@ static BOOL WriteRecoverySnapshot(NSArray<NSDictionary *> *tabs) {
   NSDictionary *manifest = @{@"tabs" : manifestTabs, @"savedAt" : @([[NSDate date] timeIntervalSince1970])};
   NSData *json = [NSJSONSerialization dataWithJSONObject:manifest options:0 error:nil];
   if (!json) return NO;
-  return [json writeToFile:[dir stringByAppendingPathComponent:@"manifest.json"] atomically:YES];
+  return WritePrivateFileData([dir stringByAppendingPathComponent:@"manifest.json"], json, 0600);
 }
 
 static NSDictionary *ReadRecoveryManifest(void) {
@@ -19740,6 +19747,14 @@ static int RunRecoveryTest(void) {
     BOOL snapOk = mtabs.count == 2 && [mtabs[0][@"path"] isEqualToString:f1] &&
                   [mtabs[0][@"side"] intValue] == 0 && [mtabs[1][@"path"] isEqualToString:@""] &&
                   [mtabs[1][@"side"] intValue] == 1;
+    NSDictionary *dirAttrs = [fm attributesOfItemAtPath:dir error:nil];
+    NSDictionary *bufAttrs = [fm attributesOfItemAtPath:[dir stringByAppendingPathComponent:@"buf_0.txt"]
+                                                 error:nil];
+    NSDictionary *manAttrs = [fm attributesOfItemAtPath:[dir stringByAppendingPathComponent:@"manifest.json"]
+                                                 error:nil];
+    BOOL permsOk = (dirAttrs.filePosixPermissions & 0777) == 0700 &&
+                   (bufAttrs.filePosixPermissions & 0777) == 0600 &&
+                   (manAttrs.filePosixPermissions & 0777) == 0600;
     // Keep the user's automatic session untouched by this test.
     NSArray<NSString *> *sessionKeys = @[@"session.leftPaths", @"session.leftEncodings",
                                          @"session.leftSelected", @"session.rightPaths",
@@ -19794,10 +19809,10 @@ static int RunRecoveryTest(void) {
     [Prefs() synchronize];
     gRecoveryDirOverride = savedOverride;
     [fm removeItemAtPath:dir error:nil];
-    BOOL ok = snapOk && restoreOk && cleanOk;
-    std::printf("RECOVERYTEST snapshot=%d/%lu restore=%d clean=%d ok=%d\n",
-                snapOk ? 1 : 0, (unsigned long)mtabs.count, restoreOk ? 1 : 0,
-                cleanOk ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = snapOk && permsOk && restoreOk && cleanOk;
+    std::printf("RECOVERYTEST snapshot=%d/%lu perms=%d restore=%d clean=%d ok=%d\n",
+                snapOk ? 1 : 0, (unsigned long)mtabs.count, permsOk ? 1 : 0,
+                restoreOk ? 1 : 0, cleanOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

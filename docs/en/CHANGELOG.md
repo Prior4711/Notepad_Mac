@@ -33,7 +33,7 @@
 - Tests `--updatetest`, `--guitest`; documentation in German and English.
 - SFTP host keys: new `ftp.strictHostKeyChecking` preference and dialog option “Strict host key checking (SFTP)”; default remains `accept-new` (TOFU), optionally `StrictHostKeyChecking=yes`.
 - SFTP security: file/directory names containing CR/LF are rejected; `SFTPQuote` additionally strips line breaks as defense in depth (no injected batch commands).
-- File permissions: the FTP/SFTP credential file and window registry are created/written directly with mode `0600` (no world-readable window, mode enforced for existing files too); transfer/registry directories are created with `0700`.
+- File permissions: the FTP/SFTP credential file and window registry are created/written directly with mode `0600` (no world-readable window, mode enforced for existing files too); transfer/registry directories are created with `0700`. Recovery snapshots (unsaved buffers and manifest) are now also written with `0600` inside a `0700` directory; `--recoverytest` checks the permissions.
 - XML security: UDL import rejects `DOCTYPE`/`ENTITY`; XML parsing (UDL import and XML syntax check) uses `NSXMLNodeLoadExternalEntitiesNever` (no XXE/external DTDs).
 - Auto-task security: file/directory paths for C/C++/Rust/Java are passed as positional parameters to `/bin/sh -c` instead of being interpolated into the shell command (no command injection via filenames).
 - Run dialog security: `$(FULL_CURRENT_PATH)`, `$(CURRENT_WORD)` etc. are shell-escaped according to context (unquoted, double and single quotes), so filenames or selected text cannot inject shell commands; regression test in `--menutest`.

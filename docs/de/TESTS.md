@@ -99,7 +99,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 |---|---|
 | `--sessiontest` | Sitzung speichern/laden |
 | `--namedsessiontest` | Benannte Sitzungen |
-| `--recoverytest` | Crash-Recovery-Snapshot |
+| `--recoverytest` | Crash-Recovery-Snapshot inkl. Dateirechte (`0700`/`0600`) |
 | `--multiwindowtest` | Neues-Fenster-Argumente, Sekundärinstanz ohne Session-Schreiben, echter `open -n`-Start |
 | `--gittest` | Git-Repo, Status, Stage+Commit, Fehlerfall |
 | `--ftptest` | FTP-URL/Config/Escaping, Credentials 0600, curl-Argumente |
