@@ -266,6 +266,7 @@ static NSString *L(NSString *english) {
       @"Password:" : @"Passwort:",
       @"Remote directory:" : @"Remote-Verzeichnis:",
       @"SSH key file (SFTP):" : @"SSH-Schlüsseldatei (SFTP):",
+      @"Strict host key checking (SFTP; rejects unknown hosts)" : @"Strikte Host-Key-Prüfung (SFTP; lehnt unbekannte Hosts ab)",
       @"Allow insecure certificates (FTPS)" : @"Unsichere Zertifikate zulassen (FTPS)",
       @"FTP is not configured." : @"FTP ist nicht konfiguriert.",
       @"This protocol is not supported by the installed curl." : @"Dieses Protokoll wird vom installierten curl nicht unterstützt.",
@@ -6793,11 +6794,15 @@ static NSString *SFTPBatchList(NSString *remoteDir) {
   return [NSString stringWithFormat:@"ls %@\n", SFTPQuote(p)];
 }
 static NSArray<NSString *> *SFTPArguments(NSString *host, NSString *port, NSString *user,
-                                          NSString *identityFile, BOOL hasPassword) {
+                                          NSString *identityFile, BOOL hasPassword,
+                                          BOOL strictHostKeyChecking) {
   NSMutableArray<NSString *> *a = [NSMutableArray arrayWithObjects:@"-q", @"-b", @"-", nil];
   if (port.length) [a addObjectsFromArray:@[ @"-P", port ]];
-  [a addObjectsFromArray:@[ @"-o", @"StrictHostKeyChecking=accept-new", @"-o",
-                            @"ConnectTimeout=20", @"-o", @"NumberOfPasswordPrompts=1" ]];
+  [a addObjectsFromArray:@[ @"-o",
+                            strictHostKeyChecking ? @"StrictHostKeyChecking=yes"
+                                                  : @"StrictHostKeyChecking=accept-new",
+                            @"-o", @"ConnectTimeout=20", @"-o",
+                            @"NumberOfPasswordPrompts=1" ]];
   if (identityFile.length)
     [a addObjectsFromArray:@[ @"-i", identityFile, @"-o", @"IdentitiesOnly=yes" ]];
   if (hasPassword)
@@ -8272,7 +8277,9 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   NSString *identity = trim([d stringForKey:@"ftp.identityFile"]);
   if ([identity hasPrefix:@"~"]) identity = [identity stringByExpandingTildeInPath];
   NSString *password = FTPPasswordForAccount(FTPAccountFor(user, host));
-  NSArray<NSString *> *args = SFTPArguments(host, port, user, identity, password.length > 0);
+  NSArray<NSString *> *args = SFTPArguments(host, port, user, identity,
+                                            password.length > 0,
+                                            PrefBool(@"ftp.strictHostKeyChecking", NO));
   NSString *askpass = nil;
   NSDictionary<NSString *, NSString *> *env = nil;
   if (password.length) {
@@ -8590,11 +8597,12 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   NSString *identityFile = [d stringForKey:@"ftp.identityFile"] ?: @"";
   NSString *password = FTPPasswordForAccount(FTPAccountFor(oldUser, oldHost));
   BOOL insecure = PrefBool(@"ftp.insecure", NO);
+  BOOL strictHostKey = PrefBool(@"ftp.strictHostKeyChecking", NO);
 
   NSAlert *a = [[NSAlert alloc] init];
   a.messageText = L(@"FTP Settings");
   a.informativeText = L(@"Connection settings for upload and download.");
-  NSView *acc = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 420, 246)];
+  NSView *acc = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 420, 270)];
   auto addRow = ^(NSString *label, NSView *field, CGFloat y) {
     NSTextField *l = [NSTextField labelWithString:label];
     l.frame = NSMakeRect(0, y + 3, 130, 18);
@@ -8607,33 +8615,38 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   [protoPop addItemsWithTitles:FTPProtocolTitles()];
   NSUInteger pi = [FTPProtocols() indexOfObject:protocol];
   [protoPop selectItemAtIndex:(pi == NSNotFound ? 0 : (NSInteger)pi)];
-  addRow(L(@"Protocol:"), protoPop, 216);
+  addRow(L(@"Protocol:"), protoPop, 240);
   NSTextField *hostField = [[NSTextField alloc] initWithFrame:NSZeroRect];
   hostField.stringValue = host;
   hostField.placeholderString = @"ftp.example.com";
-  addRow(L(@"Host:"), hostField, 184);
+  addRow(L(@"Host:"), hostField, 208);
   NSTextField *portField = [[NSTextField alloc] initWithFrame:NSZeroRect];
   portField.stringValue = port;
   portField.placeholderString = L(@"default (21 / 22)");
-  addRow(L(@"Port:"), portField, 152);
+  addRow(L(@"Port:"), portField, 176);
   NSTextField *userField = [[NSTextField alloc] initWithFrame:NSZeroRect];
   userField.stringValue = user;
-  addRow(L(@"User:"), userField, 120);
+  addRow(L(@"User:"), userField, 144);
   NSSecureTextField *pwField = [[NSSecureTextField alloc] initWithFrame:NSZeroRect];
   pwField.stringValue = password;
-  addRow(L(@"Password:"), pwField, 88);
+  addRow(L(@"Password:"), pwField, 112);
   NSTextField *dirField = [[NSTextField alloc] initWithFrame:NSZeroRect];
   dirField.stringValue = remoteDir;
   dirField.placeholderString = @"/";
-  addRow(L(@"Remote directory:"), dirField, 56);
+  addRow(L(@"Remote directory:"), dirField, 80);
   NSTextField *keyField = [[NSTextField alloc] initWithFrame:NSZeroRect];
   keyField.stringValue = identityFile;
   keyField.placeholderString = @"~/.ssh/id_ed25519";
-  addRow(L(@"SSH key file (SFTP):"), keyField, 24);
+  addRow(L(@"SSH key file (SFTP):"), keyField, 48);
   NSButton *insecureCb = [NSButton checkboxWithTitle:L(@"Allow insecure certificates (FTPS)") target:nil action:NULL];
   insecureCb.state = insecure ? NSControlStateValueOn : NSControlStateValueOff;
-  insecureCb.frame = NSMakeRect(140, 0, 280, 20);
+  insecureCb.frame = NSMakeRect(140, 24, 280, 20);
   [acc addSubview:insecureCb];
+  NSButton *strictCb = [NSButton checkboxWithTitle:L(@"Strict host key checking (SFTP; rejects unknown hosts)")
+                                            target:nil action:NULL];
+  strictCb.state = strictHostKey ? NSControlStateValueOn : NSControlStateValueOff;
+  strictCb.frame = NSMakeRect(140, 0, 290, 20);
+  [acc addSubview:strictCb];
   a.accessoryView = acc;
   [a addButtonWithTitle:L(@"Save")];
   [a addButtonWithTitle:L(@"Cancel")];
@@ -8658,6 +8671,7 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   [d setObject:newDir forKey:@"ftp.remoteDir"];
   [d setObject:newKey forKey:@"ftp.identityFile"];
   [d setBool:insecureCb.state == NSControlStateValueOn forKey:@"ftp.insecure"];
+  [d setBool:strictCb.state == NSControlStateValueOn forKey:@"ftp.strictHostKeyChecking"];
   NSString *oldAccount = FTPAccountFor(oldUser, oldHost);
   NSString *newAccount = FTPAccountFor(newUser, newHost);
   FTPSetPasswordForAccount(newAccount, pwField.stringValue);
@@ -21790,7 +21804,8 @@ static int RunFTPIntegrationTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
     NSArray<NSString *> *keys = @[ @"ftp.protocol", @"ftp.host", @"ftp.port", @"ftp.user",
-                                   @"ftp.remoteDir", @"ftp.insecure", @"ftp.identityFile" ];
+                                   @"ftp.remoteDir", @"ftp.insecure", @"ftp.identityFile",
+                                   @"ftp.strictHostKeyChecking" ];
     NSMutableDictionary *saved = [NSMutableDictionary dictionary];
     for (NSString *k in keys) {
       id v = [Prefs() objectForKey:k];
@@ -22577,13 +22592,17 @@ static int RunSFTPTest(void) {
     BOOL listBatchOk = [SFTPBatchList(@"/srv/uploads") isEqualToString:@"ls \"/srv/uploads/\"\n"] &&
                        [SFTPBatchList(@"/") isEqualToString:@"ls \"/\"\n"];
     NSArray<NSString *> *argsPw = SFTPArguments(@"example.com", @"2222", @"alice",
-                                                @"/tmp/key", YES);
-    NSArray<NSString *> *argsKey = SFTPArguments(@"example.com", @"", @"alice", @"", NO);
+                                                @"/tmp/key", YES, NO);
+    NSArray<NSString *> *argsKey = SFTPArguments(@"example.com", @"", @"alice", @"", NO, NO);
+    NSArray<NSString *> *argsStrict = SFTPArguments(@"example.com", @"", @"alice", @"", NO, YES);
     BOOL argsOk = [argsPw containsObject:@"-P"] && [argsPw containsObject:@"2222"] &&
                   [argsPw containsObject:@"PreferredAuthentications=password,keyboard-interactive,publickey"] &&
                   [[argsPw lastObject] isEqualToString:@"alice@example.com"] &&
                   [argsKey containsObject:@"BatchMode=yes"] &&
-                  ![argsKey containsObject:@"PreferredAuthentications=password,keyboard-interactive,publickey"];
+                  [argsKey containsObject:@"StrictHostKeyChecking=accept-new"] &&
+                  ![argsKey containsObject:@"PreferredAuthentications=password,keyboard-interactive,publickey"] &&
+                  [argsStrict containsObject:@"StrictHostKeyChecking=yes"] &&
+                  ![argsStrict containsObject:@"StrictHostKeyChecking=accept-new"];
     BOOL askpassOk = [SFTPAskpassScript() containsString:@"NPP_SFTP_PASSWORD"];
 
     // ---- Real OpenSSH sftp end-to-end against a private local sshd ----
@@ -22623,7 +22642,8 @@ static int RunSFTPTest(void) {
 
     // Configure the delegate like the FTP settings dialog would.
     NSArray<NSString *> *keys = @[ @"ftp.protocol", @"ftp.host", @"ftp.port", @"ftp.user",
-                                   @"ftp.remoteDir", @"ftp.insecure", @"ftp.identityFile" ];
+                                   @"ftp.remoteDir", @"ftp.insecure", @"ftp.identityFile",
+                                   @"ftp.strictHostKeyChecking" ];
     NSMutableDictionary *saved = [NSMutableDictionary dictionary];
     for (NSString *k in keys) {
       id v = [Prefs() objectForKey:k];

@@ -31,6 +31,7 @@
 - Automated GUI smoke test (`--guitest`): real window, compare, collapse/reopen,
   horizontal split, print preview.
 - Tests `--updatetest`, `--guitest`; documentation in German and English.
+- SFTP host keys: new `ftp.strictHostKeyChecking` preference and dialog option “Strict host key checking (SFTP)”; default remains `accept-new` (TOFU), optionally `StrictHostKeyChecking=yes`.
 - SFTP security: file/directory names containing CR/LF are rejected; `SFTPQuote` additionally strips line breaks as defense in depth (no injected batch commands).
 - File permissions: the FTP/SFTP credential file and window registry are created/written directly with mode `0600` (no world-readable window, mode enforced for existing files too); transfer/registry directories are created with `0700`.
 - XML security: UDL import rejects `DOCTYPE`/`ENTITY`; XML parsing (UDL import and XML syntax check) uses `NSXMLNodeLoadExternalEntitiesNever` (no XXE/external DTDs).

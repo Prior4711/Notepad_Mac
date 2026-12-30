@@ -138,8 +138,11 @@ The app is built as a local bundle and started directly:
   password, remote directory, optional **SSH key file (SFTP)**, certificate
   verification option for FTPS.
 - **SFTP** uses OpenSSH `/usr/bin/sftp` (independent of the curl build) with key
-  or password authentication; host keys are accepted on first connect
-  (`accept-new`), later changes are rejected.
+  or password authentication. The default is `accept-new` (host keys are
+  accepted on first connect and later changes are rejected). With **Strict host
+  key checking (SFTP)** or the `ftp.strictHostKeyChecking` preference,
+  `StrictHostKeyChecking=yes` is used: unknown hosts are rejected until their
+  key is present in `known_hosts`.
 - **Upload Current File** (saves first, creates remote directories),
   **Download Current File** (loads into the editor buffer; the user decides when
   to save), **Test Connection** (directory listing).

@@ -126,7 +126,7 @@ labelled `(new file)` when no HEAD blob exists).
 - **SFTP:** real implementation via OpenSSH `/usr/bin/sftp` (independent of the
   curl build) with batch commands on stdin (`RunProcessWithInputAsync`), `-b -`,
   `-P`, `-i`/`IdentitiesOnly` for an optional key file (`ftp.identityFile`),
-  `StrictHostKeyChecking=accept-new`, `BatchMode=yes` without password. With a
+  `StrictHostKeyChecking=accept-new` (or `=yes` with the `ftp.strictHostKeyChecking` preference), `BatchMode=yes` without password. With a
   password, a temporary `SSH_ASKPASS` script (0700) plus
   `SSH_ASKPASS_REQUIRE=force` and `NPP_SFTP_PASSWORD` is used and removed
   afterwards. `SFTPBatchUpload` creates parent directories with `-mkdir`;

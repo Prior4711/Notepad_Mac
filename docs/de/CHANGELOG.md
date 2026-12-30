@@ -32,6 +32,7 @@
 - Automatisierter GUI-Smoke-Test (`--guitest`): echtes Fenster, Compare,
   Zuklappen/Wiederöffnen, Horizontal Split, Druckvorschau.
 - Tests `--updatetest`, `--guitest`; Dokumentation auf Deutsch und Englisch.
+- Sicherheit SFTP-Hostkeys: Preference `ftp.strictHostKeyChecking` und Dialogoption „Strikte Host-Key-Prüfung (SFTP)“; Standard bleibt `accept-new` (TOFU), optional `StrictHostKeyChecking=yes`.
 - Sicherheit SFTP: Datei-/Verzeichnisnamen mit CR/LF werden abgelehnt; `SFTPQuote` entfernt Zeilenumbrüche zusätzlich als Defense-in-Depth (keine injizierten Batch-Befehle).
 - Sicherheit Dateirechte: FTP/SFTP-Passwortdatei und Window-Registry werden direkt mit Modus `0600` erzeugt/geschrieben (kein world-readable-Zwischenfenster, Modus wird auch bei bestehenden Dateien erzwungen); Transfer-/Registry-Verzeichnisse werden mit `0700` angelegt.
 - Sicherheit XML: UDL-Import lehnt `DOCTYPE`/`ENTITY` ab; XML-Parsing (UDL-Import und XML-Syntaxprüfung) läuft mit `NSXMLNodeLoadExternalEntitiesNever` (keine XXE/externen DTDs).

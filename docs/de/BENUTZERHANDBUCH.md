@@ -141,8 +141,11 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   Benutzer, Passwort, Remote-Verzeichnis, **SSH-Schlüsseldatei (SFTP)** optional,
   Zertifikatsprüfung für FTPS.
 - **SFTP** nutzt OpenSSH `/usr/bin/sftp` (unabhängig vom curl-Build) mit
-  Schlüssel- oder Passwort-Authentifizierung; Host-Schlüssel werden beim ersten
-  Verbinden akzeptiert (`accept-new`), spätere Änderungen abgelehnt.
+  Schlüssel- oder Passwort-Authentifizierung. Standard ist `accept-new`
+  (Host-Schlüssel werden beim ersten Verbinden akzeptiert, spätere Änderungen
+  abgelehnt). Mit **Strikte Host-Key-Prüfung (SFTP)** bzw. Preference
+  `ftp.strictHostKeyChecking` wird `StrictHostKeyChecking=yes` verwendet:
+  unbekannte Hosts werden dann abgelehnt, bis ihr Schlüssel in `known_hosts` steht.
 - **Aktuelle Datei hochladen** (speichert vorher, legt Remote-Verzeichnisse an),
   **Aktuelle Datei herunterladen** (lädt in den Editor-Puffer, Speichern
   entscheidet der Benutzer), **Verbindung testen** (Listing).
