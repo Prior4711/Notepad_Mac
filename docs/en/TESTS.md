@@ -96,7 +96,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 
 | Switch | Verifies |
 |---|---|
-| `--sessiontest` | Save/restore session |
+| `--sessiontest` | Save/restore session incl. type filtering of corrupt paths/encodings |
 | `--namedsessiontest` | Named sessions |
 | `--recoverytest` | Crash recovery snapshot incl. file permissions (`0700`/`0600`) and `buffer`/`side`/`encoding` validation (type, path traversal) |
 | `--multiwindowtest` | New-window arguments, secondary instance does not write session, real `open -n` launch |

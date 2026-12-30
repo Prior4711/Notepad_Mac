@@ -97,7 +97,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 
 | Schalter | Prüft |
 |---|---|
-| `--sessiontest` | Sitzung speichern/laden |
+| `--sessiontest` | Sitzung speichern/laden inkl. Typfilterung korrupter Pfade/Encodings |
 | `--namedsessiontest` | Benannte Sitzungen |
 | `--recoverytest` | Crash-Recovery-Snapshot inkl. Dateirechte (`0700`/`0600`) und Validierung von `buffer`/`side`/`encoding` (Typ, Path-Traversal) |
 | `--multiwindowtest` | Neues-Fenster-Argumente, Sekundärinstanz ohne Session-Schreiben, echter `open -n`-Start |

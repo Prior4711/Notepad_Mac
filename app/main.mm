@@ -2549,22 +2549,42 @@ static NSDictionary *LoadSessionData(void) {
 
 // Sessions that only have files in the right pane (from older versions or from
 // moving a tab to the other view) are restored as a single left-pane session.
+// Elements coming from NSUserDefaults or session JSON are untrusted: keep only
+// non-empty NSString paths and NSNumber encodings, aligned by index.
 static NSDictionary *NormalizeSessionDictionary(NSDictionary *s) {
   if (![s isKindOfClass:[NSDictionary class]]) return s;
-  NSArray *lp = [s[@"leftPaths"] isKindOfClass:[NSArray class]] ? s[@"leftPaths"] : @[];
-  NSArray *rp = [s[@"rightPaths"] isKindOfClass:[NSArray class]] ? s[@"rightPaths"] : @[];
-  if (lp.count == 0 && rp.count > 0) {
-    NSMutableDictionary *n = [s mutableCopy];
-    n[@"leftPaths"] = rp;
-    n[@"leftEncodings"] = [s[@"rightEncodings"] isKindOfClass:[NSArray class]]
-                              ? s[@"rightEncodings"] : @[];
-    n[@"leftSelected"] = s[@"rightSelected"] ?: @0;
-    n[@"rightPaths"] = @[];
-    n[@"rightEncodings"] = @[];
-    n[@"rightSelected"] = @0;
-    return n;
+  auto normalizeSide = ^NSArray *(NSString *pathsKey, NSString *encKey) {
+    NSArray *rawPaths = [s[pathsKey] isKindOfClass:[NSArray class]] ? s[pathsKey] : @[];
+    NSArray *rawEnc = [s[encKey] isKindOfClass:[NSArray class]] ? s[encKey] : @[];
+    NSMutableArray<NSString *> *paths = [NSMutableArray array];
+    NSMutableArray<NSNumber *> *encs = [NSMutableArray array];
+    for (NSUInteger i = 0; i < rawPaths.count; i++) {
+      id p = rawPaths[i];
+      if (![p isKindOfClass:[NSString class]] || [(NSString *)p length] == 0) continue;
+      [paths addObject:p];
+      id e = i < rawEnc.count ? rawEnc[i] : nil;
+      [encs addObject:[e isKindOfClass:[NSNumber class]] ? e : @(kEncUTF8)];
+    }
+    return @[ paths, encs ];
+  };
+  NSArray *left = normalizeSide(@"leftPaths", @"leftEncodings");
+  NSArray *right = normalizeSide(@"rightPaths", @"rightEncodings");
+  NSArray *leftPaths = left[0], *leftEncs = left[1];
+  NSArray *rightPaths = right[0], *rightEncs = right[1];
+  id rawLeftSel = s[@"leftSelected"];
+  id rawRightSel = s[@"rightSelected"];
+  NSNumber *leftSel = [rawLeftSel isKindOfClass:[NSNumber class]] ? rawLeftSel : @0;
+  NSNumber *rightSel = [rawRightSel isKindOfClass:[NSNumber class]] ? rawRightSel : @0;
+  if (leftPaths.count == 0 && rightPaths.count > 0) {
+    return @{
+      @"leftPaths" : rightPaths, @"leftEncodings" : rightEncs, @"leftSelected" : rightSel,
+      @"rightPaths" : @[], @"rightEncodings" : @[], @"rightSelected" : @0
+    };
   }
-  return s;
+  return @{
+    @"leftPaths" : leftPaths, @"leftEncodings" : leftEncs, @"leftSelected" : leftSel,
+    @"rightPaths" : rightPaths, @"rightEncodings" : rightEncs, @"rightSelected" : rightSel
+  };
 }
 
 // ---------------- Named sessions ------------------------------------------------
@@ -2745,10 +2765,37 @@ static int RunSessionTest(void) {
             [s[@"leftSelected"] intValue] == 1 &&
             [((NSArray *)s[@"leftEncodings"])[1] intValue] == 8 &&
             [((NSArray *)s[@"rightEncodings"])[0] intValue] == 10;
-  std::printf("SESSIONTEST left=%lu right=%lu sel=%d ok=%d\n",
+  // Corrupted NSUserDefaults/session JSON: non-string paths, non-number
+  // encodings/selections must be filtered or replaced by safe defaults.
+  NSDictionary *bad = @{
+    @"leftPaths" : @[@123, [NSNull null], @"/tmp/ok.c", @""],
+    @"leftEncodings" : @[@8, @{}, @3, @0],
+    @"leftSelected" : @[],
+    @"rightPaths" : @[@{}, @"/tmp/r.c"],
+    @"rightEncodings" : @[@"x", @10],
+    @"rightSelected" : @{}
+  };
+  NSDictionary *norm = NormalizeSessionDictionary(bad);
+  BOOL normOk =
+      [norm[@"leftPaths"] isEqualToArray:@[@"/tmp/ok.c"]] &&
+      [norm[@"leftEncodings"] isEqualToArray:@[@3]] &&
+      [norm[@"leftSelected"] intValue] == 0 &&
+      [norm[@"rightPaths"] isEqualToArray:@[@"/tmp/r.c"]] &&
+      [norm[@"rightEncodings"] isEqualToArray:@[@10]] &&
+      [norm[@"rightSelected"] intValue] == 0;
+  NSDictionary *migrated = NormalizeSessionDictionary(@{
+    @"leftPaths" : @[@123], @"rightPaths" : @[@"/tmp/c.c"],
+    @"rightEncodings" : @[@10], @"rightSelected" : @0
+  });
+  BOOL migrateOk = [migrated[@"leftPaths"] isEqualToArray:@[@"/tmp/c.c"]] &&
+                   [migrated[@"leftEncodings"] isEqualToArray:@[@10]] &&
+                   [migrated[@"rightPaths"] count] == 0;
+  ok = ok && normOk && migrateOk;
+  std::printf("SESSIONTEST left=%lu right=%lu sel=%d norm=%d migrate=%d ok=%d\n",
               (unsigned long)[s[@"leftPaths"] count],
               (unsigned long)[s[@"rightPaths"] count],
-              [s[@"leftSelected"] intValue], ok ? 1 : 0);
+              [s[@"leftSelected"] intValue], normOk ? 1 : 0, migrateOk ? 1 : 0,
+              ok ? 1 : 0);
   for (NSString *key in @[@"session.leftPaths", @"session.rightPaths",
                           @"session.leftEncodings", @"session.rightEncodings",
                           @"session.leftSelected", @"session.rightSelected"]) {
@@ -11638,13 +11685,15 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   if (!s) return NO;
   self.leftEditor = nil;
   self.rightEditor = nil;
-  NSArray<NSString *> *lp = s[@"leftPaths"];
-  NSArray<NSString *> *rp = s[@"rightPaths"];
+  NSArray *lp = s[@"leftPaths"];
+  NSArray *rp = s[@"rightPaths"];
   if (lp.count == 0 && rp.count == 0) return NO;
   NSArray *le = s[@"leftEncodings"];
   NSArray *re = s[@"rightEncodings"];
   for (NSUInteger i = 0; i < lp.count; i++) {
-    NSString *p = lp[i];
+    id pObj = lp[i];
+    if (![pObj isKindOfClass:[NSString class]] || [(NSString *)pObj length] == 0) continue;
+    NSString *p = (NSString *)pObj;
     ScintillaView *ed = [self addEditorToTabView:self.leftTabView
                                          editors:self.leftEditors
                                            paths:self.leftPaths
@@ -11652,10 +11701,13 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
                                             path:p
                                      initialText:nil
                                            label:[p lastPathComponent]];
-    if (i < le.count) [self setEncoding:[le[i] intValue] forEditor:ed];
+    if (i < le.count && [le[i] isKindOfClass:[NSNumber class]])
+      [self setEncoding:[le[i] intValue] forEditor:ed];
   }
   for (NSUInteger i = 0; i < rp.count; i++) {
-    NSString *p = rp[i];
+    id pObj = rp[i];
+    if (![pObj isKindOfClass:[NSString class]] || [(NSString *)pObj length] == 0) continue;
+    NSString *p = (NSString *)pObj;
     ScintillaView *ed = [self addEditorToTabView:self.rightTabView
                                          editors:self.rightEditors
                                            paths:self.rightPaths
@@ -11663,7 +11715,8 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
                                             path:p
                                      initialText:nil
                                            label:[p lastPathComponent]];
-    if (i < re.count) [self setEncoding:[re[i] intValue] forEditor:ed];
+    if (i < re.count && [re[i] isKindOfClass:[NSNumber class]])
+      [self setEncoding:[re[i] intValue] forEditor:ed];
   }
   if (self.leftEditors.count) {
     int sel = MAX(0, MIN([s[@"leftSelected"] intValue], (int)self.leftEditors.count - 1));
