@@ -7252,7 +7252,6 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 @property(nonatomic, strong) NSArray<NSDictionary *> *problemEntries;
 @property(nonatomic, assign) NSInteger problemNavIndex;
 @property(nonatomic, strong) NSMenu *macroMenu;
-@property(nonatomic, strong) NSMutableArray<MacroRecorder *> *macroRecorders;
 @property(nonatomic, strong) NSSplitView *outerSplit;
 @property(nonatomic, strong) NSSplitView *editorSplit;
 @property(nonatomic, assign) BOOL horizontalSplit;
@@ -7477,6 +7476,27 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
   [self updateFileSnapshotForEditor:editor];
 }
 
+// Drops all per-editor bookkeeping when a tab is really closed (not when it is
+// moved between panes). Keeps stale caches/observers from accumulating and
+// releases strong references that would otherwise keep a closed editor alive.
+- (void)forgetEditorBookkeeping:(ScintillaView *)ed {
+  if (!ed) return;
+  [self.editorLanguages removeObjectForKey:[NSString stringWithFormat:@"%p", ed]];
+  [self.fileSnapshots removeObjectForKey:[NSValue valueWithNonretainedObject:ed]];
+  NSView *clipView = ed.scrollView.contentView;
+  if (clipView) {
+    [[NSNotificationCenter defaultCenter] removeObserver:self
+                                                   name:NSViewBoundsDidChangeNotification
+                                                 object:clipView];
+  }
+  if (self.docMapSource == ed) self.docMapSource = nil;
+  if (self.searchResultsEditor == ed) self.searchResultsEditor = nil;
+  if (self.macroTargetEditor == ed) {
+    if (_recordingMacro) _recordingMacro = NO;
+    self.macroTargetEditor = nil;
+  }
+}
+
 // ---------------- External file change detection -------------------------------
 - (void)updateFileSnapshotForEditor:(ScintillaView *)ed fromPath:(NSString *)path {
   if (!ed) return;
@@ -7627,11 +7647,8 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
   recorder.editor = editor;
   recorder.owner = self;
   editor.delegate = recorder;
-  if (!self.macroRecorders) self.macroRecorders = [NSMutableArray array];
-  [self.macroRecorders addObject:recorder];
-  // ScintillaView.delegate is unsafe_unretained. Keep the recorder alive for
-  // exactly as long as its editor, independent of the bookkeeping array
-  // (which can be replaced when sessions are applied).
+  // ScintillaView.delegate is unsafe_unretained. The associated object keeps
+  // the recorder alive for exactly as long as its editor.
   static char kMacroRecorderKey;
   objc_setAssociatedObject(editor, &kMacroRecorderKey, recorder,
                            OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -7810,6 +7827,7 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
       if (oldIdx < pths.count && ![pths[oldIdx] isKindOfClass:[NSString class]])
         [pths removeObjectAtIndex:oldIdx];
       if (oldIdx < encs.count) [encs removeObjectAtIndex:oldIdx];
+      [self forgetEditorBookkeeping:oldEd];
     }
   }
   if (left) self.leftEditor = ed; else self.rightEditor = ed;
@@ -9522,6 +9540,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
     if ((NSUInteger)other < eds.count) [eds removeObjectAtIndex:(NSUInteger)other];
     if ((NSUInteger)other < pths.count) [pths removeObjectAtIndex:(NSUInteger)other];
     if ((NSUInteger)other < encs.count) [encs removeObjectAtIndex:(NSUInteger)other];
+    [self forgetEditorBookkeeping:ed];
   }
   [tv selectTabViewItem:keep];
   ScintillaView *sel = (ScintillaView *)keep.view;
@@ -9603,6 +9622,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
       if ((NSUInteger)idx < eds.count) [eds removeObjectAtIndex:(NSUInteger)idx];
       if ((NSUInteger)idx < pths.count) [pths removeObjectAtIndex:(NSUInteger)idx];
       if ((NSUInteger)idx < encs.count) [encs removeObjectAtIndex:(NSUInteger)idx];
+      [self forgetEditorBookkeeping:ed];
     }
   } else {
     while ([tv indexOfTabViewItem:keep] > 0) {
@@ -9615,6 +9635,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
       if ((NSUInteger)idx < eds.count) [eds removeObjectAtIndex:(NSUInteger)idx];
       if ((NSUInteger)idx < pths.count) [pths removeObjectAtIndex:(NSUInteger)idx];
       if ((NSUInteger)idx < encs.count) [encs removeObjectAtIndex:(NSUInteger)idx];
+      [self forgetEditorBookkeeping:ed];
     }
   }
   [tv selectTabViewItem:keep];
@@ -9696,6 +9717,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
     [eds removeObjectAtIndex:idx];
     [pths removeObjectAtIndex:idx];
     if (encs.count > idx) [encs removeObjectAtIndex:idx];
+    [self forgetEditorBookkeeping:itemEd];
     [tv selectTabViewItemAtIndex:MIN(idx, tv.numberOfTabViewItems - 1)];
     ScintillaView *sel = (ScintillaView *)tv.selectedTabViewItem.view;
     if (left) self.leftEditor = sel; else self.rightEditor = sel;
@@ -9706,6 +9728,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
     [eds removeAllObjects];
     [pths removeAllObjects];
     [encs removeAllObjects];
+    [self forgetEditorBookkeeping:itemEd];
     self.rightEditor = nil;
     if (!_diffOps.empty()) [self clearCompare:nil];
     [self updatePaneVisibility];
@@ -9748,6 +9771,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
         [eds removeObjectAtIndex:idx];
         [pths removeObjectAtIndex:idx];
         if (encs.count > idx) [encs removeObjectAtIndex:idx];
+        [self forgetEditorBookkeeping:ed];
       } else {
         [ed message:SCI_CLEARALL];
         [ed message:SCI_SETSAVEPOINT];
@@ -9778,6 +9802,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
       [eds removeObjectAtIndex:idx];
       [pths removeObjectAtIndex:idx];
       if (encs.count > idx) [encs removeObjectAtIndex:idx];
+      [self forgetEditorBookkeeping:ed];
     }
     if (eds.count > 0) {
       self.rightEditor = (ScintillaView *)tv.selectedTabViewItem.view;
@@ -11497,6 +11522,7 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
     NSMutableArray *eds = left ? self.leftEditors : self.rightEditors;
     NSMutableArray *pths = left ? self.leftPaths : self.rightPaths;
     NSMutableArray *encs = left ? self.leftEncodings : self.rightEncodings;
+    for (ScintillaView *ed in [eds copy]) [self forgetEditorBookkeeping:ed];
     while (tv.numberOfTabViewItems > 0) [tv removeTabViewItem:[tv tabViewItemAtIndex:0]];
     [eds removeAllObjects];
     [pths removeAllObjects];
@@ -11504,7 +11530,6 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   }
   self.leftEditor = nil;
   self.rightEditor = nil;
-  self.macroRecorders = [NSMutableArray array];
   self.docMapSource = nil;
   self.searchResultsEditor = nil;
   self.macroTargetEditor = nil;
@@ -16738,6 +16763,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
     [eds removeObjectAtIndex:idx];
     [pths removeObjectAtIndex:idx];
     if (encs.count > idx) [encs removeObjectAtIndex:idx];
+    [self forgetEditorBookkeeping:ed];
     if (tv.numberOfTabViewItems > 0) {
       [tv selectTabViewItemAtIndex:MIN((NSInteger)idx, tv.numberOfTabViewItems - 1)];
       ScintillaView *sel = (ScintillaView *)tv.selectedTabViewItem.view;
@@ -16749,6 +16775,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
     [eds removeAllObjects];
     [pths removeAllObjects];
     [encs removeAllObjects];
+    [self forgetEditorBookkeeping:ed];
     self.rightEditor = nil;
     if (!_diffOps.empty()) [self clearCompare:nil];
   } else {
@@ -17043,6 +17070,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
             if (oldIdx < pths.count && ![pths[oldIdx] isKindOfClass:[NSString class]])
               [pths removeObjectAtIndex:oldIdx];
             if (oldIdx < encs.count) [encs removeObjectAtIndex:oldIdx];
+            [self forgetEditorBookkeeping:oldEd];
           }
         }
       }
@@ -20584,9 +20612,19 @@ static int RunCloseSidesTest(void) {
     };
     // Selected C: close tabs to the left removes A and B.
     AppDelegate *d1 = makeDelegate();
+    ScintillaView *edA = d1.leftEditors[0];
+    d1.fileSnapshots = [NSMutableDictionary dictionary];
+    d1.fileSnapshots[[NSValue valueWithNonretainedObject:edA]] = @{@"size" : @1};
+    d1.docMapSource = edA;
+    d1.searchResultsEditor = edA;
+    d1.macroTargetEditor = edA;
+    BOOL bookkeepingBefore = d1.editorLanguages.count == 4 && d1.fileSnapshots.count == 1;
     [d1.leftTabView selectTabViewItemAtIndex:2];
     d1.leftEditor = d1.leftEditors[2];
     [d1 closeTabsToTheLeft:nil];
+    BOOL bookkeepingOk = bookkeepingBefore && d1.editorLanguages.count == 2 &&
+                         d1.fileSnapshots.count == 0 && d1.docMapSource == nil &&
+                         d1.searchResultsEditor == nil && d1.macroTargetEditor == nil;
     BOOL leftCloseOk = d1.leftEditors.count == 2 && d1.leftTabView.numberOfTabViewItems == 2 &&
                        StringOfView(d1.leftEditors[0]) == "C" &&
                        StringOfView(d1.leftEditors[1]) == "D" &&
@@ -20611,10 +20649,10 @@ static int RunCloseSidesTest(void) {
       else [Prefs() removeObjectForKey:k];
     }
     [Prefs() synchronize];
-    BOOL ok = relOk && leftCloseOk && rightCloseOk && r2Ok && l2Ok;
-    std::printf("CLOSESIDESTEST rel=%d left=%d right=%d r2=%d l2=%d ok=%d\n", relOk ? 1 : 0,
-                leftCloseOk ? 1 : 0, rightCloseOk ? 1 : 0, r2Ok ? 1 : 0, l2Ok ? 1 : 0,
-                ok ? 1 : 0);
+    BOOL ok = relOk && bookkeepingOk && leftCloseOk && rightCloseOk && r2Ok && l2Ok;
+    std::printf("CLOSESIDESTEST rel=%d bookkeeping=%d left=%d right=%d r2=%d l2=%d ok=%d\n",
+                relOk ? 1 : 0, bookkeepingOk ? 1 : 0, leftCloseOk ? 1 : 0,
+                rightCloseOk ? 1 : 0, r2Ok ? 1 : 0, l2Ok ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
@@ -22428,7 +22466,6 @@ static int RunRecorderLifetimeTest(void) {
     BOOL beforeReset = weakRecorder != nil;
     // Simulates replacing the bookkeeping array (e.g. applying a session):
     // the editor must keep its notification delegate alive regardless.
-    d.macroRecorders = [NSMutableArray array];
     BOOL retainedOk = weakRecorder != nil;
     BOOL delegateOk = d.leftEditors.firstObject != nil &&
                       ((ScintillaView *)d.leftEditors.firstObject).delegate == weakRecorder;
