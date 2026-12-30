@@ -337,6 +337,7 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
   Editorbereiche).
 
 ## Speicher- und Thread-Sicherheit (Leitlinien)
+- `scripts/build.sh` exportiert `MACOSX_DEPLOYMENT_TARGET=12.0`; dadurch baut auch die Lexilla-Makefile (ohne eigenes `-mmacosx-version-min`) für macOS 12.0, und eine Stamp-Datei erzwingt einen sauberen Lexilla-Rebuild bei geändertem Target.
 - `ScintillaView.delegate` ist `unsafe_unretained`: Der `MacroRecorder` wird per
   `objc_setAssociatedObject` an den Editor gebunden und lebt so lange wie der
   Editor (`app/main.mm`, `addEditorToTabView:...`). Ein separates Retain-Array

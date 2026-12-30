@@ -4,6 +4,12 @@
 # and assembles "Notepad++.app" (ad-hoc signed).
 set -euo pipefail
 
+# Keep the deployment target consistent for every compiler invocation. Lexilla's
+# makefile does not pass -mmacosx-version-min, so without this its objects are
+# built for the host macOS version and trigger linker warnings against our
+# macOS 12.0 minimum.
+export MACOSX_DEPLOYMENT_TARGET=12.0
+
 ROOT="${0:A:h:h}"
 ARCH="${ARCH:-$(uname -m)}"
 SRC="$ROOT/src"
@@ -19,8 +25,15 @@ BASE_FLAGS=(-std=c++20 -O2 -DNDEBUG -DSCI_OWNREGEX -DBOOST_REGEX_STANDALONE
   -I"$SRC/uchardet" -I"$SRC/boostregex")
 
 echo "==> Lexilla"
-if [[ ! -f "$SRC/lexilla/bin/liblexilla.a" ]]; then
+LEXILLA_LIB="$SRC/lexilla/bin/liblexilla.a"
+LEXILLA_STAMP="$SRC/lexilla/bin/.nppmac-deployment-target"
+if [[ ! -f "$LEXILLA_LIB" || "$(cat "$LEXILLA_STAMP" 2>/dev/null || true)" != "$MACOSX_DEPLOYMENT_TARGET" ]]; then
+  # Rebuild stale objects too (an old archive may have been linked for a newer
+  # host macOS version before this target stamp existed).
+  make -C "$SRC/lexilla/src" clean >/dev/null 2>&1 || true
   make -C "$SRC/lexilla/src" -j"$(sysctl -n hw.ncpu)"
+  mkdir -p "$(dirname "$LEXILLA_STAMP")"
+  printf '%s\n' "$MACOSX_DEPLOYMENT_TARGET" > "$LEXILLA_STAMP"
 fi
 
 echo "==> Scintilla Cocoa (static)"

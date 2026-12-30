@@ -325,6 +325,7 @@ See [TESTS.md](TESTS.md). Conventions:
 - Remaining detail limits: see README/user manual (two editor panes only).
 
 ## Memory and Thread-Safety Guidelines
+- `scripts/build.sh` exports `MACOSX_DEPLOYMENT_TARGET=12.0`; the Lexilla makefile (which does not pass `-mmacosx-version-min` itself) therefore builds for macOS 12.0 too, and a stamp file forces a clean Lexilla rebuild when the target changes.
 - `ScintillaView.delegate` is `unsafe_unretained`: the `MacroRecorder` is attached
   to its editor via `objc_setAssociatedObject`, so it lives exactly as long as
   the editor (`app/main.mm`, `addEditorToTabView:...`). There is no separate
