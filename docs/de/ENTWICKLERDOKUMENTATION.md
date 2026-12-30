@@ -290,6 +290,7 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
 - `NSTask.terminationHandler` läuft auf einer Hintergrund-Queue: Bei Tasks wird
   die Startzeit als unveränderliches `NSDate` auf dem Main-Thread gekapselt und
   im Block verwendet, nicht die nicht-atomare Property gelesen.
+- Sensible Dateien (FTP-Zugangsdaten, Transfer-Payloads, Registry) werden mit `open(..., 0600)`/`createFileAtPath:attributes:` direkt privat angelegt; `WritePrivateFileData` erzwingt `fchmod(0600)` auch bei bestehenden Dateien.
 - `NSTimer` (Clipboard, Auto-Save, Compare-Refresh) sind block-basiert mit
   `__weak`-Self und werden in `applicationWillTerminate:` invalidiert.
 - Prozess- und Git/FTP-Ergebnisse werden vor UI-Zugriffen auf die Main-Queue

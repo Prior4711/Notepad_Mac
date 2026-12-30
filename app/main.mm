@@ -8,6 +8,7 @@
 #import <objc/runtime.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <fcntl.h>
 #import "ScintillaView.h"
 #import "Scintilla.h"
 #import "SciLexer.h"
@@ -6624,6 +6625,25 @@ static NSString *FTPAccountFor(NSString *user, NSString *host) {
 static NSString *FTPPasswordForAccount(NSString *account) {
   return FTPLoadCredentials()[account] ?: @"";
 }
+// Creates/truncates a file with the requested mode from the start (no window
+// with default permissions) and enforces the mode even on an existing file.
+static BOOL WritePrivateFileData(NSString *path, NSData *data, mode_t mode) {
+  if (path.length == 0) return NO;
+  int fd = open(path.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC, mode);
+  if (fd < 0) return NO;
+  fchmod(fd, mode);
+  const uint8_t *bytes = (const uint8_t *)data.bytes;
+  NSUInteger total = data.length, done = 0;
+  BOOL ok = YES;
+  while (done < total) {
+    ssize_t n = write(fd, bytes + done, total - done);
+    if (n <= 0) { ok = NO; break; }
+    done += (NSUInteger)n;
+  }
+  if (close(fd) != 0) ok = NO;
+  return ok;
+}
+
 static BOOL FTPSetPasswordForAccount(NSString *account, NSString *password) {
   if (account.length == 0) return NO;
   NSMutableDictionary *creds = FTPLoadCredentials();
@@ -6633,15 +6653,11 @@ static BOOL FTPSetPasswordForAccount(NSString *account, NSString *password) {
   NSString *dir = [path stringByDeletingLastPathComponent];
   [[NSFileManager defaultManager] createDirectoryAtPath:dir
                             withIntermediateDirectories:YES
-                                             attributes:nil
+                                             attributes:@{NSFilePosixPermissions : @(0700)}
                                                   error:nil];
   NSData *data = [NSJSONSerialization dataWithJSONObject:creds options:NSJSONWritingPrettyPrinted error:nil];
   if (!data) return NO;
-  if (![data writeToFile:path atomically:YES]) return NO;
-  [[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions : @(0600)}
-                                   ofItemAtPath:path
-                                          error:nil];
-  return YES;
+  return WritePrivateFileData(path, data, 0600);
 }
 static NSArray<NSString *> *FTPProtocols(void) { return @[ @"ftp", @"ftps", @"sftp" ]; }
 static NSArray<NSString *> *FTPProtocolTitles(void) { return @[ @"FTP", @"FTPS (TLS)", @"SFTP" ]; }
@@ -6842,7 +6858,7 @@ static NSString *WindowsRegistryDirectory(void) {
   NSString *dir = gWindowRegistryDirOverride ?: NppSupportSubdirectory(@"windows");
   [[NSFileManager defaultManager] createDirectoryAtPath:dir
                             withIntermediateDirectories:YES
-                                             attributes:nil
+                                             attributes:@{NSFilePosixPermissions : @(0700)}
                                                   error:nil];
   return dir;
 }
@@ -6850,7 +6866,7 @@ static NSString *TabTransferDirectory(void) {
   NSString *dir = gTabTransferDirOverride ?: NppSupportSubdirectory(@"transfer");
   [[NSFileManager defaultManager] createDirectoryAtPath:dir
                             withIntermediateDirectories:YES
-                                             attributes:nil
+                                             attributes:@{NSFilePosixPermissions : @(0700)}
                                                   error:nil];
   return dir;
 }
@@ -8669,9 +8685,7 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
   NSData *data = [NSJSONSerialization dataWithJSONObject:entry options:0 error:nil];
   NSString *path = [[WindowsRegistryDirectory() stringByAppendingPathComponent:self.instanceID]
       stringByAppendingPathExtension:@"json"];
-  NSFileManager *fm = [NSFileManager defaultManager];
-  [fm removeItemAtPath:path error:nil];
-  [fm createFileAtPath:path contents:data attributes:@{NSFilePosixPermissions : @(0600)}];
+  WritePrivateFileData(path, data, 0600);
 }
 
 - (void)registerWindowInstance {
@@ -21787,6 +21801,12 @@ static int RunFTPIntegrationTest(void) {
     BOOL credsOk = credsSet && [FTPPasswordForAccount(@"alice@example.com") isEqualToString:@"secret"];
     NSDictionary *attrs = [fm attributesOfItemAtPath:credPath error:nil];
     BOOL permsOk = (attrs.filePosixPermissions & 0777) == 0600;
+    // Rewriting an existing file with looser permissions must tighten it.
+    [fm setAttributes:@{NSFilePosixPermissions : @(0644)} ofItemAtPath:credPath error:nil];
+    BOOL rewriteOk = FTPSetPasswordForAccount(@"alice@example.com", @"secret2");
+    NSDictionary *attrs2 = [fm attributesOfItemAtPath:credPath error:nil];
+    permsOk = permsOk && rewriteOk && (attrs2.filePosixPermissions & 0777) == 0600 &&
+              [FTPPasswordForAccount(@"alice@example.com") isEqualToString:@"secret2"];
     FTPSetPasswordForAccount(@"alice@example.com", @"");
     BOOL credsDeleteOk = [FTPPasswordForAccount(@"alice@example.com") isEqualToString:@""];
     // Settings + delegate URL/config construction.

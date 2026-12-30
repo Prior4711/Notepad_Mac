@@ -299,6 +299,7 @@ See [TESTS.md](TESTS.md). Conventions:
 - `NSTask.terminationHandler` runs on a background queue: tasks capture an
   immutable start `NSDate` created on the main thread instead of reading the
   nonatomic property from the handler.
+- Sensitive files (FTP credentials, transfer payloads, registry) are created privately from the start (`open(..., 0600)` / `createFileAtPath:attributes:`); `WritePrivateFileData` enforces `fchmod(0600)` even for existing files.
 - `NSTimer` instances (clipboard, auto-save, compare refresh) are block-based
   with a `__weak` self and are invalidated in `applicationWillTerminate:`.
 - Process and Git/FTP results are dispatched to the main queue before touching
