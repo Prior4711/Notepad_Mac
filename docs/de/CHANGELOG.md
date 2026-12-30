@@ -39,7 +39,7 @@
 - Sicherheit Auto-Tasks: Datei-/Verzeichnispfade werden bei C/C++/Rust/Java als Positionsparameter an `/bin/sh -c` übergeben statt in den Shell-Befehl interpoliert (keine Kommandoinjektion über Dateinamen).
 - Sicherheit Tab-Transfer: Payload-Dateien nur noch 0600 im Transfer-Verzeichnis (reguläre Datei, Eigentümer aktueller Benutzer), Schema-Validierung, Löschen nur nach Prüfung; Fenster-Registry mit 0600 und per-Instanz-Token, Notification ohne/falschem Token wird verworfen.
 - Sicherheit Update-Prüfung: Feed-/Paket-URLs nur HTTPS (curl `--proto =https --proto-redir =https`), Manifest-`sha256` verpflichtend, Download wird vor Anzeige verifiziert und bei Abweichung gelöscht.
-- Fehlerbehebungen: Absturz beim Fokuswechsel durch verwaisten `MacroRecorder`-Delegate behoben (Associated Object am Editor, verwaiste Editor-Caches geleert); Data Race im Task-Termination-Handler beseitigt (Startzeit als unveränderliches `NSDate` gekapselt); `NSTimer`-Retain-Cycles durch block-basierte Timer mit `__weak`-Self und Invalidierung beim Beenden beseitigt.
+- Fehlerbehebungen: Absturz beim Fokuswechsel durch verwaisten `MacroRecorder`-Delegate behoben (Associated Object am Editor, verwaiste Editor-Caches geleert); Data Race im Task-Termination-Handler beseitigt (Startzeit als unveränderliches `NSDate` gekapselt); `NSTimer`-Retain-Cycles durch block-basierte Timer mit `__weak`-Self und Invalidierung beim Beenden beseitigt; Heap-Overread beim Dateiladen beseitigt (`SCI_SETTEXT` erhält jetzt einen NUL-terminierten UTF-8-Puffer statt `NSData.bytes`).
 
 ## Phase 2b – Integration und Feinschliff (abgeschlossen)
 - Standardmäßig ein Editorbereich; zweite Datei öffnet rechts und startet den

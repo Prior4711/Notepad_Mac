@@ -1811,7 +1811,12 @@ static BOOL LoadFileIntoViewWithEncoding(ScintillaView *view, NSString *path, in
   if (!s) return NO;
   NSData *utf8 = [s dataUsingEncoding:NSUTF8StringEncoding];
   if (!utf8) return NO;
-  [view message:SCI_SETTEXT wParam:0 lParam:(sptr_t)utf8.bytes];
+  // Scintilla's SCI_SETTEXT expects a NUL-terminated C string (it uses
+  // strlen internally); NSData.bytes is not NUL-terminated. Keep a
+  // std::string solely to guarantee the terminator and avoid a heap over-read.
+  const char *utf8Bytes = static_cast<const char *>(utf8.bytes);
+  std::string utf8Text(utf8Bytes ? utf8Bytes : "", static_cast<size_t>(utf8.length));
+  [view message:SCI_SETTEXT wParam:0 lParam:(sptr_t)utf8Text.c_str()];
   // Loading must not be undoable, but undo collection has to stay enabled
   // afterwards – otherwise typing would record no undo steps and the modified
   // flag would never be set.
