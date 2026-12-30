@@ -282,6 +282,7 @@ static NSString *L(NSString *english) {
       @"Testing connection…" : @"Verbindung wird getestet…",
       @"Connection successful." : @"Verbindung erfolgreich.",
       @"Connection failed." : @"Verbindung fehlgeschlagen.",
+      @"SFTP file names must not contain line breaks." : @"SFTP-Dateinamen dürfen keine Zeilenumbrüche enthalten.",
       // File
       @"File" : @"Datei",
       @"Open Left..." : @"Links öffnen...",
@@ -6748,8 +6749,16 @@ static NSString *FTPPlainRemotePath(NSString *remoteDir, NSString *fileName) {
   if (fileName.length) [parts addObject:fileName];
   return [@"/" stringByAppendingString:[parts componentsJoinedByString:@"/"]];
 }
+static BOOL SFTPPathHasNewline(NSString *s) {
+  return [s rangeOfCharacterFromSet:[NSCharacterSet newlineCharacterSet]].location != NSNotFound;
+}
 static NSString *SFTPQuote(NSString *value) {
   NSString *s = value ?: @"";
+  // A line break would terminate the quoted argument in the batch file and let
+  // the rest of the name inject additional sftp commands. Strip CR/LF (callers
+  // also reject such names before building a batch).
+  s = [s stringByReplacingOccurrencesOfString:@"\r" withString:@""];
+  s = [s stringByReplacingOccurrencesOfString:@"\n" withString:@""];
   s = [s stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"];
   s = [s stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
   return [NSString stringWithFormat:@"\"%@\"", s];
@@ -8294,6 +8303,10 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
 
 - (void)sftpUploadFile:(NSString *)path url:(NSString *)url {
   NSString *dir = [Prefs() stringForKey:@"ftp.remoteDir"] ?: @"/";
+  if (SFTPPathHasNewline(path) || SFTPPathHasNewline(dir)) {
+    [self showSimpleAlert:L(@"SFTP file names must not contain line breaks.") info:nil];
+    return;
+  }
   NSString *remote = FTPPlainRemotePath(dir, [path lastPathComponent]);
   NSString *batch = SFTPBatchUpload(path, remote);
   [self ensureOutputWindow];
@@ -8323,7 +8336,12 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
 
 - (void)sftpDownloadCurrentFileToEditor:(ScintillaView *)ed url:(NSString *)url {
   NSString *dir = [Prefs() stringForKey:@"ftp.remoteDir"] ?: @"/";
-  NSString *remote = FTPPlainRemotePath(dir, [[self pathOfEditor:ed] lastPathComponent]);
+  NSString *localPath = [self pathOfEditor:ed];
+  if (SFTPPathHasNewline(localPath) || SFTPPathHasNewline(dir)) {
+    [self showSimpleAlert:L(@"SFTP file names must not contain line breaks.") info:nil];
+    return;
+  }
+  NSString *remote = FTPPlainRemotePath(dir, [localPath lastPathComponent]);
   NSString *tempPath = [NSTemporaryDirectory()
       stringByAppendingPathComponent:[NSString stringWithFormat:@"nppmac-sftp-dl-%@", NSUUID.UUID.UUIDString]];
   NSString *batch = SFTPBatchDownload(remote, tempPath);
@@ -8369,6 +8387,10 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
 
 - (void)sftpTestWithURL:(NSString *)url {
   NSString *dir = [Prefs() stringForKey:@"ftp.remoteDir"] ?: @"/";
+  if (SFTPPathHasNewline(dir)) {
+    [self showSimpleAlert:L(@"SFTP file names must not contain line breaks.") info:nil];
+    return;
+  }
   NSString *batch = SFTPBatchList(dir);
   [self ensureOutputWindow];
   [self.outputTextView setString:@""];
@@ -22539,7 +22561,12 @@ static int RunSFTPTest(void) {
                   [FTPPlainRemotePath(@"/", @"a.txt") isEqualToString:@"/a.txt"] &&
                   [FTPPlainRemotePath(@"/srv", nil) isEqualToString:@"/srv"];
     NSString *quoted = SFTPQuote(@"a b\"c\\d");
-    BOOL quoteOk = [quoted isEqualToString:@"\"a b\\\"c\\\\d\""];
+    NSString *quotedNl = SFTPQuote(@"evil\nput x y\r!sh");
+    BOOL quoteOk = [quoted isEqualToString:@"\"a b\\\"c\\\\d\""] &&
+                   !SFTPPathHasNewline(quotedNl) &&
+                   [quotedNl isEqualToString:@"\"evilput x y!sh\""] &&
+                   SFTPPathHasNewline(@"a\nb") && SFTPPathHasNewline(@"a\rb") &&
+                   !SFTPPathHasNewline(@"a b.txt");
     NSString *up = SFTPBatchUpload(@"/tmp/a b.txt", @"/srv/uploads/sub/my file.txt");
     BOOL uploadBatchOk = [up containsString:@"-mkdir \"/srv\"\n"] &&
                          [up containsString:@"-mkdir \"/srv/uploads\"\n"] &&
