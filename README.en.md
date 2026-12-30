@@ -68,9 +68,10 @@ submits, waits, staples the ticket, and validates it.
 
 **Help → Check for Updates…** reads a JSON manifest from `update.feedURL`
 (preference) or `NPPMacUpdateFeedURL` (Info.plist):
-`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","notes":"…"}`.
-If the version is newer, the package is downloaded to `~/Downloads` and revealed
-in Finder.
+`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","sha256":"<64 hex chars>","notes":"…"}`.
+Feed and package URLs must use `https://`; the downloaded package is verified
+against `sha256` before it is shown and discarded on mismatch. If the version
+is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
 
 ## Features (Selection)
 

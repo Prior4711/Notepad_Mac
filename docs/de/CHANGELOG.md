@@ -32,6 +32,7 @@
 - Automatisierter GUI-Smoke-Test (`--guitest`): echtes Fenster, Compare,
   Zuklappen/Wiederöffnen, Horizontal Split, Druckvorschau.
 - Tests `--updatetest`, `--guitest`; Dokumentation auf Deutsch und Englisch.
+- Sicherheit Update-Prüfung: Feed-/Paket-URLs nur HTTPS (curl `--proto =https --proto-redir =https`), Manifest-`sha256` verpflichtend, Download wird vor Anzeige verifiziert und bei Abweichung gelöscht.
 - Fehlerbehebungen: Absturz beim Fokuswechsel durch verwaisten `MacroRecorder`-Delegate behoben (Associated Object am Editor, verwaiste Editor-Caches geleert); Data Race im Task-Termination-Handler beseitigt (Startzeit als unveränderliches `NSDate` gekapselt); `NSTimer`-Retain-Cycles durch block-basierte Timer mit `__weak`-Self und Invalidierung beim Beenden beseitigt.
 
 ## Phase 2b – Integration und Feinschliff (abgeschlossen)

@@ -73,9 +73,10 @@ lädt hoch, wartet, stapelt das Ticket und validiert es.
 
 **Hilfe → Nach Updates suchen…** liest ein JSON-Manifest von `update.feedURL`
 (Preference) bzw. `NPPMacUpdateFeedURL` (Info.plist):
-`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","notes":"…"}`.
-Ist die Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder
-angezeigt.
+`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","sha256":"<64 Hex-Zeichen>","notes":"…"}`.
+Feed- und Paket-URLs müssen `https://` verwenden; das geladene Paket wird vor
+der Anzeige gegen `sha256` geprüft und bei Abweichung verworfen. Ist die
+Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt.
 
 ## Funktionen (Auszug)
 

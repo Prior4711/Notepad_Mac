@@ -31,6 +31,7 @@
 - Automated GUI smoke test (`--guitest`): real window, compare, collapse/reopen,
   horizontal split, print preview.
 - Tests `--updatetest`, `--guitest`; documentation in German and English.
+- Update security: feed/package URLs must use HTTPS (curl `--proto =https --proto-redir =https`), manifest requires `sha256`, and downloads are verified before being shown and discarded on mismatch.
 - Bug fixes: crash on focus change caused by a dangling `MacroRecorder` delegate (associated object on the editor, stale editor caches cleared); data race in the task termination handler (start time captured as an immutable `NSDate`); `NSTimer` retain cycles removed via block-based timers with weak self and invalidation on termination.
 
 ## Phase 2b – Integration and Polish (completed)

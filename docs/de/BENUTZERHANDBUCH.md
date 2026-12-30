@@ -259,7 +259,9 @@ in [SHORTCUTS.md](SHORTCUTS.md). Die wichtigsten:
 - Debugger ohne Go/dlv, Exception-Breakpoints, Thread-/Registeransicht.
 - Updates: „Nach Updates suchen…“ lädt das Paket nach `~/Downloads`; das Ersetzen
   der App ist manuell. Update-Quelle über Preference `update.feedURL` oder
-  `NPPMacUpdateFeedURL` setzen.
+  `NPPMacUpdateFeedURL` setzen (nur HTTPS; Manifest mit `version`, `url`,
+  `sha256`, optional `notes`). Das Paket wird vor der Anzeige gegen `sha256`
+  verifiziert und bei Abweichung gelöscht.
 - Verteilung: `./scripts/package.sh` erzeugt ZIP/DMG; ohne Developer-ID ad-hoc
   signiert, Notarization benötigt `CODESIGN_IDENTITY` und `NOTARY_PROFILE`.
 - Der automatisierte GUI-Smoke-Test deckt Fenster, Compare, Split und

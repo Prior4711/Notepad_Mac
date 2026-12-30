@@ -255,8 +255,13 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
   `VersionComponents`/`IsVersionNewer` vergleichen numerisch;
   `ParseUpdateManifest` validiert `{version, url, notes}`.
 - Quelle: Preference `update.feedURL`, sonst `NPPMacUpdateFeedURL` aus
-  Info.plist. Abruf und Download über `/usr/bin/curl` (`RunProcessAsync`), daher
-  auch mit `file://`-URLs testbar (`--updatetest`).
+  Info.plist. Feed- und Paket-URLs müssen `https://` verwenden
+  (`UpdateURLIsAllowed`); curl läuft mit `--proto =https --proto-redir =https`.
+  Für `--updatetest` erlaubt `gAllowFileUpdateURLs` zusätzlich `file://`.
+- Das Manifest muss `version`, `url` und ein gültiges `sha256` (64 Hex-Zeichen)
+  enthalten (`ParseUpdateManifest`). Nach dem Download prüft
+  `VerifyUpdateFileSHA256` die Datei; bei Abweichung wird sie gelöscht und eine
+  Fehlermeldung angezeigt.
 - „Hilfe → Nach Updates suchen…“ lädt ein neueres Paket nach `~/Downloads` und
   zeigt es im Finder; kein automatisches Selbst-Ersetzen.
 

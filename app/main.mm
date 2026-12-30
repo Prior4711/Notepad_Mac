@@ -199,6 +199,12 @@ static NSString *L(NSString *english) {
       @"Check for Updates..." : @"Nach Updates suchen...",
       @"No update feed configured." : @"Keine Update-Quelle konfiguriert.",
       @"Set the \"update.feedURL\" preference (or NPPMacUpdateFeedURL in Info.plist) to a JSON manifest with version, url and optional notes." : @"Setze die Einstellung \"update.feedURL\" (oder NPPMacUpdateFeedURL in Info.plist) auf ein JSON-Manifest mit version, url und optional notes.",
+      @"Set the \"update.feedURL\" preference (or NPPMacUpdateFeedURL in Info.plist) to an HTTPS JSON manifest with version, url, sha256 and optional notes." : @"Setze die Einstellung \"update.feedURL\" (oder NPPMacUpdateFeedURL in Info.plist) auf ein HTTPS-JSON-Manifest mit version, url, sha256 und optional notes.",
+      @"Update feed URL must use HTTPS." : @"Update-Quelle muss HTTPS verwenden.",
+      @"Update package URL must use HTTPS." : @"Update-Paket-URL muss HTTPS verwenden.",
+      @"Update URL must use HTTPS." : @"Update-URL muss HTTPS verwenden.",
+      @"Update manifest needs a valid \"sha256\" (64 hex characters)." : @"Update-Manifest benötigt ein gültiges \"sha256\" (64 Hex-Zeichen).",
+      @"Update verification failed. The downloaded package was discarded." : @"Update-Prüfung fehlgeschlagen. Das heruntergeladene Paket wurde verworfen.",
       @"Update check failed." : @"Update-Prüfung fehlgeschlagen.",
       @"You are up to date (version %@)." : @"Du bist auf dem neuesten Stand (Version %@).",
       @"Update available: %@ (installed: %@)" : @"Update verfügbar: %@ (installiert: %@)",
@@ -6429,6 +6435,47 @@ static BOOL IsVersionNewer(NSString *candidate, NSString *current) {
   }
   return NO;
 }
+// Only HTTPS is accepted for update feeds/packages. local file:// URLs are
+// allowed exclusively for the headless update tests.
+static BOOL gAllowFileUpdateURLs = NO;
+
+static BOOL UpdateURLIsAllowed(NSString *urlString) {
+  if (![urlString isKindOfClass:[NSString class]] || urlString.length == 0) return NO;
+  NSURL *u = [NSURL URLWithString:urlString];
+  NSString *scheme = u.scheme.lowercaseString;
+  if ([scheme isEqualToString:@"https"]) return u.host.length > 0;
+  if ([scheme isEqualToString:@"file"]) return gAllowFileUpdateURLs && u.isFileURL;
+  return NO;
+}
+
+static NSString *ValidUpdateSHA256(NSString *value) {
+  if (![value isKindOfClass:[NSString class]]) return nil;
+  NSString *s = [[value stringByTrimmingCharactersInSet:
+      [NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
+  if (s.length != 64) return nil;
+  NSCharacterSet *nonHex = [[NSCharacterSet characterSetWithCharactersInString:
+      @"0123456789abcdef"] invertedSet];
+  if ([s rangeOfCharacterFromSet:nonHex].location != NSNotFound) return nil;
+  return s;
+}
+
+static NSArray<NSString *> *UpdateCurlProtocolArgs(void) {
+  return gAllowFileUpdateURLs
+      ? @[ @"--proto", @"=https,file", @"--proto-redir", @"=https" ]
+      : @[ @"--proto", @"=https", @"--proto-redir", @"=https" ];
+}
+
+static BOOL VerifyUpdateFileSHA256(NSString *path, NSString *expected) {
+  NSString *want = ValidUpdateSHA256(expected);
+  if (path.length == 0 || want.length == 0) return NO;
+  NSData *data = [NSData dataWithContentsOfFile:path
+                                        options:NSDataReadingMappedIfSafe
+                                          error:nil];
+  if (!data) return NO;
+  NSString *actual = [HashHexForData(data, 2) lowercaseString];
+  return [actual isEqualToString:want];
+}
+
 static NSDictionary *ParseUpdateManifest(NSData *data, NSString **errOut) {
   if (errOut) *errOut = nil;
   if (!data.length) {
@@ -6447,8 +6494,17 @@ static NSDictionary *ParseUpdateManifest(NSData *data, NSString **errOut) {
     if (errOut) *errOut = @"Update manifest needs \"version\" and \"url\" strings.";
     return nil;
   }
+  if (!UpdateURLIsAllowed(url)) {
+    if (errOut) *errOut = L(@"Update package URL must use HTTPS.");
+    return nil;
+  }
+  NSString *sha256 = ValidUpdateSHA256(d[@"sha256"]);
+  if (sha256.length == 0) {
+    if (errOut) *errOut = L(@"Update manifest needs a valid \"sha256\" (64 hex characters).");
+    return nil;
+  }
   NSString *notes = [d[@"notes"] isKindOfClass:[NSString class]] ? d[@"notes"] : @"";
-  return @{@"version" : version, @"url" : url, @"notes" : notes};
+  return @{@"version" : version, @"url" : url, @"notes" : notes, @"sha256" : sha256};
 }
 
 // Like RunProcessAsync, but feeds stdinData to the process and allows extra
@@ -7713,10 +7769,15 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
     if (completion) completion(nil, @"No update feed configured.");
     return;
   }
-  RunProcessAsync(@"/usr/bin/curl",
-                  @[ @"--silent", @"--show-error", @"--fail", @"--location",
-                     @"--max-time", @"20", url ],
-                  nil, ^(int code, NSString *out) {
+  if (!UpdateURLIsAllowed(url)) {
+    if (completion) completion(nil, L(@"Update feed URL must use HTTPS."));
+    return;
+  }
+  NSMutableArray<NSString *> *args = [NSMutableArray arrayWithObjects:
+      @"--silent", @"--show-error", @"--fail", @"--location", nil];
+  [args addObjectsFromArray:UpdateCurlProtocolArgs()];
+  [args addObjectsFromArray:@[ @"--max-time", @"20", url ]];
+  RunProcessAsync(@"/usr/bin/curl", args, nil, ^(int code, NSString *out) {
     if (code != 0) {
       if (completion) completion(nil, out.length ? out : @"Download failed.");
       return;
@@ -7734,17 +7795,22 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
     if (completion) completion(-1, @"Invalid download target.");
     return;
   }
-  RunProcessAsync(@"/usr/bin/curl",
-                  @[ @"--silent", @"--show-error", @"--fail", @"--location",
-                     @"--max-time", @"600", @"--output", target, url ],
-                  nil, completion);
+  if (!UpdateURLIsAllowed(url)) {
+    if (completion) completion(-1, L(@"Update URL must use HTTPS."));
+    return;
+  }
+  NSMutableArray<NSString *> *args = [NSMutableArray arrayWithObjects:
+      @"--silent", @"--show-error", @"--fail", @"--location", nil];
+  [args addObjectsFromArray:UpdateCurlProtocolArgs()];
+  [args addObjectsFromArray:@[ @"--max-time", @"600", @"--output", target, url ]];
+  RunProcessAsync(@"/usr/bin/curl", args, nil, completion);
 }
 
 - (void)checkForUpdates:(id)sender {
   NSString *feed = [self updateFeedURLString];
   if (feed.length == 0) {
     [self showSimpleAlert:L(@"No update feed configured.")
-                     info:L(@"Set the \"update.feedURL\" preference (or NPPMacUpdateFeedURL in Info.plist) to a JSON manifest with version, url and optional notes.")];
+                     info:L(@"Set the \"update.feedURL\" preference (or NPPMacUpdateFeedURL in Info.plist) to an HTTPS JSON manifest with version, url, sha256 and optional notes.")];
     return;
   }
   __weak AppDelegate *weakSelf = self;
@@ -7787,6 +7853,13 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
       AppDelegate *ss = weakSelf;
       if (!ss) return;
       if (code == 0) {
+        // Never hand out a package that does not match the manifest hash.
+        if (!VerifyUpdateFileSHA256(target, manifest[@"sha256"])) {
+          [[NSFileManager defaultManager] removeItemAtPath:target error:nil];
+          [ss showSimpleAlert:L(@"Update verification failed. The downloaded package was discarded.")
+                         info:@""];
+          return;
+        }
         [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[ [NSURL fileURLWithPath:target] ]];
         [ss showSimpleAlert:[NSString stringWithFormat:L(@"Update downloaded: %@"), target]
                        info:L(@"Quit the app and replace Notepad++.app with the new version.")];
@@ -22578,18 +22651,35 @@ static int RunUpdateTest(void) {
                      !IsVersionNewer(@"0.3.0", @"0.3.0") &&
                      !IsVersionNewer(@"0.2.9", @"0.3.0") &&
                      !IsVersionNewer(@"", @"0.3.0");
+    BOOL savedAllowFileURLs = gAllowFileUpdateURLs;
+    gAllowFileUpdateURLs = NO;
+    NSString *shaA = @"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     NSDictionary *good = @{@"version" : @"0.4.0",
                            @"url" : @"https://example.com/Notepad++-0.4.0.zip",
+                           @"sha256" : shaA,
                            @"notes" : @"Bug fixes"};
     NSData *goodData = [NSJSONSerialization dataWithJSONObject:good options:0 error:nil];
     NSString *err = nil;
     NSDictionary *parsed = ParseUpdateManifest(goodData, &err);
     BOOL parseOk = parsed != nil && [parsed[@"version"] isEqualToString:@"0.4.0"] &&
                    [parsed[@"url"] hasSuffix:@"Notepad++-0.4.0.zip"] &&
+                   [parsed[@"sha256"] isEqualToString:shaA] &&
                    [parsed[@"notes"] isEqualToString:@"Bug fixes"];
     NSString *err2 = nil;
     NSDictionary *bad = ParseUpdateManifest([@"{\"version\":\"1.0\"}" dataUsingEncoding:NSUTF8StringEncoding], &err2);
     BOOL invalidOk = bad == nil && err2.length > 0;
+    // Security validation: HTTPS only, sha256 mandatory; file:// only in tests.
+    NSDictionary *noHash = @{@"version" : @"0.4.0", @"url" : @"https://example.com/a.zip"};
+    NSDictionary *httpPkg = @{@"version" : @"0.4.0", @"url" : @"http://example.com/a.zip", @"sha256" : shaA};
+    NSString *err3 = nil, *err4 = nil;
+    BOOL noHashOk = ParseUpdateManifest([NSJSONSerialization dataWithJSONObject:noHash options:0 error:nil], &err3) == nil && err3.length > 0;
+    BOOL httpPkgOk = ParseUpdateManifest([NSJSONSerialization dataWithJSONObject:httpPkg options:0 error:nil], &err4) == nil && err4.length > 0;
+    BOOL schemeOk = UpdateURLIsAllowed(@"https://example.com/x") &&
+                    !UpdateURLIsAllowed(@"http://example.com/x") &&
+                    !UpdateURLIsAllowed(@"file:///tmp/x") &&
+                    !UpdateURLIsAllowed(@"ftp://example.com/x") &&
+                    ValidUpdateSHA256(shaA) != nil &&
+                    ValidUpdateSHA256(@"xyz") == nil;
     // End-to-end via curl on file:// URLs (no network required).
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:@"nppmac-update-test"];
@@ -22598,9 +22688,13 @@ static int RunUpdateTest(void) {
     NSString *manifestPath = [dir stringByAppendingPathComponent:@"manifest.json"];
     [goodData writeToFile:manifestPath atomically:YES];
     NSString *sourcePath = [dir stringByAppendingPathComponent:@"package.zip"];
-    [@"fake update archive" writeToFile:sourcePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    NSData *pkgData = [@"fake update archive" dataUsingEncoding:NSUTF8StringEncoding];
+    [pkgData writeToFile:sourcePath atomically:YES];
     NSString *downloadURL = [NSURL fileURLWithPath:sourcePath].absoluteString;
-    NSDictionary *local = @{@"version" : @"99.0.0", @"url" : downloadURL, @"notes" : @"local"};
+    NSString *pkgSha = HashHexForData(pkgData, 2);
+    gAllowFileUpdateURLs = YES;
+    NSDictionary *local = @{@"version" : @"99.0.0", @"url" : downloadURL,
+                            @"sha256" : pkgSha, @"notes" : @"local"};
     [[NSJSONSerialization dataWithJSONObject:local options:0 error:nil] writeToFile:manifestPath atomically:YES];
     NSString *manifestURL = [NSURL fileURLWithPath:manifestPath].absoluteString;
     AppDelegate *d = [[AppDelegate alloc] init];
@@ -22628,12 +22722,18 @@ static int RunUpdateTest(void) {
       [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
     NSString *dlText = [NSString stringWithContentsOfFile:targetPath encoding:NSUTF8StringEncoding error:nil];
     BOOL downloadOk = dlDone && dlCode == 0 && [dlText isEqualToString:@"fake update archive"];
+    BOOL verifyOk = downloadOk && VerifyUpdateFileSHA256(targetPath, pkgSha) &&
+                    !VerifyUpdateFileSHA256(targetPath, shaA) &&
+                    !VerifyUpdateFileSHA256(targetPath, @"not-a-hash");
     BOOL currentOk = CurrentAppVersion().length > 0;
+    gAllowFileUpdateURLs = savedAllowFileURLs;
     [fm removeItemAtPath:dir error:nil];
-    BOOL ok = versionOk && parseOk && invalidOk && fetchOk && downloadOk && currentOk;
-    std::printf("UPDATETEST version=%d parse=%d invalid=%d fetch=%d download=%d current=%d ok=%d\n",
-                versionOk ? 1 : 0, parseOk ? 1 : 0, invalidOk ? 1 : 0, fetchOk ? 1 : 0,
-                downloadOk ? 1 : 0, currentOk ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = versionOk && parseOk && invalidOk && noHashOk && httpPkgOk && schemeOk &&
+              fetchOk && downloadOk && verifyOk && currentOk;
+    std::printf("UPDATETEST version=%d parse=%d invalid=%d noHash=%d httpPkg=%d scheme=%d fetch=%d download=%d verify=%d current=%d ok=%d\n",
+                versionOk ? 1 : 0, parseOk ? 1 : 0, invalidOk ? 1 : 0, noHashOk ? 1 : 0,
+                httpPkgOk ? 1 : 0, schemeOk ? 1 : 0, fetchOk ? 1 : 0, downloadOk ? 1 : 0,
+                verifyOk ? 1 : 0, currentOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

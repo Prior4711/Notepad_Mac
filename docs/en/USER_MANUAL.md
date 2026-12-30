@@ -256,7 +256,9 @@ in [SHORTCUTS.md](SHORTCUTS.md). The most important ones:
 - Debugger lacks Go/dlv, exception breakpoints, threads/registers.
 - Updates: “Check for Updates…” downloads the package to `~/Downloads`; replacing
   the app is manual. Set the update source via the `update.feedURL` preference or
-  `NPPMacUpdateFeedURL`.
+  `NPPMacUpdateFeedURL` (HTTPS only; manifest with `version`, `url`, `sha256`,
+  optional `notes`). The package is verified against `sha256` before it is shown
+  and discarded on mismatch.
 - Distribution: `./scripts/package.sh` creates ZIP/DMG; without a Developer ID it is
   ad-hoc signed, and notarization requires `CODESIGN_IDENTITY` and
   `NOTARY_PROFILE`.
