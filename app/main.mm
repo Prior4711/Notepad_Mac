@@ -1771,6 +1771,8 @@ static int DetectEncodingID(NSData *data) {
       uchardet_data_end(ud);
       const char *cs = uchardet_get_charset(ud);
       int id = (cs && cs[0]) ? EncodingIDForUchardetName(cs) : -1;
+      // cs points into the uchardet handle and is invalid after this call;
+      // do not touch it again. Unknown charsets fall through to the fallbacks.
       uchardet_delete(ud);
       if (id >= 0) {
         if (id == kEncUTF8 && !IsValidUTF8(p, len)) {
@@ -1778,8 +1780,6 @@ static int DetectEncodingID(NSData *data) {
         } else {
           return id;
         }
-      } else if (cs && cs[0]) {
-        // Unknown charset name: keep going to fallbacks.
       }
     }
   }
@@ -2471,9 +2471,18 @@ static int RunEncodingTest(NSString *inputPath, NSString *outputPath) {
   }
   NSData *out = EncodeViewToData(view, encID);
   if (outputPath) [out writeToFile:outputPath atomically:NO];
-  std::printf("ENCODINGTEST detected=%s id=%d bytes=%lu\n",
-              [EncodingName(encID) UTF8String], encID, (unsigned long)out.length);
-  return 0;
+  // Regression: uchardet reports charsets we do not map (windows-1251 here).
+  // Detection must fall through to the fallback without reading the charset
+  // pointer after the uchardet handle has been freed.
+  const unsigned char cyrillic[] = {
+      0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, 0x20, 0xEC, 0xE8, 0xF0, 0x21, 0x20,
+      0xCF, 0xF0, 0xE8, 0xE2, 0xE5, 0xF2, 0x20, 0xEC, 0xE8, 0xF0, 0x21, 0x0A};
+  int unknownID = DetectEncodingID([NSData dataWithBytes:cyrillic length:sizeof(cyrillic)]);
+  BOOL unknownOk = (unknownID == kEncWin1252);
+  std::printf("ENCODINGTEST detected=%s id=%d bytes=%lu unknown=%d ok=%d\n",
+              [EncodingName(encID) UTF8String], encID, (unsigned long)out.length,
+              unknownID, unknownOk ? 1 : 0);
+  return unknownOk ? 0 : 1;
 }
 
 // ---------------- Session persistence -----------------------------------------
