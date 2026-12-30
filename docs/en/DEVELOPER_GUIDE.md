@@ -267,6 +267,10 @@ See [TESTS.md](TESTS.md). Conventions:
 
 - `SCI_SETCARETLINEBACK` expects the color in `wParam`; set visibility after.
 - `LoadFileIntoViewEncoding` must re-enable undo after `SCI_CLEARUNDO`.
+- `LexObjC::FoldObjCDoc` dereferences keyword list 3 unconditionally;
+  `WordList::WordAt(0)` crashes for an empty list. `ApplyLanguageKeywords`
+  therefore keeps Objective-C directives in list 3 (and qualifiers in list 4)
+  for “Objective-C”; these lists must not be emptied.
 - Non-ASCII strings in C++ source should use explicit UTF-8 bytes or
   `L()`/`NSString`.
 - Session/preference keys must be saved and restored in tests.

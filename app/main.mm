@@ -1502,7 +1502,15 @@ static void ApplyLanguageKeywords(ScintillaView *view, NSString *title) {
     sets = @{
       @"C++" : @[ cLike, cTypes ],
       @"C" : @[ cLike, cTypes ],
-      @"Objective-C" : @[ cLike, cTypes ],
+      // LexObjC::FoldObjCDoc dereferences keyword list 3 unconditionally (and
+      // WordAt(0) crashes if the list is empty), so keep Objective-C
+      // directives there; list 4 holds the Objective-C qualifiers.
+      @"Objective-C" : @[ cLike, cTypes, @"",
+                          @"@interface @implementation @end @protocol @property "
+                          @"@synthesize @dynamic @class @selector @encode @defs "
+                          @"@compatibility_alias @autoreleasepool @try @catch "
+                          @"@finally @throw @synchronized",
+                          @"in out inout bycopy byref oneway" ],
       @"C#" : @[ [cLike stringByAppendingString:@" using namespace internal sealed partial readonly "
                                           @"async await var dynamic yield lock is as base checked unchecked "
                                           @"decimal event explicit fixed foreach implicit in out params ref "
@@ -21629,6 +21637,14 @@ static int RunMenuToolsTest(void) {
     BOOL runSafe = [runShell(doubleCmd) isEqualToString:evilPath] &&
                    [runShell(unquotedCmd) isEqualToString:evilWord] &&
                    [runShell(singleCmd) isEqualToString:evilWord];
+    // Regression: opening an Objective-C/Objective-C++ file used to crash in
+    // LexObjC's FoldObjCDoc because keyword list 3 was never initialized.
+    ScintillaView *objcView = [[ScintillaView alloc] initWithFrame:NSMakeRect(0, 0, 400, 200)];
+    SetupEditor(objcView, @"objc");
+    ApplyLanguageKeywords(objcView, @"Objective-C");
+    [objcView setString:@"// header\n@interface Foo : NSObject\n@end\n"];
+    [objcView message:SCI_COLOURISE wParam:0 lParam:(sptr_t)-1];
+    BOOL objcFoldOk = [objcView message:SCI_GETLENGTH] > 0;
     NSData *abc = [@"abc" dataUsingEncoding:NSUTF8StringEncoding];
     BOOL hashOk =
         [HashHexForData(abc, 0) isEqualToString:@"900150983cd24fb0d6963f7d28e17f72"] &&
@@ -21642,12 +21658,12 @@ static int RunMenuToolsTest(void) {
                  [[NSString alloc] initWithData:back encoding:NSUTF8StringEncoding]
                      .length == 5;
     BOOL ok = menuOk && orderOk && viewOk && gitFtpOk && topLevelClean && settingsOk &&
-              langOk && lexOk && runOk && runSafe && hashOk && b64Ok;
-    std::printf("MENUTEST menus=%d order=%d view=%d gitftp=%d nested=%d settings=%d languages=%d lexers=%d run=%d runSafe=%d hash=%d b64=%d ok=%d\n",
+              langOk && lexOk && runOk && runSafe && objcFoldOk && hashOk && b64Ok;
+    std::printf("MENUTEST menus=%d order=%d view=%d gitftp=%d nested=%d settings=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
                 menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, gitFtpOk ? 1 : 0,
                 topLevelClean ? 1 : 0, settingsOk ? 1 : 0, langOk ? 1 : 0,
-                lexOk ? 1 : 0, runOk ? 1 : 0, runSafe ? 1 : 0, hashOk ? 1 : 0,
-                b64Ok ? 1 : 0, ok ? 1 : 0);
+                lexOk ? 1 : 0, runOk ? 1 : 0, runSafe ? 1 : 0, objcFoldOk ? 1 : 0,
+                hashOk ? 1 : 0, b64Ok ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

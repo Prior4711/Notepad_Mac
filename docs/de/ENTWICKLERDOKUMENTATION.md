@@ -276,6 +276,10 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
   setzen.
 - `LoadFileIntoViewEncoding` muss nach `SCI_CLEARUNDO` das Undo wieder
   aktivieren.
+- `LexObjC::FoldObjCDoc` dereferenziert Keyword-Liste 3 bedingungslos;
+  `WordList::WordAt(0)` stürzt bei leerer Liste ab. `ApplyLanguageKeywords` hält
+  für „Objective-C“ deshalb Objective-C-Direktiven in Liste 3 (und Qualifier in
+  Liste 4); diese Listen dürfen nicht geleert werden.
 - Strings mit Nicht-ASCII in C++-Quelltexten über explizite UTF-8-Bytes oder
   `L()`/`NSString` lösen.
 - Session-/Preference-Schlüssel müssen in Tests gesichert werden.
