@@ -4009,7 +4009,13 @@ static NSString *HashHexForData(NSData *data, int algo) {
   unsigned int len = 0;
   switch (algo) {
     case 0:
+      // MD5 is offered only as an explicit checksum tool (Tools > Hash
+      // values), never for security decisions. Suppress the SDK deprecation
+      // warning locally instead of disabling the diagnostic globally.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
       CC_MD5(data.bytes, (CC_LONG)data.length, digest);
+#pragma clang diagnostic pop
       len = CC_MD5_DIGEST_LENGTH;
       break;
     case 1:
