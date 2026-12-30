@@ -3963,6 +3963,35 @@ static std::string SelectionString(ScintillaView *ed) {
 }
 
 // ---------------- Run command helpers ------------------------------------------
+// Shell-quotes a variable value for the quoting context it is substituted into,
+// so file names / selected text can never break out of the command and inject
+// shell syntax.
+static NSString *ShellEscapeUnquoted(NSString *value) {
+  NSString *v = value ?: @"";
+  if (v.length == 0) return @"''";
+  static NSCharacterSet *unsafe;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    NSMutableCharacterSet *safe = [[NSCharacterSet characterSetWithCharactersInString:
+        @"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_@%+=:,./-"] mutableCopy];
+    unsafe = [safe invertedSet];
+  });
+  if ([v rangeOfCharacterFromSet:unsafe].location == NSNotFound) return v;
+  NSString *escaped = [v stringByReplacingOccurrencesOfString:@"'" withString:@"'\\''"];
+  return [NSString stringWithFormat:@"'%@'", escaped];
+}
+static NSString *ShellEscapeDoubleQuoted(NSString *value) {
+  NSString *s = value ?: @"";
+  s = [s stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"];
+  s = [s stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
+  s = [s stringByReplacingOccurrencesOfString:@"$" withString:@"\\$"];
+  s = [s stringByReplacingOccurrencesOfString:@"`" withString:@"\\`"];
+  return s;
+}
+static NSString *ShellEscapeSingleQuotedContent(NSString *value) {
+  return [(value ?: @"") stringByReplacingOccurrencesOfString:@"'" withString:@"'\\''"];
+}
+
 static NSString *ExpandRunVariables(NSString *command, NSString *fullPath,
                                     NSString *currentWord, int line, int column) {
   NSString *p = fullPath ?: @"";
@@ -3970,18 +3999,58 @@ static NSString *ExpandRunVariables(NSString *command, NSString *fullPath,
   NSString *name = p.length ? [p lastPathComponent] : @"";
   NSString *namePart = name.length ? [name stringByDeletingPathExtension] : @"";
   NSString *extPart = name.length ? [name pathExtension] : @"";
-  NSString *s = command ?: @"";
-  s = [s stringByReplacingOccurrencesOfString:@"$(FULL_CURRENT_PATH)" withString:p];
-  s = [s stringByReplacingOccurrencesOfString:@"$(CURRENT_DIRECTORY)" withString:dir];
-  s = [s stringByReplacingOccurrencesOfString:@"$(FILE_NAME)" withString:name];
-  s = [s stringByReplacingOccurrencesOfString:@"$(NAME_PART)" withString:namePart];
-  s = [s stringByReplacingOccurrencesOfString:@"$(EXT_PART)" withString:extPart];
-  s = [s stringByReplacingOccurrencesOfString:@"$(CURRENT_WORD)" withString:currentWord ?: @""];
-  s = [s stringByReplacingOccurrencesOfString:@"$(CURRENT_LINE)"
-                                withString:[NSString stringWithFormat:@"%d", line]];
-  s = [s stringByReplacingOccurrencesOfString:@"$(CURRENT_COLUMN)"
-                                withString:[NSString stringWithFormat:@"%d", column]];
-  return s;
+  NSArray<NSString *> *tokens = @[
+    @"$(FULL_CURRENT_PATH)", @"$(CURRENT_DIRECTORY)", @"$(FILE_NAME)",
+    @"$(NAME_PART)", @"$(EXT_PART)", @"$(CURRENT_WORD)", @"$(CURRENT_LINE)",
+    @"$(CURRENT_COLUMN)"
+  ];
+  NSArray<NSString *> *values = @[
+    p, dir, name, namePart, extPart, currentWord ?: @"",
+    [NSString stringWithFormat:@"%d", line],
+    [NSString stringWithFormat:@"%d", column]
+  ];
+  NSString *cmd = command ?: @"";
+  NSMutableString *out = [NSMutableString stringWithCapacity:cmd.length];
+  enum { Unquoted, SingleQuoted, DoubleQuoted } state = Unquoted;
+  NSUInteger n = cmd.length;
+  for (NSUInteger i = 0; i < n; ) {
+    // Backslash escapes the next character (outside single quotes); never
+    // treat an escaped "$(..." as a variable placeholder.
+    if (state != SingleQuoted && [cmd characterAtIndex:i] == '\\' && i + 1 < n) {
+      [out appendString:[cmd substringWithRange:NSMakeRange(i, 2)]];
+      i += 2;
+      continue;
+    }
+    NSUInteger matched = NSNotFound;
+    for (NSUInteger k = 0; k < tokens.count; k++) {
+      NSString *tok = tokens[k];
+      if (i + tok.length <= n &&
+          [cmd compare:tok options:NSLiteralSearch range:NSMakeRange(i, tok.length)] == NSOrderedSame) {
+        matched = k;
+        break;
+      }
+    }
+    if (matched != NSNotFound) {
+      NSString *v = values[matched];
+      if (state == Unquoted) [out appendString:ShellEscapeUnquoted(v)];
+      else if (state == DoubleQuoted) [out appendString:ShellEscapeDoubleQuoted(v)];
+      else [out appendString:ShellEscapeSingleQuotedContent(v)];
+      i += tokens[matched].length;
+      continue;
+    }
+    unichar c = [cmd characterAtIndex:i];
+    if (state == Unquoted) {
+      if (c == '\'') state = SingleQuoted;
+      else if (c == '"') state = DoubleQuoted;
+    } else if (state == SingleQuoted) {
+      if (c == '\'') state = Unquoted;
+    } else if (state == DoubleQuoted) {
+      if (c == '"') state = Unquoted;
+    }
+    [out appendFormat:@"%C", c];
+    i++;
+  }
+  return out;
 }
 
 static NSString *WorkspaceSourceFilter(void) {
@@ -21283,6 +21352,25 @@ static int RunMenuToolsTest(void) {
         @"/tmp/a/b.cpp", @"foo", 3, 7);
     BOOL runOk = [exp isEqualToString:
         @"open \"b.cpp\" b.cpp line 3 col 7 word foo dir /tmp/a full /tmp/a/b.cpp"];
+    // Variable values are shell-quoted in unquoted, double-quoted and
+    // single-quoted contexts; crafted names/words must stay data, not commands.
+    NSString *evilPath = @"/tmp/x\"; echo INJECTED; echo \"$(echo SUBST)\"";
+    NSString *evilWord = @"$(echo INJECTED) `echo INJECTED` '; echo INJECTED; echo '";
+    auto runShell = ^NSString *(NSString *script) {
+      NSData *out = nil;
+      int rc = RunProcessCapture(@"/bin/sh", @[ @"-c", script ], nil, &out);
+      return rc == 0 ? StringFromProcessData(out) : @"";
+    };
+    NSString *doubleCmd = ExpandRunVariables(@"printf '%s' \"$(FULL_CURRENT_PATH)\"",
+                                             evilPath, @"", 1, 1);
+    NSString *unquotedCmd = ExpandRunVariables(@"printf '%s' $(CURRENT_WORD)",
+                                               @"/tmp/a.c", evilWord, 1, 1);
+    NSString *singleCmd = ExpandRunVariables(@"printf '%s' '$(FILE_NAME)'",
+                                             [@"/tmp/" stringByAppendingString:evilWord],
+                                             @"", 1, 1);
+    BOOL runSafe = [runShell(doubleCmd) isEqualToString:evilPath] &&
+                   [runShell(unquotedCmd) isEqualToString:evilWord] &&
+                   [runShell(singleCmd) isEqualToString:evilWord];
     NSData *abc = [@"abc" dataUsingEncoding:NSUTF8StringEncoding];
     BOOL hashOk =
         [HashHexForData(abc, 0) isEqualToString:@"900150983cd24fb0d6963f7d28e17f72"] &&
@@ -21296,12 +21384,12 @@ static int RunMenuToolsTest(void) {
                  [[NSString alloc] initWithData:back encoding:NSUTF8StringEncoding]
                      .length == 5;
     BOOL ok = menuOk && orderOk && viewOk && gitFtpOk && topLevelClean && settingsOk &&
-              langOk && lexOk && runOk && hashOk && b64Ok;
-    std::printf("MENUTEST menus=%d order=%d view=%d gitftp=%d nested=%d settings=%d languages=%d lexers=%d run=%d hash=%d b64=%d ok=%d\n",
+              langOk && lexOk && runOk && runSafe && hashOk && b64Ok;
+    std::printf("MENUTEST menus=%d order=%d view=%d gitftp=%d nested=%d settings=%d languages=%d lexers=%d run=%d runSafe=%d hash=%d b64=%d ok=%d\n",
                 menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, gitFtpOk ? 1 : 0,
                 topLevelClean ? 1 : 0, settingsOk ? 1 : 0, langOk ? 1 : 0,
-                lexOk ? 1 : 0, runOk ? 1 : 0, hashOk ? 1 : 0, b64Ok ? 1 : 0,
-                ok ? 1 : 0);
+                lexOk ? 1 : 0, runOk ? 1 : 0, runSafe ? 1 : 0, hashOk ? 1 : 0,
+                b64Ok ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
