@@ -13579,13 +13579,17 @@ static NSString *FormatStatusText(long line, long col, long selLen, long lines, 
   outPipe.fileHandleForReading.readabilityHandler = reader;
   errPipe.fileHandleForReading.readabilityHandler = reader;
   self.runningTask = t;
-  self.taskStartTime = [NSDate date];
+  NSDate *taskStart = [NSDate date];
+  self.taskStartTime = taskStart;
   self.outputStopButton.enabled = YES;
   self.outputStatusLabel.stringValue =
       [NSString stringWithFormat:L(@"Running: %@"), command];
   t.terminationHandler = ^(NSTask *finished) {
     int code = finished.terminationStatus;
-    double duration = weakSelf.taskStartTime ? -[weakSelf.taskStartTime timeIntervalSinceNow] : 0;
+    // NSTask runs this handler on a background queue. Use the immutable date
+    // captured on the main thread instead of reading the nonatomic
+    // taskStartTime property (which may be replaced by a newer task).
+    double duration = taskStart ? -[taskStart timeIntervalSinceNow] : 0;
     dispatch_async(dispatch_get_main_queue(), ^{
       AppDelegate *strong = weakSelf;
       if (!strong) return;
