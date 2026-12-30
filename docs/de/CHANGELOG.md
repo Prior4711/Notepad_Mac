@@ -32,6 +32,7 @@
 - Automatisierter GUI-Smoke-Test (`--guitest`): echtes Fenster, Compare,
   Zuklappen/Wiederöffnen, Horizontal Split, Druckvorschau.
 - Tests `--updatetest`, `--guitest`; Dokumentation auf Deutsch und Englisch.
+- Sicherheit XML: UDL-Import lehnt `DOCTYPE`/`ENTITY` ab; XML-Parsing (UDL-Import und XML-Syntaxprüfung) läuft mit `NSXMLNodeLoadExternalEntitiesNever` (keine XXE/externen DTDs).
 - Sicherheit Auto-Tasks: Datei-/Verzeichnispfade werden bei C/C++/Rust/Java als Positionsparameter an `/bin/sh -c` übergeben statt in den Shell-Befehl interpoliert (keine Kommandoinjektion über Dateinamen).
 - Sicherheit Tab-Transfer: Payload-Dateien nur noch 0600 im Transfer-Verzeichnis (reguläre Datei, Eigentümer aktueller Benutzer), Schema-Validierung, Löschen nur nach Prüfung; Fenster-Registry mit 0600 und per-Instanz-Token, Notification ohne/falschem Token wird verworfen.
 - Sicherheit Update-Prüfung: Feed-/Paket-URLs nur HTTPS (curl `--proto =https --proto-redir =https`), Manifest-`sha256` verpflichtend, Download wird vor Anzeige verifiziert und bei Abweichung gelöscht.

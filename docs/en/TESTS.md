@@ -112,7 +112,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | Switch | Verifies |
 |---|---|
 | `--udltest` | UDL lexer (classic; extensions covered in `--paritytest`) |
-| `--udlfoldxmltest` | UDL folding (indentation, block comments, toggles) and XML import/export round-trip |
+| `--udlfoldxmltest` | UDL folding (indentation, block comments, toggles), XML import/export round-trip, XXE/DOCTYPE rejection |
 | `--launchjsontest` | launch.json (JSONC), variable expansion (`${workspaceFolder}`, `${file}`, …), error cases, workspace lookup |
 | `--recordertest` | notification delegate (MacroRecorder) stays alive with its editor even after bookkeeping is replaced (crash-on-focus fix) |
 | `--autotest <sample.cpp>` | Auto-completion, calltips, keywords |

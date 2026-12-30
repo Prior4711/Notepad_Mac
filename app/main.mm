@@ -3302,8 +3302,17 @@ static NSDictionary *UdlFromXMLData(NSData *data, NSString **errOut) {
     if (errOut) *errOut = @"Empty XML file.";
     return nil;
   }
+  NSString *raw = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
+  if ([raw rangeOfString:@"<!DOCTYPE" options:NSCaseInsensitiveSearch].location != NSNotFound ||
+      [raw rangeOfString:@"<!ENTITY" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+    if (errOut) *errOut = @"XML DOCTYPE/ENTITY declarations are not allowed in UDL files.";
+    return nil;
+  }
   NSError *parseErr = nil;
-  NSXMLDocument *doc = [[NSXMLDocument alloc] initWithData:data options:0 error:&parseErr];
+  // Never resolve external entities or DTDs from untrusted UDL files.
+  NSXMLDocument *doc = [[NSXMLDocument alloc] initWithData:data
+                                                   options:NSXMLNodeLoadExternalEntitiesNever
+                                                     error:&parseErr];
   if (!doc) {
     if (errOut) *errOut = parseErr.localizedDescription ?: @"Invalid XML.";
     return nil;
@@ -4589,7 +4598,10 @@ static NSArray<NSDictionary *> *ValidateStructuredText(const std::string &text, 
     }
   } else {
     NSError *err = nil;
-    NSXMLDocument *doc = [[NSXMLDocument alloc] initWithData:data options:0 error:&err];
+    // Syntax-checking untrusted XML must not resolve external entities/DTDs.
+    NSXMLDocument *doc = [[NSXMLDocument alloc] initWithData:data
+                                                     options:NSXMLNodeLoadExternalEntitiesNever
+                                                       error:&err];
     if (!doc && err) {
       NSInteger ln = [err.userInfo[@"NSXMLParserErrorLineNumber"] integerValue];
       NSInteger col = [err.userInfo[@"NSXMLParserErrorColumn"] integerValue];
@@ -22455,6 +22467,16 @@ static int RunUdlFoldXmlTest(void) {
     BOOL badOk = bad == nil && errBad.length > 0;
     NSDictionary *notXml = UdlFromXMLData([@"not xml" dataUsingEncoding:NSUTF8StringEncoding], &errBad);
     BOOL notXmlOk = notXml == nil && errBad.length > 0;
+    NSString *secret = [NSTemporaryDirectory() stringByAppendingPathComponent:@"nppmac-xxe-secret-test.txt"];
+    [@"XXE_SECRET_TOKEN" writeToFile:secret atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    NSString *xxe = [NSString stringWithFormat:
+        @"<?xml version=\"1.0\"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file://%@\">]>"
+         "<UserLang name=\"&xxe;\" ext=\"x\"><KeywordLists><Keywords index=\"0\">&xxe;</Keywords></KeywordLists></UserLang>",
+        secret];
+    NSString *errXxe = nil;
+    NSDictionary *xxeParsed = UdlFromXMLData([xxe dataUsingEncoding:NSUTF8StringEncoding], &errXxe);
+    BOOL xxeOk = xxeParsed == nil && errXxe.length > 0;
+    [[NSFileManager defaultManager] removeItemAtPath:secret error:nil];
 
     ScintillaView *v = [[ScintillaView alloc] initWithFrame:NSMakeRect(0, 0, 500, 300)];
     SetupEditor(v, @"null");
@@ -22479,10 +22501,10 @@ static int RunUdlFoldXmlTest(void) {
     ApplyUdlToView(v, noFold);
     [v message:SCI_COLOURISE wParam:0 lParam:(sptr_t)-1];
     BOOL noFoldOk = !(level(0) & header) && !(level(3) & header) && !(level(5) & header);
-    BOOL ok = xmlOk && badOk && notXmlOk && foldOk && noFoldOk;
-    std::printf("UDLFOLDXMLTEST xml=%d bad=%d notXml=%d fold=%d noFold=%d l0=%lx l1=%lx l3=%lx l5=%lx ok=%d\n",
-                xmlOk ? 1 : 0, badOk ? 1 : 0, notXmlOk ? 1 : 0, foldOk ? 1 : 0,
-                noFoldOk ? 1 : 0, l0, l1, l3, l5, ok ? 1 : 0);
+    BOOL ok = xmlOk && badOk && notXmlOk && xxeOk && foldOk && noFoldOk;
+    std::printf("UDLFOLDXMLTEST xml=%d bad=%d notXml=%d xxe=%d fold=%d noFold=%d l0=%lx l1=%lx l3=%lx l5=%lx ok=%d\n",
+                xmlOk ? 1 : 0, badOk ? 1 : 0, notXmlOk ? 1 : 0, xxeOk ? 1 : 0,
+                foldOk ? 1 : 0, noFoldOk ? 1 : 0, l0, l1, l3, l5, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

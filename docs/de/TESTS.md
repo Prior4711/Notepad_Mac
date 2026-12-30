@@ -113,7 +113,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | Schalter | Prüft |
 |---|---|
 | `--udltest` | UDL-Lexer (Klassiker + Erweiterungen in `--paritytest`) |
-| `--udlfoldxmltest` | UDL-Folding (Einrückung, Blockkommentare, abschaltbar) und XML-Import/Export-Roundtrip |
+| `--udlfoldxmltest` | UDL-Folding (Einrückung, Blockkommentare, abschaltbar), XML-Import/Export-Roundtrip, XXE-/DOCTYPE-Abwehr |
 | `--launchjsontest` | launch.json (JSONC), Variablen-Expansion (`${workspaceFolder}`, `${file}`, …), Fehlerfälle, Workspace-Suche |
 | `--recordertest` | Notification-Delegate (MacroRecorder) bleibt auch nach Ersetzen der Buchhaltung am Editor erhalten (Fix für Crash beim Fokuswechsel) |
 | `--autotest <sample.cpp>` | Auto-Completion, Calltips, Keywords |
