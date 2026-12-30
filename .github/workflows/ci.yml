@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   build-test-package:
-    runs-on: macos-15
+    # Apple Silicon macos-15 jobs were repeatedly never assigned a runner
+    # (GitHub capacity); the Intel label is reliably available.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Checkout
