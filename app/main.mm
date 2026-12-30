@@ -6646,10 +6646,13 @@ static void RunProcessWithInputAsync(NSString *exe, NSArray<NSString *> *args, N
     return;
   }
   NSData *inData = [(stdinText ?: @"") dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data];
-  // Write stdin and drain stdout/stderr concurrently. The child may fill its
-  // output pipe before it consumes stdin; doing both sequentially on one thread
-  // deadlocks once both pipe buffers (about 64 KiB) are full.
-  dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+  // Write stdin on its own queue while another queue drains stdout/stderr.
+  // The child may fill its output pipe before it consumes stdin; doing both
+  // sequentially on one thread deadlocks once both pipe buffers (about 64 KiB)
+  // are full.
+  dispatch_queue_t stdinQueue =
+      dispatch_queue_create("local.notepadppmac.process.stdin", DISPATCH_QUEUE_SERIAL);
+  dispatch_async(stdinQueue, ^{
     @try {
       [inPipe.fileHandleForWriting writeData:inData];
       [inPipe.fileHandleForWriting closeFile];
