@@ -41,7 +41,7 @@ for t in \
   --findalltest --multifindtest --fifexcludetest --inseltest --marktest \
   --problemtest --diffoverviewtest --phase2btest --paritytest --udltest \
   --udlfoldxmltest --printpreviewtest --printtest --updatetest \
-  --fifextendedtest --workspacetest --transfertest --launchjsontest \
+  --fifextendedtest --recordertest --workspacetest --transfertest --launchjsontest \
   --tasktest --task2test --projecttest --summarytest --spelltest
 do
   check "$t" "$t"

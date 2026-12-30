@@ -5,6 +5,7 @@
 // Headless tests: --selftest, --comparetest, --findtest, --regextest.
 #import <Cocoa/Cocoa.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <objc/runtime.h>
 #import "ScintillaView.h"
 #import "Scintilla.h"
 #import "SciLexer.h"
@@ -7406,6 +7407,12 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
   editor.delegate = recorder;
   if (!self.macroRecorders) self.macroRecorders = [NSMutableArray array];
   [self.macroRecorders addObject:recorder];
+  // ScintillaView.delegate is unsafe_unretained. Keep the recorder alive for
+  // exactly as long as its editor, independent of the bookkeeping array
+  // (which can be replaced when sessions are applied).
+  static char kMacroRecorderKey;
+  objc_setAssociatedObject(editor, &kMacroRecorderKey, recorder,
+                           OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
   NSTabViewItem *item = [[NSTabViewItem alloc] initWithIdentifier:nil];
   item.label = label;
@@ -11192,6 +11199,9 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   self.leftEditor = nil;
   self.rightEditor = nil;
   self.macroRecorders = [NSMutableArray array];
+  self.docMapSource = nil;
+  self.searchResultsEditor = nil;
+  self.macroTargetEditor = nil;
   if (!_diffOps.empty()) [self clearCompare:nil];
   NSFileManager *fm = [NSFileManager defaultManager];
   for (int pane = 0; pane < 2; pane++) {
@@ -22000,6 +22010,48 @@ static int RunLaunchJsonTest(void) {
   }
 }
 
+static int RunRecorderLifetimeTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    __weak id weakRecorder = nil;
+    @autoreleasepool {
+      ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@""
+                                         label:@"Untitled"];
+      weakRecorder = ed.delegate;
+      d.leftEditor = ed;
+    }
+    BOOL beforeReset = weakRecorder != nil;
+    // Simulates replacing the bookkeeping array (e.g. applying a session):
+    // the editor must keep its notification delegate alive regardless.
+    d.macroRecorders = [NSMutableArray array];
+    BOOL retainedOk = weakRecorder != nil;
+    BOOL delegateOk = d.leftEditors.firstObject != nil &&
+                      ((ScintillaView *)d.leftEditors.firstObject).delegate == weakRecorder;
+    SCNotification n;
+    memset(&n, 0, sizeof(n));
+    n.nmhdr.code = SCN_UPDATEUI;
+    if (weakRecorder != nil) [weakRecorder notification:&n];
+    BOOL ok = beforeReset && retainedOk && delegateOk;
+    std::printf("RECORDERTEST before=%d retained=%d delegate=%d ok=%d\n",
+                beforeReset ? 1 : 0, retainedOk ? 1 : 0, delegateOk ? 1 : 0, ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunWorkspaceTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -22691,6 +22743,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--launchjsontest"]) {
       return RunLaunchJsonTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--recordertest"]) {
+      return RunRecorderLifetimeTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--updatetest"]) {
       return RunUpdateTest();
