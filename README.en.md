@@ -3,7 +3,9 @@
 ![Version](https://img.shields.io/badge/version-0.3.0-blue)
 ![Platform](https://img.shields.io/badge/platform-macOS%2012%2B-lightgrey)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/headless%20tests-75-brightgreen)
+[![CI](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml/badge.svg)](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml)
+
+**Repository:** <https://github.com/Prior4711/Notepad_Mac>
 
 > **Documentation:** [User Manual](docs/en/USER_MANUAL.md) ·
 > [Developer Guide](docs/en/DEVELOPER_GUIDE.md) ·
