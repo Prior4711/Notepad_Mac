@@ -10296,12 +10296,13 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
 - (void)scheduleCompareRefresh {
   if (_diffOps.empty()) return;
   [self.compareRefreshTimer invalidate];
+  __weak AppDelegate *weakSelf = self;
   self.compareRefreshTimer =
       [NSTimer scheduledTimerWithTimeInterval:0.25
-                                       target:self
-                                     selector:@selector(compareRefreshTimerFired:)
-                                     userInfo:nil
-                                      repeats:NO];
+                                      repeats:NO
+                                        block:^(NSTimer *timer) {
+    [weakSelf compareRefreshTimerFired:timer];
+  }];
 }
 
 - (BOOL)compareActive {
@@ -17755,17 +17756,18 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   self.editorLanguages = [NSMutableDictionary dictionary];
   self.clipboardHistory = [NSMutableArray array];
   self.lastPasteboardChangeCount = [NSPasteboard generalPasteboard].changeCount;
+  __weak AppDelegate *weakSelf = self;
   self.clipboardTimer = [NSTimer scheduledTimerWithTimeInterval:0.75
-                                                        target:self
-                                                      selector:@selector(pollClipboard:)
-                                                      userInfo:nil
-                                                       repeats:YES];
+                                                        repeats:YES
+                                                          block:^(NSTimer *timer) {
+    [weakSelf pollClipboard:timer];
+  }];
   self.lastAutoSaveTime = [NSDate date];
   self.autoSaveTimer = [NSTimer scheduledTimerWithTimeInterval:5.0
-                                                        target:self
-                                                      selector:@selector(autoSaveTick:)
-                                                      userInfo:nil
-                                                       repeats:YES];
+                                                       repeats:YES
+                                                         block:^(NSTimer *timer) {
+    [weakSelf autoSaveTick:timer];
+  }];
   self.leftEditors = [NSMutableArray array];
   self.rightEditors = [NSMutableArray array];
   self.leftPaths = [NSMutableArray array];
@@ -18079,6 +18081,12 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
+  [self.clipboardTimer invalidate];
+  self.clipboardTimer = nil;
+  [self.autoSaveTimer invalidate];
+  self.autoSaveTimer = nil;
+  [self.compareRefreshTimer invalidate];
+  self.compareRefreshTimer = nil;
   [self unregisterWindowInstance];
   if (self.secondaryInstance) return;
   [self saveSession];
