@@ -442,7 +442,6 @@ static NSString *L(NSString *english) {
       @"Project 2" : @"Projekt 2",
       @"Project 3" : @"Projekt 3",
       @"Add Files…" : @"Dateien hinzufügen…",
-      @"Add Folder…" : @"Ordner hinzufügen…",
       @"Remove" : @"Entfernen",
       // Shortcut mapper
       @"Shortcut Mapper" : @"Tastenkürzel-Zuordnung",
@@ -1499,6 +1498,11 @@ static void ApplyLanguageKeywords(ScintillaView *view, NSString *title) {
                        @"class extends super this import export from as async await yield static get set "
                        @"true false null undefined void debugger interface type enum implements public "
                        @"private protected readonly namespace declare module abstract is keyof infer";
+    // Keyword groups intentionally concatenate adjacent NSString literals
+    // across source lines; this is valid C/ObjC string concatenation, not a
+    // missing comma in the array literal. Silence only this block's warning.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wobjc-string-concatenation"
     sets = @{
       @"C++" : @[ cLike, cTypes ],
       @"C" : @[ cLike, cTypes ],
@@ -1611,6 +1615,7 @@ static void ApplyLanguageKeywords(ScintillaView *view, NSString *title) {
       @"Stata" : @[ @"if else in foreach forvalues while gen generate replace drop keep merge append use save do ado program end bysort by capture quietly noisily sum summarize regress logit probit tabulate", @"strL str int long float double byte" ],
       @"Troff" : @[ @".TH .SH .SS .PP .LP .IP .TP .RS .RE .nf .fi .br .sp .ce .ft .fp .ps .vs .ll .in .ti .de .ds .nr .if .ie .el .so .ne .bp .tr .ta .PD .RS .RE", @"string" ],
     };
+#pragma clang diagnostic pop
   });
   NSArray<NSString *> *list = sets[title];
   for (int i = 0; i < 9; i++) {
@@ -23385,7 +23390,7 @@ static int RunGuiSmokeTest(NSString *file1, NSString *file2) {
     gTabTransferDirOverride = [base stringByAppendingPathComponent:@"transfer"];
     AppDelegate *d = [[AppDelegate alloc] init];
     app.delegate = d;
-    [d applicationDidFinishLaunching:nil];
+    [d applicationDidFinishLaunching:[NSNotification notificationWithName:@"NppMacTestLaunch" object:nil]];
     [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.25]];
     // Two files on the command line: left + right pane visible, compare active.
     BOOL windowOk = d.window != nil && d.window.isVisible && d.leftEditors.count == 1 &&
