@@ -17022,8 +17022,12 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   }
   for (NSDictionary *t in tabs) {
     if (![t isKindOfClass:[NSDictionary class]]) continue;
-    BOOL left = [t[@"side"] integerValue] == 0;
+    id sideValue = t[@"side"];
+    BOOL left = ![sideValue isKindOfClass:[NSNumber class]] || [sideValue integerValue] == 0;
     NSString *path = [t[@"path"] isKindOfClass:[NSString class]] ? t[@"path"] : @"";
+    id encodingValue = t[@"encoding"];
+    int encoding = [encodingValue isKindOfClass:[NSNumber class]] ? [encodingValue intValue]
+                                                                   : kEncUTF8;
     if (!IsValidRecoveryBufferName(t[@"buffer"])) continue;
     std::string buf = ReadRecoveryBuffer(t[@"buffer"]);
     NSString *text = [[NSString alloc] initWithBytes:buf.data()
@@ -17077,7 +17081,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
     }
     if (!ed) continue;
     [ed setString:text];
-    [self setEncoding:[t[@"encoding"] intValue] forEditor:ed];
+    [self setEncoding:encoding forEditor:ed];
     MarkEditorModified(ed);
     [ed message:SCI_COLOURISE wParam:0 lParam:(sptr_t)-1];
     [self updateTabLabelForEditor:ed modified:YES];
@@ -19847,6 +19851,28 @@ static int RunRecoveryTest(void) {
     ]};
     bufferNameOk = bufferNameOk && [d2 restoreRecoveryManifest:badManifest] &&
                    d2.leftEditors.count == 1 && d2.rightEditors.count == 1;
+    // Non-numeric side/encoding values fall back safely instead of raising an
+    // unrecognized-selector exception.
+    NSData *typedData = [@"typed fallback\n" dataUsingEncoding:NSUTF8StringEncoding];
+    WriteRecoverySnapshot(@[@{@"side" : @0, @"path" : @"", @"label" : @"x",
+                              @"encoding" : @(kEncUTF8), @"data" : typedData}]);
+    NSDictionary *badTypes = @{@"tabs" : @[
+      @{@"side" : @[], @"path" : @"", @"label" : @"x", @"encoding" : @{},
+        @"buffer" : @"buf_0.txt"}
+    ]};
+    AppDelegate *d4 = [[AppDelegate alloc] init];
+    d4.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d4.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d4.leftEditors = [NSMutableArray array];
+    d4.rightEditors = [NSMutableArray array];
+    d4.leftPaths = [NSMutableArray array];
+    d4.rightPaths = [NSMutableArray array];
+    d4.leftEncodings = [NSMutableArray array];
+    d4.rightEncodings = [NSMutableArray array];
+    BOOL typeOk = [d4 restoreRecoveryManifest:badTypes] && d4.leftEditors.count == 1 &&
+                  d4.rightEditors.count == 0 &&
+                  StringOfView(d4.leftEditors[0]) == "typed fallback\n" &&
+                  [d4 encodingOfEditor:d4.leftEditors[0]] == kEncUTF8;
     // A clean state removes any recovery snapshot.
     AppDelegate *d3 = [[AppDelegate alloc] init];
     d3.leftEditors = [NSMutableArray array];
@@ -19871,10 +19897,11 @@ static int RunRecoveryTest(void) {
     [Prefs() synchronize];
     gRecoveryDirOverride = savedOverride;
     [fm removeItemAtPath:dir error:nil];
-    BOOL ok = snapOk && permsOk && bufferNameOk && restoreOk && cleanOk;
-    std::printf("RECOVERYTEST snapshot=%d/%lu perms=%d buffer=%d restore=%d clean=%d ok=%d\n",
+    BOOL ok = snapOk && permsOk && bufferNameOk && typeOk && restoreOk && cleanOk;
+    std::printf("RECOVERYTEST snapshot=%d/%lu perms=%d buffer=%d types=%d restore=%d clean=%d ok=%d\n",
                 snapOk ? 1 : 0, (unsigned long)mtabs.count, permsOk ? 1 : 0,
-                bufferNameOk ? 1 : 0, restoreOk ? 1 : 0, cleanOk ? 1 : 0, ok ? 1 : 0);
+                bufferNameOk ? 1 : 0, typeOk ? 1 : 0, restoreOk ? 1 : 0,
+                cleanOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

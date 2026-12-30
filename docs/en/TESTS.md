@@ -98,7 +98,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 |---|---|
 | `--sessiontest` | Save/restore session |
 | `--namedsessiontest` | Named sessions |
-| `--recoverytest` | Crash recovery snapshot incl. file permissions (`0700`/`0600`) and `buffer` field validation (type, path traversal) |
+| `--recoverytest` | Crash recovery snapshot incl. file permissions (`0700`/`0600`) and `buffer`/`side`/`encoding` validation (type, path traversal) |
 | `--multiwindowtest` | New-window arguments, secondary instance does not write session, real `open -n` launch |
 | `--gittest` | Git repo, status, stage+commit, failure case |
 | `--ftptest` | FTP URL/config/escaping, credentials 0600, curl arguments |
