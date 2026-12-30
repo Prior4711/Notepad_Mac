@@ -2695,10 +2695,26 @@ static NSDictionary *ReadRecoveryManifest(void) {
   return obj;
 }
 
-static std::string ReadRecoveryBuffer(NSString *bufferName) {
-  if (bufferName.length == 0) return "";
-  NSData *d = [NSData dataWithContentsOfFile:
-                         [RecoveryDirectory() stringByAppendingPathComponent:bufferName]];
+// Recovery manifests are plain local JSON; accept only the exact names written
+// by WriteRecoverySnapshot ("buf_<digits>.txt") and no path components.
+static BOOL IsValidRecoveryBufferName(id name) {
+  if (![name isKindOfClass:[NSString class]]) return NO;
+  NSString *s = (NSString *)name;
+  if (s.length < 9 || ![s hasPrefix:@"buf_"] || ![s hasSuffix:@".txt"]) return NO;
+  NSRange digits = NSMakeRange(4, s.length - 8);
+  NSCharacterSet *nonDigits = [[NSCharacterSet characterSetWithCharactersInString:
+      @"0123456789"] invertedSet];
+  return [s rangeOfCharacterFromSet:nonDigits options:0 range:digits].location == NSNotFound;
+}
+
+static std::string ReadRecoveryBuffer(id bufferName) {
+  if (!IsValidRecoveryBufferName(bufferName)) return "";
+  NSString *name = (NSString *)bufferName;
+  NSString *dir = [RecoveryDirectory() stringByStandardizingPath];
+  NSString *prefix = [dir hasSuffix:@"/"] ? dir : [dir stringByAppendingString:@"/"];
+  NSString *path = [[dir stringByAppendingPathComponent:name] stringByStandardizingPath];
+  if (![path hasPrefix:prefix]) return "";
+  NSData *d = [NSData dataWithContentsOfFile:path];
   if (!d) return "";
   return std::string((const char *)d.bytes, d.length);
 }
@@ -16981,6 +16997,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
     if (![t isKindOfClass:[NSDictionary class]]) continue;
     BOOL left = [t[@"side"] integerValue] == 0;
     NSString *path = [t[@"path"] isKindOfClass:[NSString class]] ? t[@"path"] : @"";
+    if (!IsValidRecoveryBufferName(t[@"buffer"])) continue;
     std::string buf = ReadRecoveryBuffer(t[@"buffer"]);
     NSString *text = [[NSString alloc] initWithBytes:buf.data()
                                              length:buf.size()
@@ -19755,6 +19772,15 @@ static int RunRecoveryTest(void) {
     BOOL permsOk = (dirAttrs.filePosixPermissions & 0777) == 0700 &&
                    (bufAttrs.filePosixPermissions & 0777) == 0600 &&
                    (manAttrs.filePosixPermissions & 0777) == 0600;
+    BOOL bufferNameOk = IsValidRecoveryBufferName(@"buf_0.txt") &&
+                        IsValidRecoveryBufferName(@"buf_12.txt") &&
+                        !IsValidRecoveryBufferName(@123) &&
+                        !IsValidRecoveryBufferName(@"../manifest.json") &&
+                        !IsValidRecoveryBufferName(@"buf_0.txt/../../x") &&
+                        !IsValidRecoveryBufferName(@"buf_.txt") &&
+                        !IsValidRecoveryBufferName(@"buf_0.txt/") &&
+                        ReadRecoveryBuffer(@123).empty() &&
+                        ReadRecoveryBuffer(@"../manifest.json").empty();
     // Keep the user's automatic session untouched by this test.
     NSArray<NSString *> *sessionKeys = @[@"session.leftPaths", @"session.leftEncodings",
                                          @"session.leftSelected", @"session.rightPaths",
@@ -19785,6 +19811,14 @@ static int RunRecoveryTest(void) {
                      [d2.rightEditors[0] message:SCI_GETMODIFY] != 0 &&
                      [d2.rightPaths[0] isKindOfClass:[NSNull class]] &&
                      ReadRecoveryManifest() == nil;
+    // Malformed entries (non-string type, path traversal) are skipped, not
+    // dereferenced; valid existing panes must remain untouched.
+    NSDictionary *badManifest = @{@"tabs" : @[
+      @{@"side" : @0, @"path" : @"", @"encoding" : @0, @"buffer" : @123},
+      @{@"side" : @1, @"path" : @"", @"encoding" : @0, @"buffer" : @"../manifest.json"}
+    ]};
+    bufferNameOk = bufferNameOk && [d2 restoreRecoveryManifest:badManifest] &&
+                   d2.leftEditors.count == 1 && d2.rightEditors.count == 1;
     // A clean state removes any recovery snapshot.
     AppDelegate *d3 = [[AppDelegate alloc] init];
     d3.leftEditors = [NSMutableArray array];
@@ -19809,10 +19843,10 @@ static int RunRecoveryTest(void) {
     [Prefs() synchronize];
     gRecoveryDirOverride = savedOverride;
     [fm removeItemAtPath:dir error:nil];
-    BOOL ok = snapOk && permsOk && restoreOk && cleanOk;
-    std::printf("RECOVERYTEST snapshot=%d/%lu perms=%d restore=%d clean=%d ok=%d\n",
+    BOOL ok = snapOk && permsOk && bufferNameOk && restoreOk && cleanOk;
+    std::printf("RECOVERYTEST snapshot=%d/%lu perms=%d buffer=%d restore=%d clean=%d ok=%d\n",
                 snapOk ? 1 : 0, (unsigned long)mtabs.count, permsOk ? 1 : 0,
-                restoreOk ? 1 : 0, cleanOk ? 1 : 0, ok ? 1 : 0);
+                bufferNameOk ? 1 : 0, restoreOk ? 1 : 0, cleanOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
