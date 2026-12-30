@@ -42,7 +42,7 @@ for t in \
   --problemtest --diffoverviewtest --phase2btest --paritytest --udltest \
   --udlfoldxmltest --printpreviewtest --printtest --updatetest \
   --fifextendedtest --recordertest --workspacetest --transfertest --launchjsontest \
-  --tasktest --task2test --projecttest --summarytest --spelltest
+  --tasktest --task2test --projecttest --summarytest --spelltest --debugpausetest
 do
   check "$t" "$t"
 done

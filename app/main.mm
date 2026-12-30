@@ -15561,7 +15561,8 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
     return;
   }
   if ([ev isEqualToString:@"stopped"]) {
-    self.debugThreadId = [body[@"threadId"] integerValue];
+    id threadId = body[@"threadId"];
+    self.debugThreadId = [threadId isKindOfClass:[NSNumber class]] ? [threadId integerValue] : 0;
     self.debugPaused = YES;
     NSString *reason = body[@"reason"] ?: @"";
     self.debugStatusLabel.stringValue = [NSString stringWithFormat:@"%@ (%@)", L(@"Paused"), reason];
@@ -15619,8 +15620,27 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   } else if ([cmd isEqualToString:@"launch"]) {
     [self sendDebugConfigurationIfNeeded];
   } else if ([cmd isEqualToString:@"stackTrace"]) {
-    NSArray *frames = [body[@"stackFrames"] isKindOfClass:[NSArray class]] ? body[@"stackFrames"] : @[];
-    self.debugFrames = [frames mutableCopy];
+    NSArray *rawFrames = [body[@"stackFrames"] isKindOfClass:[NSArray class]] ? body[@"stackFrames"] : @[];
+    // DAP payloads come from an external debug adapter process. Keep only
+    // dictionaries and coerce each field to the type used by the UI helpers.
+    NSMutableArray<NSDictionary *> *frames = [NSMutableArray array];
+    for (id f in rawFrames) {
+      if (![f isKindOfClass:[NSDictionary class]]) continue;
+      NSDictionary *fd = (NSDictionary *)f;
+      id source = fd[@"source"];
+      id sourcePath = [source isKindOfClass:[NSDictionary class]]
+                          ? ((NSDictionary *)source)[@"path"] : nil;
+      id name = fd[@"name"];
+      id line = fd[@"line"];
+      id frameId = fd[@"id"];
+      [frames addObject:@{
+        @"id" : [frameId isKindOfClass:[NSNumber class]] ? frameId : @0,
+        @"name" : [name isKindOfClass:[NSString class]] ? name : @"?",
+        @"line" : [line isKindOfClass:[NSNumber class]] ? line : @0,
+        @"source" : @{@"path" : [sourcePath isKindOfClass:[NSString class]] ? sourcePath : @""}
+      }];
+    }
+    self.debugFrames = frames;
     [self.debugStackTable reloadData];
     if (frames.count) {
       NSDictionary *frame = frames[0];
@@ -15632,30 +15652,58 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
       [self refreshWatches];
       NSString *file = [frame[@"source"][@"path"] lastPathComponent] ?: @"";
       self.debugStatusLabel.stringValue =
-          [NSString stringWithFormat:@"%@: %@, %@:%@", L(@"Paused"), frame[@"name"] ?: @"",
-                                     file, frame[@"line"] ?: @0];
+          [NSString stringWithFormat:@"%@: %@, %@:%@", L(@"Paused"), frame[@"name"],
+                                     file, frame[@"line"]];
     } else {
       self.debugVariables = [NSMutableArray array];
       [self.debugVariablesTable reloadData];
     }
   } else if ([cmd isEqualToString:@"scopes"]) {
-    NSArray *scopes = [body[@"scopes"] isKindOfClass:[NSArray class]] ? body[@"scopes"] : @[];
+    NSArray *rawScopes = [body[@"scopes"] isKindOfClass:[NSArray class]] ? body[@"scopes"] : @[];
     NSDictionary *chosen = nil;
-    for (NSDictionary *s in scopes)
-      if ([s[@"name"] isEqualToString:@"Locals"]) { chosen = s; break; }
-    if (!chosen) {
-      for (NSDictionary *s in scopes)
-        if (![s[@"expensive"] boolValue]) { chosen = s; break; }
+    for (id s in rawScopes) {
+      if (![s isKindOfClass:[NSDictionary class]]) continue;
+      NSDictionary *sd = (NSDictionary *)s;
+      id name = sd[@"name"];
+      if ([name isKindOfClass:[NSString class]] && [name isEqualToString:@"Locals"]) {
+        chosen = sd;
+        break;
+      }
     }
-    if (chosen)
+    if (!chosen) {
+      for (id s in rawScopes) {
+        if (![s isKindOfClass:[NSDictionary class]]) continue;
+        NSDictionary *sd = (NSDictionary *)s;
+        id expensive = sd[@"expensive"];
+        if (![expensive isKindOfClass:[NSNumber class]] || ![expensive boolValue]) {
+          chosen = sd;
+          break;
+        }
+      }
+    }
+    if (chosen) {
+      id ref = chosen[@"variablesReference"];
       [self.dap sendRequest:@"variables"
-                  arguments:@{@"variablesReference" : chosen[@"variablesReference"] ?: @0}];
+                  arguments:@{@"variablesReference" :
+                                  ([ref isKindOfClass:[NSNumber class]] ? ref : @0)}];
+    }
   } else if ([cmd isEqualToString:@"variables"]) {
-    NSArray *vars = [body[@"variables"] isKindOfClass:[NSArray class]] ? body[@"variables"] : @[];
+    NSArray *rawVars = [body[@"variables"] isKindOfClass:[NSArray class]] ? body[@"variables"] : @[];
     NSMutableArray<NSDictionary *> *filtered = [NSMutableArray array];
-    for (NSDictionary *v in vars) {
-      if ([v[@"name"] isEqualToString:@"special variables"]) continue;  // debugpy internal
-      [filtered addObject:v];
+    for (id v in rawVars) {
+      if (![v isKindOfClass:[NSDictionary class]]) continue;
+      NSDictionary *vd = (NSDictionary *)v;
+      id name = vd[@"name"];
+      if ([name isKindOfClass:[NSString class]] &&
+          [name isEqualToString:@"special variables"]) continue;  // debugpy internal
+      id value = vd[@"value"];
+      id type = vd[@"type"];
+      [filtered addObject:@{
+        @"name" : [name isKindOfClass:[NSString class]] ? name : @"",
+        @"value" : [value isKindOfClass:[NSString class]] ? value
+                   : (value ? [value description] : @""),
+        @"type" : [type isKindOfClass:[NSString class]] ? type : @""
+      }];
     }
     self.debugVariables = filtered;
     [self.debugVariablesTable reloadData];
@@ -15664,9 +15712,12 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
       self.debugPausePending = NO;
       NSArray *threads = [body[@"threads"] isKindOfClass:[NSArray class]] ? body[@"threads"] : @[];
       if (threads.count && [threads[0] isKindOfClass:[NSDictionary class]]) {
-        self.debugThreadId = [threads[0][@"id"] integerValue];
-        if (self.dap)
-          [self.dap sendRequest:@"pause" arguments:@{@"threadId" : @(self.debugThreadId)}];
+        id threadId = ((NSDictionary *)threads[0])[@"id"];
+        if ([threadId isKindOfClass:[NSNumber class]]) {
+          self.debugThreadId = [threadId integerValue];
+          if (self.dap)
+            [self.dap sendRequest:@"pause" arguments:@{@"threadId" : @(self.debugThreadId)}];
+        }
       }
     }
   } else if ([cmd isEqualToString:@"evaluate"]) {
@@ -20465,6 +20516,38 @@ static int RunDebugPauseTest(void) {
                            @"request_seq" : @1, @"success" : @YES,
                            @"body" : @{@"threads" : @[@{@"id" : @42, @"name" : @"main"}]}}];
     BOOL threadsOk = d.debugThreadId == 42 && !d.debugPausePending;
+    // Malformed DAP arrays/fields from an adapter must be filtered, not crash.
+    d.debugPausePending = YES;
+    [d handleDapResponse:@{@"type" : @"response", @"command" : @"threads",
+                           @"success" : @YES, @"body" : @{@"threads" : @[@{@"id" : @{}}]}}];
+    BOOL badThreadsOk = !d.debugPausePending && d.debugThreadId == 42;
+    [d handleDapResponse:@{@"type" : @"response", @"command" : @"stackTrace",
+                           @"success" : @YES,
+                           @"body" : @{@"stackFrames" : @[
+                             @"not a frame",
+                             @{@"id" : @7, @"name" : @123, @"line" : @{}, @"source" : @"bad"}
+                           ]}}];
+    BOOL framesOk = d.debugFrames.count == 1 &&
+                    [d.debugFrames[0][@"id"] integerValue] == 7 &&
+                    [d.debugFrames[0][@"name"] isEqualToString:@"?"] &&
+                    [d.debugFrames[0][@"source"][@"path"] isEqualToString:@""];
+    [d handleDapResponse:@{@"type" : @"response", @"command" : @"scopes",
+                           @"success" : @YES,
+                           @"body" : @{@"scopes" : @[
+                             @1, @{@"name" : @[], @"expensive" : @{}},
+                             @{@"name" : @"Locals", @"variablesReference" : @{}}
+                           ]}}];
+    [d handleDapResponse:@{@"type" : @"response", @"command" : @"variables",
+                           @"success" : @YES,
+                           @"body" : @{@"variables" : @[
+                             @"not a variable",
+                             @{@"name" : @[], @"value" : @42, @"type" : @YES}
+                           ]}}];
+    BOOL varsOk = d.debugVariables.count == 1 &&
+                  [d.debugVariables[0][@"name"] isEqualToString:@""] &&
+                  [d.debugVariables[0][@"value"] isEqualToString:@"42"] &&
+                  [d.debugVariables[0][@"type"] isEqualToString:@""];
+    BOOL dapSafeOk = badThreadsOk && framesOk && varsOk;
     // Button enable states while running vs. paused.
     NSButton *cont = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)];
     NSButton *step = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 10, 10)];
@@ -20485,10 +20568,10 @@ static int RunDebugPauseTest(void) {
     d.debugRunning = NO;
     [d syncDebugButtons];
     BOOL stoppedState = !pause.enabled && !cont.enabled && !stop.enabled;
-    BOOL ok = threadsOk && runningState && pausedState && stoppedState;
-    std::printf("DEBUGPAUSETEST threads=%d running=%d paused=%d stopped=%d ok=%d\n",
-                threadsOk ? 1 : 0, runningState ? 1 : 0, pausedState ? 1 : 0,
-                stoppedState ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = threadsOk && dapSafeOk && runningState && pausedState && stoppedState;
+    std::printf("DEBUGPAUSETEST threads=%d safe=%d running=%d paused=%d stopped=%d ok=%d\n",
+                threadsOk ? 1 : 0, dapSafeOk ? 1 : 0, runningState ? 1 : 0,
+                pausedState ? 1 : 0, stoppedState ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
