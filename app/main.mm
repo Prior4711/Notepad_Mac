@@ -7227,7 +7227,7 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 }
 @end
 
-@interface AppDelegate : NSObject <NSApplicationDelegate, NSTabViewDelegate, NSMenuDelegate, NSTableViewDelegate, NSTableViewDataSource, NSOutlineViewDelegate, NSOutlineViewDataSource, NSSplitViewDelegate> {
+@interface AppDelegate : NSObject <NSApplicationDelegate, NSTabViewDelegate, NSMenuDelegate, NSMenuItemValidation, NSTableViewDelegate, NSTableViewDataSource, NSOutlineViewDelegate, NSOutlineViewDataSource, NSSplitViewDelegate> {
   std::vector<DiffOp> _diffOps;
   std::vector<std::pair<int, int>> _diffPositions;
   int _diffNavIndex;
@@ -7271,9 +7271,6 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 @property(nonatomic, strong) ScintillaView *leftEditor;   // selected tab, left pane
 @property(nonatomic, strong) ScintillaView *rightEditor;  // selected tab, right pane
 @property(nonatomic, strong) NSTextField *findField;
-@property(nonatomic, strong) NSButton *compareButton;
-@property(nonatomic, strong) NSButton *nextDiffButton;
-@property(nonatomic, strong) NSButton *prevDiffButton;
 @property(nonatomic, strong) NSButton *selectionCheckbox;
 @property(nonatomic, strong) NSButton *extendedCheckbox;
 @property(nonatomic, strong) NSTextField *replaceField;
@@ -7789,11 +7786,6 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 }
 
 - (void)updatePaneVisibility {
-  // Compare controls only make sense while both panes hold a document.
-  BOOL canCompare = self.leftEditor != nil && self.rightEditor != nil;
-  self.compareButton.enabled = canCompare;
-  self.nextDiffButton.enabled = canCompare;
-  self.prevDiffButton.enabled = canCompare;
   NSView *rp = self.rightPane;
   if (!rp) return;
   BOOL show = [self shouldShowRightPane];
@@ -7801,6 +7793,20 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
   if (wasHidden == !show) return;
   rp.hidden = !show;
   [self layoutEditorSplitForVisible:show];
+}
+
+// Compare actions live under Tools > Compare; enable them only when both panes
+// hold a document and (for navigation) a comparison with differences exists.
+- (BOOL)validateMenuItem:(NSMenuItem *)menuItem {
+  if (menuItem.menu == self.compareMenu) {
+    SEL action = menuItem.action;
+    BOOL canCompare = self.leftEditor != nil && self.rightEditor != nil;
+    if (action == @selector(runCompare:)) return canCompare;
+    if (action == @selector(nextDiff:) || action == @selector(previousDiff:))
+      return canCompare && self.comparePositionCount > 0;
+    if (action == @selector(clearCompare:)) return self.compareActive;
+  }
+  return YES;
 }
 
 - (void)toggleHorizontalSplit:(id)sender {
@@ -18323,12 +18329,6 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   self.extendedCheckbox.frame = NSMakeRect(x, 6, 82, 20);
   [bar addSubview:self.extendedCheckbox];
   x += 86;
-  self.compareButton = addButton(@"Compare", @selector(runCompare:), 84);
-  self.nextDiffButton = addButton(@"Next Diff", @selector(nextDiff:), 80);
-  self.prevDiffButton = addButton(@"Prev Diff", @selector(previousDiff:), 80);
-  self.compareButton.enabled = NO;
-  self.nextDiffButton.enabled = NO;
-  self.prevDiffButton.enabled = NO;
   [content addSubview:bar];
 
   // Split view: left/right pane containers, each holding a tab view.
@@ -22335,20 +22335,31 @@ static int RunPhase2BTest(void) {
     [split addArrangedSubview:rp];
     d.editorSplit = split;
     d.rightPane = rp;
-    d.compareButton = [NSButton new];
-    d.nextDiffButton = [NSButton new];
-    d.prevDiffButton = [NSButton new];
+    d.compareMenu = [[NSMenu alloc] init];
+    NSMenuItem *cmpItem = [[NSMenuItem alloc] initWithTitle:@"Compare"
+                                                     action:@selector(runCompare:)
+                                              keyEquivalent:@""];
+    NSMenuItem *nextItem = [[NSMenuItem alloc] initWithTitle:@"Next Difference"
+                                                      action:@selector(nextDiff:)
+                                               keyEquivalent:@""];
+    NSMenuItem *prevItem = [[NSMenuItem alloc] initWithTitle:@"Previous Difference"
+                                                      action:@selector(previousDiff:)
+                                               keyEquivalent:@""];
+    [d.compareMenu addItem:cmpItem];
+    [d.compareMenu addItem:nextItem];
+    [d.compareMenu addItem:prevItem];
     [d ensurePlaceholderEditorInPane:YES];
-    BOOL disabledSingle = !d.compareButton.enabled && !d.nextDiffButton.enabled &&
-                          !d.prevDiffButton.enabled;
+    BOOL disabledSingle = ![d validateMenuItem:cmpItem] && ![d validateMenuItem:nextItem] &&
+                          ![d validateMenuItem:prevItem];
     [d openPaths:@[ tracked ] primaryPaneLeft:YES];
-    BOOL stillDisabled = !d.compareButton.enabled;
+    BOOL stillDisabled = ![d validateMenuItem:cmpItem];
     [d openPaths:@[ fresh ] primaryPaneLeft:YES];
-    BOOL enabledCompare = d.compareButton.enabled && d.nextDiffButton.enabled &&
-                          d.prevDiffButton.enabled && d.compareActive;
+    BOOL enabledCompare = [d validateMenuItem:cmpItem] && [d validateMenuItem:nextItem] &&
+                          [d validateMenuItem:prevItem] && d.compareActive;
     [d removeEditor:d.rightEditors[0] fromPaneLeft:NO];
-    BOOL disabledAfterCollapse = !d.compareButton.enabled && !d.nextDiffButton.enabled &&
-                                 !d.prevDiffButton.enabled && !d.compareActive;
+    BOOL disabledAfterCollapse = ![d validateMenuItem:cmpItem] &&
+                                 ![d validateMenuItem:nextItem] &&
+                                 ![d validateMenuItem:prevItem] && !d.compareActive;
     BOOL buttonsOk = disabledSingle && stillDisabled && enabledCompare && disabledAfterCollapse;
     // Branch cache: first lookup fills it, refresh picks up a branch switch.
     NSString *b1 = [d gitBranchForRoot:root refresh:YES];
@@ -22379,9 +22390,11 @@ static int RunPhase2BTest(void) {
     [split2 addArrangedSubview:rp2];
     d2.editorSplit = split2;
     d2.rightPane = rp2;
-    d2.compareButton = [NSButton new];
-    d2.nextDiffButton = [NSButton new];
-    d2.prevDiffButton = [NSButton new];
+    d2.compareMenu = [[NSMenu alloc] init];
+    NSMenuItem *cmpItem2 = [[NSMenuItem alloc] initWithTitle:@"Compare"
+                                                      action:@selector(runCompare:)
+                                               keyEquivalent:@""];
+    [d2.compareMenu addItem:cmpItem2];
     ScintillaView *ed = [d2 addEditorToTabView:d2.leftTabView
                                        editors:d2.leftEditors
                                          paths:d2.leftPaths
@@ -22395,7 +22408,7 @@ static int RunPhase2BTest(void) {
     BOOL untrackedOk = d2.rightEditors.count == 1 && d2.leftEditors.count == 1 &&
                        [d2.rightPaths[0] isKindOfClass:[NSNull class]] &&
                        StringOfView(d2.rightEditors[0]).empty() && d2.compareActive &&
-                       d2.comparePositionCount == 2 && d2.compareButton.enabled &&
+                       d2.comparePositionCount == 2 && [d2 validateMenuItem:cmpItem2] &&
                        [[d2.rightTabView tabViewItemAtIndex:0].label containsString:@"("] &&
                        CountMarkerLines(ed, kMarkerRemoved) == 2;
     [fm removeItemAtPath:dir error:nil];
@@ -23392,24 +23405,31 @@ static int RunGuiSmokeTest(NSString *file1, NSString *file2) {
     app.delegate = d;
     [d applicationDidFinishLaunching:[NSNotification notificationWithName:@"NppMacTestLaunch" object:nil]];
     [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.25]];
+    NSMenuItem *cmpItem = nil;
+    NSMenuItem *nextItem = nil;
+    for (NSMenuItem *it in d.compareMenu.itemArray) {
+      if (it.action == @selector(runCompare:)) cmpItem = it;
+      if (it.action == @selector(nextDiff:)) nextItem = it;
+    }
     // Two files on the command line: left + right pane visible, compare active.
     BOOL windowOk = d.window != nil && d.window.isVisible && d.leftEditors.count == 1 &&
                     d.rightEditors.count == 1 &&
                     [d.leftPaths[0] isEqualToString:file1] &&
                     [d.rightPaths[0] isEqualToString:file2] &&
-                    !d.rightPane.hidden && d.compareActive &&
-                    d.compareButton.enabled && d.compareButton.window != nil;
+                    !d.rightPane.hidden && d.compareActive && cmpItem != nil &&
+                    [d validateMenuItem:cmpItem] && nextItem != nil &&
+                    [d validateMenuItem:nextItem];
     // Closing the last right tab collapses the pane and disables Compare.
     [d removeEditor:d.rightEditors[0] fromPaneLeft:NO];
     BOOL collapseOk = d.rightEditors.count == 0 && d.rightPane.hidden &&
-                      !d.compareActive && !d.compareButton.enabled &&
-                      !d.nextDiffButton.enabled;
-    // Open second file again -> right pane appears, compare starts, buttons enabled.
+                      !d.compareActive && cmpItem != nil && ![d validateMenuItem:cmpItem] &&
+                      nextItem != nil && ![d validateMenuItem:nextItem];
+    // Open second file again -> right pane appears, compare starts, menu enabled.
     [d openPaths:@[ file2 ] primaryPaneLeft:YES];
     [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.15]];
     BOOL compareOk = d.rightEditors.count == 1 && !d.rightPane.hidden &&
-                     d.compareActive && d.compareButton.enabled &&
-                     d.nextDiffButton.enabled;
+                     d.compareActive && cmpItem != nil && [d validateMenuItem:cmpItem] &&
+                     nextItem != nil && [d validateMenuItem:nextItem];
     // Toggle horizontal split via the menu action, then back.
     [d toggleHorizontalSplit:nil];
     BOOL hsplitOk = !d.editorSplit.vertical;

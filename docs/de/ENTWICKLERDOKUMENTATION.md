@@ -75,7 +75,10 @@ Standardmäßig ist der rechte Bereich leer und `rightPane.hidden == YES`
 (`shouldShowRightPane` prüft `rightEditors.count > 0`). Beim Öffnen wählt
 `nextOpenGoesToLeftWithPreferred:` den Bereich: erste Datei links, zweite
 rechts, danach die explizit gewünschte Seite. `updatePaneVisibility` blendet den
-rechten Bereich ein/aus, setzt die Compare-Buttons und layoutet den Split.
+rechten Bereich ein/aus und layoutet den Split. Die Compare-Funktionen liegen
+ausschließlich unter Werkzeuge → Compare; `validateMenuItem:` (Conformance
+`NSMenuItemValidation`) aktiviert Compare Left / Right nur bei zwei Bereichen
+und die Diff-Navigation nur bei vorhandenen Unterschieden.
 Sessions mit nur rechten Dateien werden durch `NormalizeSessionDictionary` nach
 links migriert.
 

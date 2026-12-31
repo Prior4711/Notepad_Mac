@@ -84,7 +84,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--livecomparetest` | Live update while typing, timer, clear |
 | `--twopanetest` | Single-pane default, second file right, same file additionally on the right (no duplicate in the same pane), collapse, sessions |
 | `--swapviewstest` | Swap views, single-pane no-op |
-| `--phase2btest` | Compare buttons, Git branch cache, untracked diff |
+| `--phase2btest` | Compare menu validation (Tools → Compare), Git branch cache, untracked diff |
 | `--paritytest` | Lexer expansion, UDL expansion, horizontal split, print preview, tab reorder, extended search |
 | `--themetest <in>` | Themes, caret line color, lexer colors |
 | `--lexercolortest` | Lexer color mapping |

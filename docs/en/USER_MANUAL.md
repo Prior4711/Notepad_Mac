@@ -28,7 +28,7 @@ The app is built as a local bundle and started directly:
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
   **Compare**, Git/FTP), Macro, Window, Help.
 - **Top find bar:** Find, Replace, Match Case, Regex, Whole Word, In Selection,
-  Extended, Compare, Next Diff, Prev Diff.
+  and Extended. Compare actions live under **Tools → Compare**.
 - **Tabs:** one tab strip per pane; drag horizontally to reorder. Dragging into the
   other pane moves the tab there (right half opens a collapsed right pane), and
   dropping onto another Notepad++ window transfers the tab with its unsaved
@@ -89,8 +89,11 @@ The app is built as a local bundle and started directly:
 - Opening a second file shows the right pane and starts the comparison.
 - Markers: added (green), removed (red), changed (yellow), moved (orange);
   character-level diff inside changed lines.
-- **Compare bar:** Compare, Next Diff, Prev Diff; options for case, whitespace,
-  empty lines, moved lines.
+- **Tools → Compare:** Compare Left / Right, Clear Compare, Next Difference,
+  Previous Difference, Synchronized Scrolling, Diff Overview, and options for
+  case, whitespace, empty lines, and moved lines. Compare entries are enabled
+  only when both panes contain a document; diff navigation additionally
+  requires existing differences.
 - **Live:** edits update markers and Diff Overview after about 0.25 s without
   moving the caret or scroll position.
 - Tab switches, closing tabs, and **View → Swap Views** keep the comparison

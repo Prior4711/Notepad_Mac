@@ -74,8 +74,11 @@ By default the right pane is empty and `rightPane.hidden == YES`
 (`shouldShowRightPane` checks `rightEditors.count > 0`). When opening files,
 `nextOpenGoesToLeftWithPreferred:` selects the pane: first file left, second
 right, afterwards the explicitly requested side. `updatePaneVisibility`
-shows/hides the right pane, updates compare buttons, and lays out the split.
-Sessions containing only right-pane files are migrated to the left via
+shows/hides the right pane and lays out the split. The compare functions live
+only under Tools → Compare; `validateMenuItem:` (conforming to
+`NSMenuItemValidation`) enables Compare Left / Right only when both panes hold a
+document and diff navigation only when differences exist. Sessions containing
+only right-pane files are migrated to the left via
 `NormalizeSessionDictionary`.
 
 ### Split Layout

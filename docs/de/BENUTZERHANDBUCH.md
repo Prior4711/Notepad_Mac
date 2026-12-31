@@ -30,7 +30,8 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
   Werkzeuge (mit **Compare**, Git/FTP), Makro, Fenster, Hilfe.
 - **Suchleiste oben:** Suchen, Ersetzen, Match Case, Regex, Whole Word,
-  In Selection, Erweitert, Compare, Next Diff, Prev Diff.
+  In Selection und Erweitert. Die Compare-Funktionen liegen unter
+  **Werkzeuge → Compare**.
 - **Tabs:** ein Tab-Streifen pro Bereich; Tabs per Drag horizontal umsortieren.
   Ziehen in den anderen Bereich verschiebt das Tab dorthin (bei zugeklapptem
   rechten Bereich in die rechte Fensterhälfte), Ziehen auf ein anderes
@@ -92,8 +93,11 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 - Zweite Datei öffnen → rechter Bereich erscheint, Vergleich startet.
 - Markierungen: hinzugefügt (grün), entfernt (rot), geändert (gelb),
   verschoben (orange); Zeichen-Diff innerhalb geänderter Zeilen.
-- **Compare-Leiste:** Compare, Next Diff, Prev Diff; Optionen für
-  Groß/Klein, Leerzeichen, leere Zeilen, verschobene Zeilen.
+- **Werkzeuge → Compare:** Compare Left / Right, Clear Compare, Next
+  Difference, Previous Difference, Synchronized Scrolling, Diff Overview sowie
+  Optionen für Groß/Klein, Leerzeichen, leere Zeilen und verschobene Zeilen.
+  Die Compare-Einträge sind nur aktiv, wenn beide Bereiche ein Dokument
+  enthalten; die Diff-Navigation zusätzlich nur, wenn Unterschiede vorhanden sind.
 - **Live:** Änderungen beim Tippen aktualisieren Markierungen und Diff Overview
   nach ca. 0,25 s, ohne Cursor/Scroll zu verschieben.
 - Tab-Wechsel, Tab-Schließen und **Ansicht → Ansichten tauschen** behalten den
