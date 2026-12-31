@@ -835,13 +835,23 @@ struct ThemeColors {
   BOOL dark;
 };
 
-static ThemeColors BuiltinLightTheme(void) {
+static ThemeColors MakeBuiltinTheme(const char *bg, const char *fg, const char *caret,
+                                    const char *selBack, const char *comment,
+                                    const char *keyword, const char *number,
+                                    const char *stringCol, const char *character,
+                                    const char *operatorCol, const char *preproc, BOOL dark) {
   ThemeColors t;
-  t.bg = "#FFFFFF"; t.fg = "#000000"; t.caret = "#000000"; t.selBack = "#B5D5FF";
-  t.comment = "#008000"; t.keyword = "#0000FF"; t.number = "#FF0000";
-  t.stringCol = "#A31515"; t.character = "#A31515"; t.operatorCol = "#000000";
-  t.preproc = "#0000FF"; t.dark = NO;
+  t.bg = bg; t.fg = fg; t.caret = caret; t.selBack = selBack;
+  t.comment = comment; t.keyword = keyword; t.number = number;
+  t.stringCol = stringCol; t.character = character; t.operatorCol = operatorCol;
+  t.preproc = preproc; t.dark = dark;
   return t;
+}
+
+static ThemeColors BuiltinLightTheme(void) {
+  return MakeBuiltinTheme("#FFFFFF", "#000000", "#000000", "#B5D5FF",
+                          "#008000", "#0000FF", "#FF0000",
+                          "#A31515", "#A31515", "#000000", "#0000FF", NO);
 }
 
 static BOOL IsDarkHexColor(const std::string &hex) {
@@ -853,22 +863,50 @@ static BOOL IsDarkHexColor(const std::string &hex) {
 
 static ThemeColors ThemeForName(NSString *name) {
   name = NormalizeThemeName(name);
-  if ([name isEqualToString:@"Dark"]) {
-    ThemeColors t;
-    t.bg = "#1E1E1E"; t.fg = "#D4D4D4"; t.caret = "#FFFFFF"; t.selBack = "#264F78";
-    t.comment = "#6A9955"; t.keyword = "#569CD6"; t.number = "#B5CEA8";
-    t.stringCol = "#CE9178"; t.character = "#CE9178"; t.operatorCol = "#D4D4D4";
-    t.preproc = "#C586C0"; t.dark = YES;
-    return t;
-  }
-  if ([name isEqualToString:@"Solarized Dark"]) {
-    ThemeColors t;
-    t.bg = "#002B36"; t.fg = "#839496"; t.caret = "#93A1A1"; t.selBack = "#073642";
-    t.comment = "#586E75"; t.keyword = "#859900"; t.number = "#2AA198";
-    t.stringCol = "#2AA198"; t.character = "#2AA198"; t.operatorCol = "#839496";
-    t.preproc = "#CB4B16"; t.dark = YES;
-    return t;
-  }
+  if ([name isEqualToString:@"Dark"])
+    return MakeBuiltinTheme("#1E1E1E", "#D4D4D4", "#FFFFFF", "#264F78",
+                            "#6A9955", "#569CD6", "#B5CEA8",
+                            "#CE9178", "#CE9178", "#D4D4D4", "#C586C0", YES);
+  if ([name isEqualToString:@"Monokai"])
+    return MakeBuiltinTheme("#272822", "#F8F8F2", "#F8F8F0", "#49483E",
+                            "#75715E", "#F92672", "#AE81FF",
+                            "#E6DB74", "#E6DB74", "#F8F8F2", "#A6E22E", YES);
+  if ([name isEqualToString:@"Dracula"])
+    return MakeBuiltinTheme("#282A36", "#F8F8F2", "#F8F8F2", "#44475A",
+                            "#6272A4", "#FF79C6", "#BD93F9",
+                            "#F1FA8C", "#F1FA8C", "#FF79C6", "#FFB86C", YES);
+  if ([name isEqualToString:@"Nord"])
+    return MakeBuiltinTheme("#2E3440", "#D8DEE9", "#D8DEE9", "#434C5E",
+                            "#616E88", "#81A1C1", "#B48EAD",
+                            "#A3BE8C", "#A3BE8C", "#81A1C1", "#D08770", YES);
+  if ([name isEqualToString:@"One Dark"])
+    return MakeBuiltinTheme("#282C34", "#ABB2BF", "#528BFF", "#3E4451",
+                            "#5C6370", "#C678DD", "#D19A66",
+                            "#98C379", "#98C379", "#56B6C2", "#E06C75", YES);
+  if ([name isEqualToString:@"Gruvbox Dark"])
+    return MakeBuiltinTheme("#282828", "#EBDBB2", "#FE8019", "#504945",
+                            "#928374", "#FB4934", "#D3869B",
+                            "#B8BB26", "#B8BB26", "#FE8019", "#8EC07C", YES);
+  if ([name isEqualToString:@"Tokyo Night"])
+    return MakeBuiltinTheme("#1A1B26", "#C0CAF5", "#C0CAF5", "#33467C",
+                            "#565F89", "#BB9AF7", "#FF9E64",
+                            "#9ECE6A", "#9ECE6A", "#89DDFF", "#7AA2F7", YES);
+  if ([name isEqualToString:@"Solarized Dark"])
+    return MakeBuiltinTheme("#002B36", "#839496", "#93A1A1", "#073642",
+                            "#586E75", "#859900", "#2AA198",
+                            "#2AA198", "#2AA198", "#839496", "#CB4B16", YES);
+  if ([name isEqualToString:@"Solarized Light"])
+    return MakeBuiltinTheme("#FDF6E3", "#657B83", "#586E75", "#EEE8D5",
+                            "#93A1A1", "#859900", "#2AA198",
+                            "#2AA198", "#2AA198", "#657B83", "#CB4B16", NO);
+  if ([name isEqualToString:@"GitHub Light"])
+    return MakeBuiltinTheme("#FFFFFF", "#24292F", "#24292F", "#B6D7FF",
+                            "#6E7781", "#CF222E", "#0550AE",
+                            "#0A3069", "#0A3069", "#24292F", "#8250DF", NO);
+  if ([name isEqualToString:@"Gruvbox Light"])
+    return MakeBuiltinTheme("#FBF1C7", "#3C3836", "#AF3A03", "#D5C4A1",
+                            "#928374", "#9D0006", "#8F3F71",
+                            "#79740E", "#79740E", "#AF3A03", "#427B58", NO);
   if ([name isEqualToString:@"Light"]) return BuiltinLightTheme();
   // Custom theme: <themes dir>/<name>.theme with key=value lines.
   ThemeColors t = BuiltinLightTheme();
@@ -918,7 +956,9 @@ static BOOL ThemeIsDark(void) {
 
 static NSArray<NSString *> *AvailableThemeNames(void) {
   NSMutableArray<NSString *> *names =
-      [@[@"Light", @"Dark", @"Solarized Dark"] mutableCopy];
+      [@[@"Light", @"GitHub Light", @"Solarized Light", @"Gruvbox Light",
+         @"Dark", @"Solarized Dark", @"Monokai", @"Dracula", @"Nord",
+         @"One Dark", @"Gruvbox Dark", @"Tokyo Night"] mutableCopy];
   NSFileManager *fm = [NSFileManager defaultManager];
   NSArray<NSString *> *files =
       [[fm contentsOfDirectoryAtPath:ThemesDirectory() error:nil]
@@ -2875,6 +2915,25 @@ static int RunThemeTest(NSString *inputPath) {
   [Prefs() removeObjectForKey:@"editor.theme"];
   [Prefs() synchronize];
   ApplyAppearance(view);
+  // Built-in theme palette and one applied dark theme.
+  NSArray<NSString *> *themes = AvailableThemeNames();
+  ThemeColors monokai = ThemeForName(@"Monokai");
+  ThemeColors solarLight = ThemeForName(@"Solarized Light");
+  BOOL builtinsOk = themes.count >= 12 && [themes containsObject:@"Monokai"] &&
+                    [themes containsObject:@"Dracula"] && [themes containsObject:@"Nord"] &&
+                    [themes containsObject:@"One Dark"] && [themes containsObject:@"Gruvbox Dark"] &&
+                    [themes containsObject:@"Tokyo Night"] && [themes containsObject:@"GitHub Light"] &&
+                    [themes containsObject:@"Solarized Light"] && [themes containsObject:@"Gruvbox Light"] &&
+                    monokai.bg == "#272822" && monokai.keyword == "#F92672" && monokai.dark == YES &&
+                    solarLight.bg == "#FDF6E3" && solarLight.dark == NO;
+  [Prefs() setObject:@"Monokai" forKey:@"editor.theme"];
+  ApplyAppearance(view);
+  BOOL monokaiApplied = [view message:SCI_STYLEGETBACK wParam:STYLE_DEFAULT] ==
+                        ColorRefFromHex(@"#272822");
+  [Prefs() removeObjectForKey:@"editor.theme"];
+  [Prefs() synchronize];
+  ApplyAppearance(view);
+  builtinsOk = builtinsOk && monokaiApplied;
   // Custom theme file test.
   NSFileManager *fm = [NSFileManager defaultManager];
   NSString *dir = ThemesDirectory();
@@ -2910,14 +2969,14 @@ static int RunThemeTest(NSString *inputPath) {
   BOOL resetCaretLine = [view message:SCI_GETCARETLINEBACK] == 0xE0E0E0;
   BOOL ok = lightFore != darkFore && lightBack != darkBack && customColors &&
             listed && customApplied && caretLineColors && hiddenOff &&
-            resetCaretLine && customCaretLine && hexRoundtrip;
+            resetCaretLine && customCaretLine && hexRoundtrip && builtinsOk;
   std::printf("THEMETEST lightFore=%ld darkFore=%ld lightBack=%ld darkBack=%ld "
               "caretLine=%lx/%lx customCaret=%d resetCaret=%d hex=%d off=%d "
-              "customColors=%d listed=%d applied=%d ok=%d\n",
+              "customColors=%d listed=%d applied=%d builtins=%d ok=%d\n",
               lightFore, darkFore, lightBack, darkBack, lightCaretLine, darkCaretLine,
               customCaretLine ? 1 : 0, resetCaretLine ? 1 : 0, hexRoundtrip ? 1 : 0,
               hiddenOff ? 1 : 0, customColors ? 1 : 0, listed ? 1 : 0,
-              customApplied ? 1 : 0, ok ? 1 : 0);
+              customApplied ? 1 : 0, builtinsOk ? 1 : 0, ok ? 1 : 0);
   // Restore the user's preferences.
   if (savedTheme) [prefs setObject:savedTheme forKey:@"editor.theme"];
   else [prefs removeObjectForKey:@"editor.theme"];

@@ -109,7 +109,9 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
   (sidebar “Add Folder…”, “Remove Root”; Go to File/Definition search all
   roots), **move tabs to another or a new window** (including unsaved buffers)
   via distributed notifications.
-- **Appearance:** Light/Dark/Solarized Dark themes + custom `.theme` files, font
+- **Appearance:** 12 built-in themes (Light, GitHub Light, Solarized Light,
+  Gruvbox Light, Dark, Solarized Dark, Monokai, Dracula, Nord, One Dark,
+  Gruvbox Dark, Tokyo Night) + custom `.theme` files, font
   and font size (9–32 pt, default 15) for all syntax styles, caret line, UI in
   German/English.
 - **Printing:** printing with syntax colors and line numbers plus print preview

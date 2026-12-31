@@ -115,7 +115,9 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
   (Sidebar „Ordner hinzufügen…“, „Wurzel entfernen“; Go to File/Definition
   durchsuchen alle Wurzeln), **Tab in anderes Fenster / neues Fenster
   verschieben** (auch ungespeicherte Puffer) per Distributed Notifications.
-- **Darstellung:** Themes Light/Dark/Solarized Dark + eigene `.theme`-Dateien,
+- **Darstellung:** 12 integrierte Themes (Light, GitHub Light, Solarized Light,
+  Gruvbox Light, Dark, Solarized Dark, Monokai, Dracula, Nord, One Dark,
+  Gruvbox Dark, Tokyo Night) + eigene `.theme`-Dateien,
   Schriftart/-größe (9–32 pt, Standard 15) für alle Syntax-Stile, Cursorzeile,
   UI Deutsch/Englisch.
 - **Druck:** Druck mit Syntaxfarben und Zeilennummern sowie Druckvorschau

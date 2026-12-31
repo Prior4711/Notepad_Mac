@@ -233,7 +233,9 @@ Das Git-Menü liegt als eigenes Hauptmenü neben **Fenster** und **Hilfe**:
 
 **Einstellungen → Voreinstellungen…** (⌘,):
 - Schriftart, **Schriftgröße 9–32 pt** (Standard 15), Tab-Breite.
-- Theme (Light, Dark, Solarized Dark, eigene `.theme`-Dateien unter
+- Theme (12 integrierte: **Light, GitHub Light, Solarized Light, Gruvbox Light,
+  Dark, Solarized Dark, Monokai, Dracula, Nord, One Dark, Gruvbox Dark, Tokyo
+  Night**; eigene `.theme`-Dateien unter
   `~/Library/Application Support/NppMac/themes/`).
 - Optionen: Tabs verwenden, Wortumbruch, Zeilennummern, EOL/Whitespace anzeigen,
   Auto-Completion, Calltips, aktuelle Zeile hervorheben, Klammern schließen,

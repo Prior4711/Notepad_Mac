@@ -238,9 +238,14 @@ as XML (`<UserLang>` with `<Global>`, `<Comments>`, `<Strings>`, `<Operators>`,
 `<KeywordLists>`); the dialog offers import/export as `.udl.xml`.
 
 ### Theme
-`ThemeColors` struct; `ThemeForName`/`ParseThemeFile` read keys such as `bg`,
-`fg`, `comment`, `keyword`, `number`, `string`, `operator`, `preproc`, `caret`,
-`selBack` from `~/Library/Application Support/NppMac/themes/<Name>.theme`.
+`ThemeColors` struct. `ThemeForName` returns the 12 built-in palettes
+(`MakeBuiltinTheme`: Light, GitHub Light, Solarized Light, Gruvbox Light, Dark,
+Solarized Dark, Monokai, Dracula, Nord, One Dark, Gruvbox Dark, Tokyo Night);
+for other names it reads `<Name>.theme` with keys such as `bg`, `fg`,
+`comment`, `keyword`, `number`, `string`, `operator`, `preproc`, `caret`,
+`selBack` from `~/Library/Application Support/NppMac/themes/`.
+`AvailableThemeNames` lists the built-in themes plus discovered `.theme` files
+for the Theme menu and preferences.
 
 ### Adding a Preference
 1. Read a key such as `editor.foo` via `Prefs()` (`PrefBool` pattern).

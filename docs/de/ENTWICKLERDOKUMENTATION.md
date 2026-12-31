@@ -244,9 +244,14 @@ mit `<Global>`, `<Comments>`, `<Strings>`, `<Operators>`, `<KeywordLists>`);
 der Dialog bietet Import/Export als `.udl.xml`.
 
 ### Theme
-`ThemeColors`-Feld; `ThemeForName`/`ParseThemeFile` lesen Schlüssel wie `bg`,
-`fg`, `comment`, `keyword`, `number`, `string`, `operator`, `preproc`, `caret`,
-`selBack` aus `~/Library/Application Support/NppMac/themes/<Name>.theme`.
+`ThemeColors`-Feld. `ThemeForName` liefert die 12 integrierten Paletten
+(`MakeBuiltinTheme`: Light, GitHub Light, Solarized Light, Gruvbox Light, Dark,
+Solarized Dark, Monokai, Dracula, Nord, One Dark, Gruvbox Dark, Tokyo Night);
+für andere Namen liest es `<Name>.theme` mit Schlüsseln wie `bg`, `fg`,
+`comment`, `keyword`, `number`, `string`, `operator`, `preproc`, `caret`,
+`selBack` aus `~/Library/Application Support/NppMac/themes/`.
+`AvailableThemeNames` listet die integrierten und gefundenen `.theme`-Dateien
+für das Theme-Menü und die Einstellungen.
 
 ### Neues Preference-Feld
 1. Key z. B. `editor.foo` in `Prefs()` lesen (`PrefBool`/`PrefFontSize`-Muster).

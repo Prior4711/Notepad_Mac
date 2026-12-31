@@ -87,7 +87,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--swapviewstest` | Ansichten tauschen, Einzelansicht-No-op |
 | `--phase2btest` | Compare-Menüvalidierung (Werkzeuge → Compare), Git-Branch-Cache, untracked Diff |
 | `--paritytest` | Lexer-Ausbau, UDL-Erweiterung, horizontaler Split, Druckvorschau, Tab-Reorder, erweiterte Suche |
-| `--themetest <in>` | Themes, Cursorzeilenfarbe, Lexer-Farben |
+| `--themetest <in>` | 12 integrierte Themes (Paletten, Dark/Light-Flags, Anwendung), Cursorzeilenfarbe, Lexer-Farben, eigene `.theme`-Dateien |
 | `--lexercolortest` | Lexer-Farbzuordnung |
 | `--fonttest` | Schriftgröße für alle Stile, Slider, Menü, Klemmen |
 | `--printtest` | Druck-Attributstring (Farben, Nummern, Papier-Ink) |

@@ -224,7 +224,9 @@ The Git menu is a top-level menu next to **Window** and **Help**:
 
 **Settings → Preferences…** (⌘,):
 - Font, **font size 9–32 pt** (default 15), tab width.
-- Theme (Light, Dark, Solarized Dark, custom `.theme` files in
+- Theme (12 built-in: **Light, GitHub Light, Solarized Light, Gruvbox Light,
+  Dark, Solarized Dark, Monokai, Dracula, Nord, One Dark, Gruvbox Dark, Tokyo
+  Night**; custom `.theme` files in
   `~/Library/Application Support/NppMac/themes/`).
 - Options: use tabs, word wrap, line numbers, show EOL/whitespace,
   auto-completion, calltips, highlight current line, auto-close brackets, trim
