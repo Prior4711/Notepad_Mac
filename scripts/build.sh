@@ -31,6 +31,9 @@ if [[ ! -f "$LEXILLA_LIB" || "$(cat "$LEXILLA_STAMP" 2>/dev/null || true)" != "$
   # Rebuild stale objects too (an old archive may have been linked for a newer
   # host macOS version before this target stamp existed).
   make -C "$SRC/lexilla/src" clean >/dev/null 2>&1 || true
+  # The output directory is gitignored, so it is missing in a fresh CI
+  # checkout; Lexilla's link step otherwise fails writing ../bin/liblexilla.*.
+  mkdir -p "$SRC/lexilla/bin"
   make -C "$SRC/lexilla/src" -j"$(sysctl -n hw.ncpu)"
   mkdir -p "$(dirname "$LEXILLA_STAMP")"
   printf '%s\n' "$MACOSX_DEPLOYMENT_TARGET" > "$LEXILLA_STAMP"

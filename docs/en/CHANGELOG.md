@@ -2,6 +2,7 @@
 
 ## Phase 4 – Version 0.4.0 (current)
 - Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- CI fix: `scripts/build.sh` creates `src/lexilla/bin` before building Lexilla; in fresh checkouts (GitHub Actions) the gitignored directory was missing and the link step failed with `lipo: ... No such file or directory`.
 - Help menu aligned with Notepad++: **Project Home Page**, **Check for Updates…** and **What's New** (order checked by `--menutest`, `help=1`); “About Notepad” remains only in the application menu, the separate keyboard-shortcuts overview entry was removed from Help, shortcut assignment remains under Settings → Shortcut Mapper.
 - App icon integrated: `assets/icons/notepad.png` is converted by `sips`/`iconutil` to `AppIcon.icns` during the build, bundled under `Contents/Resources`, registered via `CFBundleIconFile` in `Info.plist`, and set as the Dock icon at runtime (`--menutest` checks `icon=1`).
 - Tools menu extended: hash submenus MD5/SHA-1/SHA-256/SHA-512 (selection, document, file), URL encode/decode, Base64 encode/decode, ASCII → HEX, HEX → ASCII, IPv4 (integer/hex), IPv6 (expanded/compressed) and Color (HEX → RGB, RGB → HEX); pure conversion helpers are covered by `--menutest`.
