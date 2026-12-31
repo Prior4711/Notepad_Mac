@@ -109,6 +109,9 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
   (sidebar “Add Folder…”, “Remove Root”; Go to File/Definition search all
   roots), **move tabs to another or a new window** (including unsaved buffers)
   via distributed notifications.
+- **Settings:** JSON backup import/export (editor, themes, language, workspace,
+  FTP, debug, shortcuts, macros, UDL, find history; excluding session and window
+  positions) from the Settings menu.
 - **Appearance:** 12 built-in themes (Light, GitHub Light, Solarized Light,
   Gruvbox Light, Dark, Solarized Dark, Monokai, Dracula, Nord, One Dark,
   Gruvbox Dark, Tokyo Night) + custom `.theme` files, font

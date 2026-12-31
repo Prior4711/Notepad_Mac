@@ -245,6 +245,14 @@ Das Git-Untermenü liegt unter **Werkzeuge** oberhalb von **FTP**:
 - **Einstellungen → Schriftgröße** mit Presets und Größer/Kleiner.
 - **Einstellungen → Theme**, **Oberflächensprache**, **Tastenkürzel-Zuordnung…**,
   **Designs-Ordner öffnen…**.
+- **Einstellungen → Einstellungen exportieren…** speichert die Einstellungen als
+  JSON-Datei (Editor-Optionen, Schrift/Theme, Oberflächensprache, Workspace,
+  FTP-Konfiguration, Debug-Breakpoints/Watches, Shortcuts, Makros,
+  Rechtschreibsprache, Update-URL, UDL-Definitionen, Suchverlauf). Sitzung,
+  zuletzt geöffnete Dateien und Fensterpositionen werden nicht exportiert.
+  **Einstellungen importieren…** liest eine solche Datei, prüft die erlaubten
+  Schlüssel und fragt vor dem Überschreiben bestehender Werte nach; danach
+  werden Oberfläche, Menüs, Theme und Editoren sofort aktualisiert.
 
 ## 13. Datenverzeichnis
 

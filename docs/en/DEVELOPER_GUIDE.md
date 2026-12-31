@@ -247,6 +247,16 @@ for other names it reads `<Name>.theme` with keys such as `bg`, `fg`,
 `AvailableThemeNames` lists the built-in themes plus discovered `.theme` files
 for the Theme menu and preferences.
 
+### Settings Import/Export
+`SettingsExportPayload` builds `{format:"notepadpp-mac-settings", schema:1,
+appVersion, exportedAt, settings:{…}}`; `IsImportableSettingKey` allows only
+prefixes `editor.`, `ui.`, `workspace.`, `ftp.`, `debug.`, `shortcut.`, `macro.`,
+`spell.`, `update.` plus `udl.languages` and `find.history` (no session, recents
+or window keys). `ParseSettingsData` validates types/JSON safety and
+`ApplySettingsDictionary` writes the values; `importSettings:`/`exportSettings:`
+use `NSOpenPanel`/`NSSavePanel` and apply changes immediately via
+`applyPrefsLive`, `buildMenus` and `applyShortcutOverridesToMenu`.
+
 ### Adding a Preference
 1. Read a key such as `editor.foo` via `Prefs()` (`PrefBool` pattern).
 2. Create checkbox/slider in `showPreferences:`, assign a tag.

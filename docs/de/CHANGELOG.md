@@ -2,6 +2,7 @@
 
 ## Phase 4 – Version 0.4.0 (aktuell)
 - Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Einstellungen-Menü um **Einstellungen importieren…** und **Einstellungen exportieren…** erweitert (JSON-Backup mit Formatkennung, Version und erlaubten Schlüsseln; Session/Recents/Fensterpositionen ausgenommen); Import validiert, fragt nach und wendet Menüs/Theme/Editoren sofort an.
 - Kompakte SF-Symbol-Icon-Leiste unter der Titelleiste (Neu, Öffnen, Speichern, Alle speichern, Undo/Redo, Ausschneiden/Kopieren/Einfügen, Suchen/Ersetzen, Zoom, AA/Einstellungen); die frühere Text-/Compare-Leiste ist entfernt.
 - Suchen/Ersetzen als schwebendes Panel unter **Suchen → Suchen…** (⌘F) / **Ersetzen…** (⌥⌘F); Compare vollständig unter **Werkzeuge → Compare**.
 - **Git**-Untermenü unter Werkzeuge (oberhalb von FTP) mit Show Git Panel (⌥⌘G), Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit… und Clone Repository…; Git-Panel mit Status/Branch.

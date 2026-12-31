@@ -236,6 +236,13 @@ The Git submenu lives under **Tools** above **FTP**:
 - **Settings → Font Size** with presets and Larger/Smaller.
 - **Settings → Theme**, **Interface Language**, **Shortcut Mapper…**,
   **Open Themes Folder…**.
+- **Settings → Export Settings…** saves the settings as a JSON file (editor
+  options, font/theme, UI language, workspace, FTP configuration, debug
+  breakpoints/watches, shortcuts, macros, spell language, update URL, UDL
+  definitions, find history). Session, recent files and window positions are not
+  exported. **Import Settings…** reads such a file, validates the allowed keys
+  and asks before overwriting existing values; UI, menus, theme and editors are
+  refreshed immediately afterwards.
 
 ## 13. Data Directory
 

@@ -197,6 +197,18 @@ static NSString *L(NSString *english) {
       @"About Notepad++" : @"Über Notepad++",
       @"Preferences..." : @"Voreinstellungen...",
       @"Shortcut Mapper..." : @"Tastenkürzel-Zuordnung...",
+      @"Import Settings..." : @"Einstellungen importieren...",
+      @"Export Settings..." : @"Einstellungen exportieren...",
+      @"Import Settings" : @"Einstellungen importieren",
+      @"Export Settings" : @"Einstellungen exportieren",
+      @"Could not read settings file." : @"Einstellungen-Datei konnte nicht gelesen werden.",
+      @"Could not export settings: %@" : @"Einstellungen konnten nicht exportiert werden: %@",
+      @"Settings exported: %@" : @"Einstellungen exportiert: %@",
+      @"No valid settings found in file." : @"Keine gültigen Einstellungen in der Datei gefunden.",
+      @"Import Settings?" : @"Einstellungen importieren?",
+      @"Import %lu settings? Existing values with the same names will be overwritten." : @"%lu Einstellungen importieren? Vorhandene Werte mit gleichen Namen werden überschrieben.",
+      @"Settings imported (%lu values)." : @"Einstellungen importiert (%lu Werte).",
+      @"Import" : @"Importieren",
       @"Quit" : @"Beenden",
       // Updates
       @"Page %ld of %lu" : @"Seite %ld von %lu",
@@ -6691,6 +6703,75 @@ static NSString *CurrentAppVersion(void) {
   NSString *v = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
   return v.length ? v : @"0.0.0";
 }
+
+// ---- Settings import/export --------------------------------------------------
+static BOOL IsImportableSettingKey(NSString *key) {
+  if (![key isKindOfClass:[NSString class]] || key.length == 0) return NO;
+  if ([key isEqualToString:@"udl.languages"] || [key isEqualToString:@"find.history"]) return YES;
+  for (NSString *prefix in @[ @"editor.", @"ui.", @"workspace.", @"ftp.", @"debug.",
+                              @"shortcut.", @"macro.", @"spell.", @"update." ]) {
+    if ([key hasPrefix:prefix]) return YES;
+  }
+  return NO;
+}
+
+static BOOL IsJSONSettingValue(id value) {
+  if (!value || [value isKindOfClass:[NSNull class]]) return NO;
+  return [NSJSONSerialization isValidJSONObject:@[ value ]];
+}
+
+static NSDictionary *SettingsExportPayload(void) {
+  NSDictionary *all = [Prefs() dictionaryRepresentation];
+  NSMutableDictionary *settings = [NSMutableDictionary dictionary];
+  for (NSString *key in all) {
+    id value = all[key];
+    if (IsImportableSettingKey(key) && IsJSONSettingValue(value)) settings[key] = value;
+  }
+  return @{
+    @"format" : @"notepadpp-mac-settings",
+    @"schema" : @1,
+    @"appVersion" : CurrentAppVersion(),
+    @"exportedAt" : @([[NSDate date] timeIntervalSince1970]),
+    @"settings" : settings
+  };
+}
+
+static NSDictionary *ParseSettingsData(NSData *data, NSString **errOut) {
+  if (errOut) *errOut = nil;
+  if (!data.length) {
+    if (errOut) *errOut = @"Empty settings file.";
+    return nil;
+  }
+  id obj = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+  if (![obj isKindOfClass:[NSDictionary class]]) {
+    if (errOut) *errOut = @"Settings file is not a JSON object.";
+    return nil;
+  }
+  id settings = ((NSDictionary *)obj)[@"settings"];
+  if (![settings isKindOfClass:[NSDictionary class]]) settings = obj;
+  NSMutableDictionary *out = [NSMutableDictionary dictionary];
+  for (id key in (NSDictionary *)settings) {
+    if (![key isKindOfClass:[NSString class]]) continue;
+    if (!IsImportableSettingKey((NSString *)key)) continue;
+    id value = ((NSDictionary *)settings)[key];
+    if (!IsJSONSettingValue(value)) continue;
+    out[key] = value;
+  }
+  return out;
+}
+
+static NSUInteger ApplySettingsDictionary(NSDictionary *settings) {
+  NSUInteger applied = 0;
+  for (NSString *key in settings) {
+    if (!IsImportableSettingKey(key)) continue;
+    id value = settings[key];
+    if (!IsJSONSettingValue(value)) continue;
+    [Prefs() setObject:value forKey:key];
+    applied++;
+  }
+  [Prefs() synchronize];
+  return applied;
+}
 static NSArray<NSNumber *> *VersionComponents(NSString *v) {
   NSMutableArray<NSNumber *> *out = [NSMutableArray array];
   NSString *s = [v stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -13152,6 +13233,8 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   add(@"Macro: Start/Stop Recording", @"toggleMacroRecording:", @"", 0);
   add(@"Macro: Playback Last Macro", @"playbackLastMacro:", @"", 0);
   add(@"Preferences...", @"showPreferences:", @",", c);
+  add(@"Import Settings...", @"importSettings:", @"", 0);
+  add(@"Export Settings...", @"exportSettings:", @"", 0);
   add(@"Find All in Current Document", @"findAllInDocument:", @"a", cs);
   add(@"Find All in All Open Documents", @"findAllInOpenDocuments:", @"", 0);
   add(@"Next Function", @"nextFunction:", @"", 0);
@@ -13944,6 +14027,65 @@ static NSString *FormatStatusText(long line, long col, long selLen, long lines, 
   if (self.clipboardPanel) { [self.clipboardPanel orderOut:nil]; self.clipboardPanel = nil; }
   if (self.characterPanel) { [self.characterPanel orderOut:nil]; self.characterPanel = nil; }
   if (self.projectWindow) { [self.projectWindow orderOut:nil]; self.projectWindow = nil; }
+}
+
+- (void)exportSettings:(id)sender {
+  NSSavePanel *panel = [NSSavePanel savePanel];
+  panel.title = L(@"Export Settings");
+  panel.nameFieldStringValue =
+      [NSString stringWithFormat:@"Notepad++ Settings %@.json", CurrentAppVersion()];
+  if ([panel runModal] != NSModalResponseOK || !panel.URL) return;
+  NSDictionary *payload = SettingsExportPayload();
+  NSError *jsonErr = nil;
+  NSData *data = [NSJSONSerialization dataWithJSONObject:payload
+                                                 options:(NSJSONWritingPrettyPrinted |
+                                                          NSJSONWritingSortedKeys)
+                                                   error:&jsonErr];
+  NSError *writeErr = nil;
+  if (!data || ![data writeToURL:panel.URL options:NSDataWritingAtomic error:&writeErr]) {
+    NSError *err = writeErr ?: jsonErr;
+    [self showSimpleAlert:[NSString stringWithFormat:L(@"Could not export settings: %@"),
+                                                     err.localizedDescription ?: @""]
+                     info:nil];
+    return;
+  }
+  [self showSimpleAlert:[NSString stringWithFormat:L(@"Settings exported: %@"), panel.URL.path]
+                   info:nil];
+}
+
+- (void)importSettings:(id)sender {
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  panel.title = L(@"Import Settings");
+  panel.canChooseFiles = YES;
+  panel.canChooseDirectories = NO;
+  panel.allowsMultipleSelection = NO;
+  if ([panel runModal] != NSModalResponseOK || !panel.URL) return;
+  NSError *readErr = nil;
+  NSData *data = [NSData dataWithContentsOfURL:panel.URL options:0 error:&readErr];
+  NSString *parseErr = nil;
+  NSDictionary *settings = ParseSettingsData(data, &parseErr);
+  if (!settings.count) {
+    [self showSimpleAlert:L(@"No valid settings found in file.")
+                     info:parseErr ?: readErr.localizedDescription ?: @""];
+    return;
+  }
+  NSAlert *a = [[NSAlert alloc] init];
+  a.messageText = L(@"Import Settings?");
+  a.informativeText = [NSString stringWithFormat:
+      L(@"Import %lu settings? Existing values with the same names will be overwritten."),
+      (unsigned long)settings.count];
+  [a addButtonWithTitle:L(@"Import")];
+  [a addButtonWithTitle:L(@"Cancel")];
+  if ([a runModal] != NSAlertFirstButtonReturn) return;
+  NSUInteger applied = ApplySettingsDictionary(settings);
+  [self applyPrefsLive];
+  [self buildMenus];
+  [self applyShortcutOverridesToMenu:NSApp.mainMenu];
+  if (self.prefsWindow) [self synchronizePrefControls];
+  [self updateStatusBar];
+  [self showSimpleAlert:[NSString stringWithFormat:L(@"Settings imported (%lu values)."),
+                                                   (unsigned long)applied]
+                   info:nil];
 }
 
 - (void)openThemesFolder:(id)sender {
@@ -18308,6 +18450,16 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
                                               action:@selector(showPreferences:)
                                      keyEquivalent:@","
                                             target:self]];
+  [self.settingsMenu addItem:[NSMenuItem separatorItem]];
+  [self.settingsMenu addItem:[self menuItemWithTitle:@"Import Settings..."
+                                              action:@selector(importSettings:)
+                                     keyEquivalent:@""
+                                            target:self]];
+  [self.settingsMenu addItem:[self menuItemWithTitle:@"Export Settings..."
+                                              action:@selector(exportSettings:)
+                                     keyEquivalent:@""
+                                            target:self]];
+  [self.settingsMenu addItem:[NSMenuItem separatorItem]];
   [self.settingsMenu addItem:[self menuItemWithTitle:@"Shortcut Mapper..."
                                               action:@selector(showShortcutMapper:)
                                      keyEquivalent:@""
@@ -22086,11 +22238,34 @@ static int RunMenuToolsTest(void) {
                    appMenu.itemArray[1].submenu != nil;
       if (settingsOk) {
         NSArray<NSString *> *st = [appMenu.itemArray[1].submenu.itemArray valueForKey:@"title"];
-        settingsOk = [st containsObject:@"Preferences..."] &&
-                     [st containsObject:@"Shortcut Mapper..."] &&
+        NSUInteger prefIdx = [st indexOfObject:@"Preferences..."];
+        NSUInteger importIdx = [st indexOfObject:@"Import Settings..."];
+        NSUInteger exportIdx = [st indexOfObject:@"Export Settings..."];
+        NSUInteger mapperIdx = [st indexOfObject:@"Shortcut Mapper..."];
+        settingsOk = prefIdx != NSNotFound && importIdx != NSNotFound &&
+                     exportIdx != NSNotFound && mapperIdx != NSNotFound &&
+                     prefIdx < importIdx && importIdx < exportIdx && exportIdx < mapperIdx &&
                      [st containsObject:@"Theme"] && [st containsObject:@"Font Size"];
       }
     }
+    NSDictionary *exportPayload = SettingsExportPayload();
+    NSData *settingsProbe = [NSJSONSerialization dataWithJSONObject:@{
+      @"settings" : @{
+        @"editor.fontName" : @"Menlo",
+        @"ui.language" : @"de",
+        @"session.leftPaths" : @[ @"/tmp/x" ],
+        @"evil.key" : @1
+      }
+    } options:0 error:nil];
+    NSString *settingsErr = nil;
+    NSDictionary *parsedSettings = ParseSettingsData(settingsProbe, &settingsErr);
+    BOOL settingsIOOk = [exportPayload[@"format"] isEqualToString:@"notepadpp-mac-settings"] &&
+                        [exportPayload[@"settings"] isKindOfClass:[NSDictionary class]] &&
+                        parsedSettings.count == 2 &&
+                        [parsedSettings[@"editor.fontName"] isEqualToString:@"Menlo"] &&
+                        [parsedSettings[@"ui.language"] isEqualToString:@"de"] &&
+                        parsedSettings[@"session.leftPaths"] == nil &&
+                        parsedSettings[@"evil.key"] == nil;
     BOOL langOk = LanguageTable().count >= 30 &&
                   [LanguageTable()[0][0] isEqualToString:@"Normal Text"];
     BOOL lexOk = [LexerNameForPath(@"x.cpp") isEqualToString:@"cpp"] &&
@@ -22146,14 +22321,14 @@ static int RunMenuToolsTest(void) {
                  [[NSString alloc] initWithData:back encoding:NSUTF8StringEncoding]
                      .length == 5;
     BOOL ok = menuOk && orderOk && viewOk && searchOk && findPanelOk && gitFtpOk &&
-              topLevelClean && settingsOk && langOk && lexOk && runOk && runSafe &&
-              objcFoldOk && hashOk && b64Ok;
-    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d gitftp=%d nested=%d settings=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
+              topLevelClean && settingsOk && settingsIOOk && langOk && lexOk && runOk &&
+              runSafe && objcFoldOk && hashOk && b64Ok;
+    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d gitftp=%d nested=%d settings=%d settingsIO=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
                 menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, searchOk ? 1 : 0,
                 findPanelOk ? 1 : 0, gitFtpOk ? 1 : 0, topLevelClean ? 1 : 0,
-                settingsOk ? 1 : 0, langOk ? 1 : 0, lexOk ? 1 : 0, runOk ? 1 : 0,
-                runSafe ? 1 : 0, objcFoldOk ? 1 : 0, hashOk ? 1 : 0, b64Ok ? 1 : 0,
-                ok ? 1 : 0);
+                settingsOk ? 1 : 0, settingsIOOk ? 1 : 0, langOk ? 1 : 0,
+                lexOk ? 1 : 0, runOk ? 1 : 0, runSafe ? 1 : 0, objcFoldOk ? 1 : 0,
+                hashOk ? 1 : 0, b64Ok ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

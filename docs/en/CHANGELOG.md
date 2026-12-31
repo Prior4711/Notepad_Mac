@@ -2,6 +2,7 @@
 
 ## Phase 4 – Version 0.4.0 (current)
 - Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Settings menu extended with **Import Settings…** and **Export Settings…** (JSON backup with format marker, schema version and allowed keys; session/recents/window positions excluded); import validates, asks for confirmation and applies menus/theme/editors immediately.
 - Compact SF Symbols icon toolbar under the title bar (New, Open, Save, Save All, Undo/Redo, Cut/Copy/Paste, Find/Replace, Zoom, AA/Preferences); the previous text/compare bar is gone.
 - Find/Replace is a floating panel under **Search → Find…** (⌘F) / **Replace…** (⌥⌘F); Compare lives entirely under **Tools → Compare**.
 - **Git** submenu under Tools (above FTP) with Show Git Panel (⌥⌘G), Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit… and Clone Repository…; Git panel with status/branch.
