@@ -23536,6 +23536,12 @@ static int RunParityTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
     // ---- Lexer expansion ----
+    auto lexerCreates = [](const char *name) {
+      auto *lexer = CreateLexer(name);
+      BOOL created = lexer != nullptr;
+      if (lexer) lexer->Release();
+      return created;
+    };
     BOOL lexersOk = LanguageTable().count >= 70 &&
                     [LanguageTitleForPath(@"x.zig") isEqualToString:@"Zig"] &&
                     [LanguageTitleForPath(@"x.dart") isEqualToString:@"Dart"] &&
@@ -23548,9 +23554,9 @@ static int RunParityTest(void) {
                     [LexerNameForPath(@"x.dart") isEqualToString:@"dart"] &&
                     [LexerNameForPath(@"x.jl") isEqualToString:@"julia"] &&
                     [LexerNameForPath(@"x.go") isEqualToString:@"cpp"] &&
-                    CreateLexer([LexerNameForPath(@"x.zig") UTF8String]) != nullptr &&
-                    CreateLexer([LexerNameForPath(@"x.erl") UTF8String]) != nullptr &&
-                    CreateLexer([LexerNameForPath(@"x.dart") UTF8String]) != nullptr;
+                    lexerCreates([LexerNameForPath(@"x.zig") UTF8String]) &&
+                    lexerCreates([LexerNameForPath(@"x.erl") UTF8String]) &&
+                    lexerCreates([LexerNameForPath(@"x.dart") UTF8String]);
     ScintillaView *goView = [[ScintillaView alloc] initWithFrame:NSMakeRect(0, 0, 400, 200)];
     SetupEditor(goView, LexerNameForPath(@"x.go"));
     ApplyLanguageKeywords(goView, @"Go");
