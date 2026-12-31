@@ -28,7 +28,8 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 - **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
-  Werkzeuge (mit **Git** oberhalb von FTP und **Compare**), Makro, Fenster, Hilfe.
+  Werkzeuge (mit **Git** oberhalb von FTP und **Compare**), Makro, Fenster, Hilfe
+  (Projekt-Homepage, Nach Updates suchen…, Neuerungen, Über Notepad).
 - **Icon-Leiste unter der Titelleiste:** Neu, Öffnen, Speichern, Alle speichern |
   Rückgängig, Wiederherstellen, Ausschneiden, Kopieren, Einfügen | Suchen,
   Ersetzen | Zoom out, Zoomstufe (100 %, Klick setzt zurück), Zoom in, AA
@@ -285,8 +286,8 @@ Das Git-Untermenü liegt unter **Werkzeuge** oberhalb von **FTP**:
 
 ## 14. Tastenkürzel
 
-Eine vollständige Übersicht steht in der App unter **Hilfe → Tastenkürzel** sowie
-in [SHORTCUTS.md](SHORTCUTS.md). Die wichtigsten:
+Eine vollständige Übersicht steht in [SHORTCUTS.md](SHORTCUTS.md) sowie unter
+**Einstellungen → Tastenkürzel-Zuordnung…**. Die wichtigsten:
 
 | Kürzel | Aktion |
 |---|---|
@@ -308,7 +309,6 @@ in [SHORTCUTS.md](SHORTCUTS.md). Die wichtigsten:
 | ⇧⌘T | Geschlossenen Tab wiederöffnen |
 | ⌥⌘P | Drucken |
 | F4 / F5 / F9 / F10 / F11 | Debugger Start / Continue / Breakpoint / Step Over / Step Into |
-| ⇧⌘/ | Tastenkürzel-Übersicht |
 
 ## 15. Bekannte Grenzen
 

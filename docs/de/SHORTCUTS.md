@@ -1,8 +1,7 @@
 # Tastenkürzel – Notepad++
 
-Die verbindliche, vollständige Liste führt die App unter **Hilfe →
-Tastenkürzel** (⇧⌘/) und **Einstellungen → Tastenkürzel-Zuordnung…** (dort
-können Kürzel geändert werden). Diese Übersicht nennt die wichtigsten.
+Die Kürzel können unter **Einstellungen → Tastenkürzel-Zuordnung…** geändert
+werden. Diese Übersicht nennt die wichtigsten.
 
 ## Datei und Fenster
 

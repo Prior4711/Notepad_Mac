@@ -137,7 +137,7 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
 - **Werkzeuge:** Debugger (DAP: `lldb-dap`, `debugpy`), Task-Runner (`tasks.json`),
   Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,
   Funktionsliste, Projekte, Ordner als Workspace, Dokumentkarte,
-  Zwischenablage-Historie, Zeichenpanel, Tastenkürzel-Übersicht.
+  Zwischenablage-Historie, Zeichenpanel.
 - **Integrationen unter „Tools“:**
   - **Git (oberhalb von FTP):** Show Git Panel (⌥⌘G) mit Status/Branch,
     Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone
@@ -167,7 +167,6 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
 | ⌃⇥ / ⌃⇧⇥ | Nächster / vorheriger Tab |
 | ⇧⌘T | Geschlossenen Tab wiederöffnen |
 | F4 / F5 / F9 / F10 / F11 | Debugger: Start / Continue / Breakpoint / Step Over / Step Into |
-| ⇧⌘/ | Tastenkürzel-Übersicht |
 
 Alle weiteren Kürzel: Einstellungen → Tastenkürzel-Zuordnung.
 

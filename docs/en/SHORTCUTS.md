@@ -1,8 +1,7 @@
 # Keyboard Shortcuts – Notepad++
 
-The authoritative complete list is available in the app under **Help →
-Keyboard Shortcuts** (⇧⌘/) and **Settings → Shortcut Mapper…** (where shortcuts
-can be reassigned). This overview lists the most important ones.
+Shortcuts can be reassigned under **Settings → Shortcut Mapper…**. This
+overview lists the most important ones.
 
 ## File and Windows
 

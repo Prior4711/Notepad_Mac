@@ -130,8 +130,7 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
   (expanded/compressed) and HEX ↔ RGB.
 - **Tools:** debugger (DAP: `lldb-dap`, `debugpy`), task runner (`tasks.json`),
   syntax checks with squiggles, spell check, macros, function list, projects,
-  folder as workspace, document map, clipboard history, character panel,
-  keyboard shortcuts overview.
+  folder as workspace, document map, clipboard history, character panel.
 - **Integrations under “Tools”:**
   - **Git (above FTP):** Show Git Panel (⌥⌘G) with status/branch, Refresh,
     Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone Repository….
@@ -161,7 +160,6 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
 | ⌃⇥ / ⌃⇧⇥ | Next / previous tab |
 | ⇧⌘T | Reopen closed tab |
 | F4 / F5 / F9 / F10 / F11 | Debugger: start / continue / breakpoint / step over / step into |
-| ⇧⌘/ | Keyboard shortcuts overview |
 
 All other shortcuts: Settings → Shortcut Mapper.
 

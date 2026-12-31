@@ -670,6 +670,11 @@ static NSString *L(NSString *english) {
       @"German" : @"Deutsch",
       @"No spelling errors found." : @"Keine Rechtschreibfehler gefunden.",
       @"Help" : @"Hilfe",
+      @"Project Home Page" : @"Projekt-Homepage",
+      @"What's New" : @"Neuerungen",
+      @"About Notepad" : @"Über Notepad",
+      @"What's New in Notepad++ %@" : @"Neuerungen in Notepad++ %@",
+      @"• Git panel and Git submenu under Tools (above FTP)\n• Settings import and export as JSON\n• Tools: hashes, URL/Base64, ASCII ↔ HEX, IPv4/IPv6 and Color tools\n• App icon as Notepad icon in Finder and Dock\n• 12 built-in themes, floating Find/Replace panel, icon toolbar and window tabs" : @"• Git-Panel und Git-Untermenü unter Werkzeuge (oberhalb von FTP)\n• Einstellungen als JSON importieren und exportieren\n• Werkzeuge: Hashwerte, URL/Base64, ASCII ↔ HEX, IPv4/IPv6 und Farben\n• App-Icon als Notepad-Symbol in Finder und Dock\n• 12 integrierte Themes, schwebendes Suchen/Ersetzen-Panel, Symbolleiste und Fenster-Tabs",
       @"Keyboard Shortcuts..." : @"Tastenkürzel-Übersicht...",
       @"About Notepad++..." : @"Über Notepad++...",
       @"Keyboard Shortcuts" : @"Tastenkürzel",
@@ -18165,6 +18170,20 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   }
 }
 
+- (void)openProjectHomePage:(id)sender {
+  NSURL *url = [NSURL URLWithString:@"https://github.com/Prior4711/Notepad_Mac"];
+  if (url) [[NSWorkspace sharedWorkspace] openURL:url];
+}
+
+- (void)showWhatsNew:(id)sender {
+  NSAlert *a = [[NSAlert alloc] init];
+  a.messageText = [NSString stringWithFormat:L(@"What's New in Notepad++ %@"),
+                                             CurrentAppVersion()];
+  a.informativeText = L(@"• Git panel and Git submenu under Tools (above FTP)\n• Settings import and export as JSON\n• Tools: hashes, URL/Base64, ASCII ↔ HEX, IPv4/IPv6 and Color tools\n• App icon as Notepad icon in Finder and Dock\n• 12 built-in themes, floating Find/Replace panel, icon toolbar and window tabs");
+  [a addButtonWithTitle:L(@"OK")];
+  [a runModal];
+}
+
 - (void)showShortcutOverview:(id)sender {
   if (!self.shortcutsWindow) {
     NSRect r = NSMakeRect(0, 0, 560, 540);
@@ -19088,16 +19107,22 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
 
   NSMenuItem *helpItem = [[NSMenuItem alloc] initWithTitle:L(@"Help") action:NULL keyEquivalent:@""];
   NSMenu *helpMenu = [[NSMenu alloc] init];
-  NSMenuItem *shortcutsItem = [self menuItemWithTitle:@"Keyboard Shortcuts..."
-                                              action:@selector(showShortcutOverview:)
-                                     keyEquivalent:@"/"
-                                            target:self];
-  shortcutsItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift;
-  [helpMenu addItem:shortcutsItem];
+  [helpMenu addItem:[self menuItemWithTitle:@"Project Home Page"
+                                     action:@selector(openProjectHomePage:)
+                            keyEquivalent:@""
+                                   target:self]];
   [helpMenu addItem:[self menuItemWithTitle:@"Check for Updates..."
                                      action:@selector(checkForUpdates:)
                             keyEquivalent:@""
                                    target:self]];
+  [helpMenu addItem:[self menuItemWithTitle:@"What's New"
+                                     action:@selector(showWhatsNew:)
+                            keyEquivalent:@""
+                                   target:self]];
+  [helpMenu addItem:[self menuItemWithTitle:@"About Notepad"
+                                     action:@selector(orderFrontStandardAboutPanel:)
+                            keyEquivalent:@""
+                                   target:nil]];
   helpItem.submenu = helpMenu;
   [mainMenu addItem:helpItem];
 
@@ -22512,6 +22537,20 @@ static int RunMenuToolsTest(void) {
       if (found == NSNotFound || found < idx) { orderOk = NO; break; }
       idx = found;
     }
+    BOOL helpOk = NO;
+    for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
+      if ([m.title isEqualToString:@"Help"] && m.submenu) {
+        NSArray<NSString *> *ht = [m.submenu.itemArray valueForKey:@"title"];
+        NSUInteger homeIdx = [ht indexOfObject:@"Project Home Page"];
+        NSUInteger updateIdx = [ht indexOfObject:@"Check for Updates..."];
+        NSUInteger newsIdx = [ht indexOfObject:@"What's New"];
+        NSUInteger aboutIdx = [ht indexOfObject:@"About Notepad"];
+        helpOk = homeIdx != NSNotFound && updateIdx != NSNotFound &&
+                 newsIdx != NSNotFound && aboutIdx != NSNotFound &&
+                 homeIdx < updateIdx && updateIdx < newsIdx && newsIdx < aboutIdx &&
+                 ht.count == 4;
+      }
+    }
     BOOL viewOk = NO;
     for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
       if ([m.title isEqualToString:@"View"] && m.submenu) {
@@ -22715,17 +22754,17 @@ static int RunMenuToolsTest(void) {
         [IPv6CompressedString(IPv6ExpandedString(@"2001:db8::1")) isEqualToString:@"2001:db8::1"] &&
         [RGBToHexString(HexToRGBString(@"#FF8000")) isEqualToString:@"#FF8000"] &&
         [HexToRGBString(@"#f80") isEqualToString:@"rgb(255, 136, 0)"];
-    BOOL ok = menuOk && orderOk && viewOk && searchOk && findPanelOk && toolsMenuOk &&
-              toolsFnOk && gitFtpOk && topLevelClean && settingsOk && settingsIOOk &&
-              langOk && lexOk && runOk && runSafe && objcFoldOk && hashOk && b64Ok &&
-              iconOk;
-    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d tools=%d toolsFn=%d gitftp=%d nested=%d settings=%d settingsIO=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d icon=%d ok=%d\n",
-                menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, searchOk ? 1 : 0,
-                findPanelOk ? 1 : 0, toolsMenuOk ? 1 : 0, toolsFnOk ? 1 : 0,
-                gitFtpOk ? 1 : 0, topLevelClean ? 1 : 0, settingsOk ? 1 : 0,
-                settingsIOOk ? 1 : 0, langOk ? 1 : 0, lexOk ? 1 : 0, runOk ? 1 : 0,
-                runSafe ? 1 : 0, objcFoldOk ? 1 : 0, hashOk ? 1 : 0, b64Ok ? 1 : 0,
-                iconOk ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = menuOk && orderOk && helpOk && viewOk && searchOk && findPanelOk &&
+              toolsMenuOk && toolsFnOk && gitFtpOk && topLevelClean && settingsOk &&
+              settingsIOOk && langOk && lexOk && runOk && runSafe && objcFoldOk &&
+              hashOk && b64Ok && iconOk;
+    std::printf("MENUTEST menus=%d order=%d help=%d view=%d search=%d panel=%d tools=%d toolsFn=%d gitftp=%d nested=%d settings=%d settingsIO=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d icon=%d ok=%d\n",
+                menuOk ? 1 : 0, orderOk ? 1 : 0, helpOk ? 1 : 0, viewOk ? 1 : 0,
+                searchOk ? 1 : 0, findPanelOk ? 1 : 0, toolsMenuOk ? 1 : 0,
+                toolsFnOk ? 1 : 0, gitFtpOk ? 1 : 0, topLevelClean ? 1 : 0,
+                settingsOk ? 1 : 0, settingsIOOk ? 1 : 0, langOk ? 1 : 0,
+                lexOk ? 1 : 0, runOk ? 1 : 0, runSafe ? 1 : 0, objcFoldOk ? 1 : 0,
+                hashOk ? 1 : 0, b64Ok ? 1 : 0, iconOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

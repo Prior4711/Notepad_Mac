@@ -26,7 +26,8 @@ The app is built as a local bundle and started directly:
 
 - **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
-  **Git** above FTP and **Compare**), Macro, Window, Help.
+  **Git** above FTP and **Compare**), Macro, Window, Help (Project Home Page,
+  Check for Updates…, What's New, About Notepad).
 - **Icon toolbar under the title bar:** New, Open, Save, Save All | Undo, Redo,
   Cut, Copy, Paste | Find, Replace | Zoom Out, zoom level (100%, click to reset),
   Zoom In, AA (Preferences). Tooltips show each action. Find/Replace is also
@@ -274,8 +275,8 @@ The Git submenu lives under **Tools** above **FTP**:
 
 ## 14. Keyboard Shortcuts
 
-A complete list is available in the app under **Help → Keyboard Shortcuts** and
-in [SHORTCUTS.md](SHORTCUTS.md). The most important ones:
+A complete list is available in [SHORTCUTS.md](SHORTCUTS.md) and under
+**Settings → Shortcut Mapper…**. The most important ones:
 
 | Shortcut | Action |
 |---|---|
@@ -297,7 +298,6 @@ in [SHORTCUTS.md](SHORTCUTS.md). The most important ones:
 | ⇧⌘T | Reopen closed tab |
 | ⌥⌘P | Print |
 | F4 / F5 / F9 / F10 / F11 | Debugger start / continue / breakpoint / step over / step into |
-| ⇧⌘/ | Keyboard shortcuts overview |
 
 ## 15. Known Limitations
 

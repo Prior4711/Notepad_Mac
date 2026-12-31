@@ -2,6 +2,7 @@
 
 ## Phase 4 – Version 0.4.0 (current)
 - Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Help menu aligned with Notepad++: **Project Home Page**, **Check for Updates…**, **What's New** and **About Notepad** (order checked by `--menutest`, `help=1`); the separate keyboard-shortcuts overview entry was removed from Help, shortcut assignment remains under Settings → Shortcut Mapper.
 - App icon integrated: `assets/icons/notepad.png` is converted by `sips`/`iconutil` to `AppIcon.icns` during the build, bundled under `Contents/Resources`, registered via `CFBundleIconFile` in `Info.plist`, and set as the Dock icon at runtime (`--menutest` checks `icon=1`).
 - Tools menu extended: hash submenus MD5/SHA-1/SHA-256/SHA-512 (selection, document, file), URL encode/decode, Base64 encode/decode, ASCII → HEX, HEX → ASCII, IPv4 (integer/hex), IPv6 (expanded/compressed) and Color (HEX → RGB, RGB → HEX); pure conversion helpers are covered by `--menutest`.
 - Settings menu extended with **Import Settings…** and **Export Settings…** (JSON backup with format marker, schema version and allowed keys; session/recents/window positions excluded); import validates, asks for confirmation and applies menus/theme/editors immediately.

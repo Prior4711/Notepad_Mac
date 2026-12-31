@@ -2,6 +2,7 @@
 
 ## Phase 4 – Version 0.4.0 (aktuell)
 - Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Hilfe-Menü an Notepad++ angepasst: **Projekt-Homepage**, **Nach Updates suchen…**, **Neuerungen** und **Über Notepad** (Reihenfolge per `--menutest` geprüft, `help=1`); die separate Tastenkürzel-Übersicht im Hilfe-Menü entfällt, die Zuordnung bleibt unter Einstellungen → Tastenkürzel-Zuordnung.
 - App-Icon integriert: `assets/icons/notepad.png` wird beim Build per `sips`/`iconutil` zu `AppIcon.icns`, liegt im Bundle unter `Contents/Resources`, ist über `CFBundleIconFile` in `Info.plist` registriert und wird zur Laufzeit als Dock-Icon gesetzt (`--menutest` prüft `icon=1`).
 - Tools-Menü erweitert: Hash-Untermenüs MD5/SHA-1/SHA-256/SHA-512 (Auswahl, Dokument, Datei), URL Encode/Decode, Base64 Encode/Decode, ASCII → HEX, HEX → ASCII, IPv4 (Integer/HEX), IPv6 (Lang-/Kurzform) und Color (HEX → RGB, RGB → HEX); reine Konvertierungshelfer sind in `--menutest` getestet.
 - Einstellungen-Menü um **Einstellungen importieren…** und **Einstellungen exportieren…** erweitert (JSON-Backup mit Formatkennung, Version und erlaubten Schlüsseln; Session/Recents/Fensterpositionen ausgenommen); Import validiert, fragt nach und wendet Menüs/Theme/Editoren sofort an.
