@@ -29,9 +29,15 @@ Ablauf:
    kompiliert und zu `build/libscintilla.a` gelinkt (nur geänderte Dateien).
 3. **Boost.Regex-Glue** (für Notepad++-artige Regex-Suche über `SCI_OWNREGEX`)
    und **uchardet** werden statisch gebaut.
-4. `app/main.mm` wird mit den statischen Bibliotheken und den Frameworks
-   `Cocoa` und `QuartzCore` zum Bundle `build/Notepad++.app` gebündelt,
-   `Info.plist` kopiert und ad-hoc signiert.
+4. `assets/icons/notepad.png` wird per `sips`/`iconutil` zu
+   `build/AppIcon.icns` konvertiert und nach
+   `build/Notepad++.app/Contents/Resources/AppIcon.icns` kopiert;
+   `Info.plist` (`CFBundleIconFile=AppIcon`) wird übernommen.
+5. `app/main.mm` wird mit den statischen Bibliotheken und den Frameworks
+   `Cocoa` und `QuartzCore` zum Bundle `build/Notepad++.app` gebündelt und
+   ad-hoc signiert; zur Laufzeit setzt `main` `NSApp.applicationIconImage` aus
+   der gebündelten `AppIcon.icns`, damit auch das Dock-Symbol das Notepad-Icon
+   zeigt.
 
 Flags: `-std=c++20 -O2 -DNDEBUG -DSCI_OWNREGEX -DBOOST_REGEX_STANDALONE`,
 Minimum macOS 12.0, arm64.

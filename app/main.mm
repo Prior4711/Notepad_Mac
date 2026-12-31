@@ -22702,6 +22702,11 @@ static int RunMenuToolsTest(void) {
     BOOL b64Ok = [b64 isEqualToString:@"aGVsbG8="] &&
                  [[NSString alloc] initWithData:back encoding:NSUTF8StringEncoding]
                      .length == 5;
+    NSString *iconFile = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleIconFile"];
+    NSString *iconPath = [[NSBundle mainBundle] pathForResource:@"AppIcon" ofType:@"icns"];
+    NSImage *bundleIcon = iconPath ? [[NSImage alloc] initWithContentsOfFile:iconPath] : nil;
+    BOOL iconOk = [iconFile isEqualToString:@"AppIcon"] && bundleIcon != nil &&
+                  bundleIcon.isValid && bundleIcon.representations.count > 0;
     BOOL toolsFnOk =
         [URLDecodeText(URLEncodeText(@"a b&c/ü")) isEqualToString:@"a b&c/ü"] &&
         [ASCIIHexDecode(ASCIIHexEncode(@"Hi")) isEqualToString:@"Hi"] &&
@@ -22712,14 +22717,15 @@ static int RunMenuToolsTest(void) {
         [HexToRGBString(@"#f80") isEqualToString:@"rgb(255, 136, 0)"];
     BOOL ok = menuOk && orderOk && viewOk && searchOk && findPanelOk && toolsMenuOk &&
               toolsFnOk && gitFtpOk && topLevelClean && settingsOk && settingsIOOk &&
-              langOk && lexOk && runOk && runSafe && objcFoldOk && hashOk && b64Ok;
-    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d tools=%d toolsFn=%d gitftp=%d nested=%d settings=%d settingsIO=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
+              langOk && lexOk && runOk && runSafe && objcFoldOk && hashOk && b64Ok &&
+              iconOk;
+    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d tools=%d toolsFn=%d gitftp=%d nested=%d settings=%d settingsIO=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d icon=%d ok=%d\n",
                 menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, searchOk ? 1 : 0,
                 findPanelOk ? 1 : 0, toolsMenuOk ? 1 : 0, toolsFnOk ? 1 : 0,
                 gitFtpOk ? 1 : 0, topLevelClean ? 1 : 0, settingsOk ? 1 : 0,
                 settingsIOOk ? 1 : 0, langOk ? 1 : 0, lexOk ? 1 : 0, runOk ? 1 : 0,
                 runSafe ? 1 : 0, objcFoldOk ? 1 : 0, hashOk ? 1 : 0, b64Ok ? 1 : 0,
-                ok ? 1 : 0);
+                iconOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
@@ -24827,6 +24833,13 @@ int main(int argc, const char *argv[]) {
       return RunRegexTest(args[2], args[3], args[4], args[5]);
     }
     NSApplication *app = [NSApplication sharedApplication];
+    NSString *iconPath = [[NSBundle mainBundle] pathForResource:@"AppIcon" ofType:@"icns"];
+    if (!iconPath) {
+      iconPath = [[[NSBundle mainBundle] resourcePath]
+          stringByAppendingPathComponent:@"AppIcon.icns"];
+    }
+    NSImage *appIcon = iconPath ? [[NSImage alloc] initWithContentsOfFile:iconPath] : nil;
+    if (appIcon) app.applicationIconImage = appIcon;
     AppDelegate *delegate = [[AppDelegate alloc] init];
     app.delegate = delegate;
     [app run];

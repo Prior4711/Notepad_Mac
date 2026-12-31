@@ -78,16 +78,36 @@ for f in "$SRC"/uchardet/*.cpp; do
 done
 libtool -static -o "$BUILD/libuchardet.a" "${UCH_OBJS[@]}"
 
-echo "==> Notepad++ app"
+echo "==> App icon"
 APP="$BUILD/Notepad++.app"
+ICON_SRC="$ROOT/assets/icons/notepad.png"
+ICONSET="$BUILD/AppIcon.iconset"
+ICNS="$BUILD/AppIcon.icns"
+if [[ -f "$ICON_SRC" ]]; then
+  rm -rf "$ICONSET"
+  mkdir -p "$ICONSET"
+  for size in 16 32 128 256 512; do
+    sips -z "$size" "$size" "$ICON_SRC" \
+      --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+    dbl=$((size * 2))
+    sips -z "$dbl" "$dbl" "$ICON_SRC" \
+      --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$ICNS"
+fi
+
+echo "==> Notepad++ app"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 "$CXX" "${BASE_FLAGS[@]}" -fobjc-arc \
   "$ROOT/app/main.mm" \
   "$BUILD/libscintilla.a" "$SRC/lexilla/bin/liblexilla.a" "$BUILD/libuchardet.a" \
   -framework Cocoa -framework QuartzCore \
   -o "$APP/Contents/MacOS/Notepad++"
 cp "$ROOT/app/Info.plist" "$APP/Contents/Info.plist"
+if [[ -f "$ICNS" ]]; then
+  cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
+fi
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 
 echo "BUILT $APP"

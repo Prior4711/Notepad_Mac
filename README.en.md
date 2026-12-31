@@ -112,6 +112,9 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
 - **Settings:** JSON backup import/export (editor, themes, language, workspace,
   FTP, debug, shortcuts, macros, UDL, find history; excluding session and window
   positions) from the Settings menu.
+- **App icon:** `assets/icons/notepad.png` is converted to `AppIcon.icns` during
+  the build, stored in `Contents/Resources` and used as the application/Dock
+  icon (`CFBundleIconFile`).
 - **Appearance:** 12 built-in themes (Light, GitHub Light, Solarized Light,
   Gruvbox Light, Dark, Solarized Dark, Monokai, Dracula, Nord, One Dark,
   Gruvbox Dark, Tokyo Night) + custom `.theme` files, font
