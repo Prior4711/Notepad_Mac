@@ -5251,7 +5251,9 @@ static NSDictionary *CargoBuildInfo(NSString *projectRoot, NSString *filePath, N
   t.currentDirectoryURL = [NSURL fileURLWithPath:projectRoot isDirectory:YES];
   NSPipe *outPipe = [NSPipe pipe];
   t.standardOutput = outPipe;
-  t.standardError = [NSPipe pipe];
+  // Discard stderr instead of leaving it in an unread pipe: a chatty cargo
+  // could fill the pipe buffer and block while we wait for stdout EOF.
+  t.standardError = [NSFileHandle fileHandleWithNullDevice];
   NSError *err = nil;
   if (![t launchAndReturnError:&err]) return nil;
   NSData *outData = [outPipe.fileHandleForReading readDataToEndOfFile];
