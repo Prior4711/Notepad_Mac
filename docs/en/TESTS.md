@@ -136,7 +136,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | Switch | Verifies |
 |---|---|
 | `--dapclienttest <program> <source> [python]` | DAP client with lldb-dap (or debugpy) |
-| `--guitest <file1> <file2>` | Automated GUI smoke test with a real window: icon toolbar (actions + 100% zoom), launch with 2 files + compare, collapse, reopen, horizontal split, print preview |
+| `--guitest <file1> <file2>` | Automated GUI smoke test with a real window: icon toolbar (actions + 100% zoom), launch with 2 files + compare, collapse, reopen, horizontal split, print preview, standalone Clipboard History window (460×420, not a tab) |
 | `--debugpausetest` | Pause/restart flow and malformed DAP responses (`stackTrace`/`scopes`/`variables`/`threads`) |
 | `--watchtest` | Watch table |
 | `--bpstoretest` | Persistent breakpoints |

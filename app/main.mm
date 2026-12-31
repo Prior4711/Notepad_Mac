@@ -12594,6 +12594,10 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
                       defer:NO];
     self.clipboardPanel.title = L(@"Clipboard History");
     self.clipboardPanel.releasedWhenClosed = NO;
+    // Keep auxiliary panels as separate windows; macOS must not merge them as
+    // tabs into the main editor window's tab group.
+    self.clipboardPanel.tabbingMode = NSWindowTabbingModeDisallowed;
+    [self.clipboardPanel center];
     NSView *content = [[NSView alloc] initWithFrame:r];
     content.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
     self.clipboardPanel.contentView = content;
@@ -18696,6 +18700,9 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
+  // Auxiliary windows (Clipboard History, Character Panel, preferences, …)
+  // should be independent windows, not automatic tabs of the editor window.
+  NSWindow.allowsAutomaticWindowTabbing = NO;
   _diffNavIndex = -1;
   _syncScroll = NO;
   _syncingScroll = NO;
@@ -23935,6 +23942,18 @@ static int RunGuiSmokeTest(NSString *file1, NSString *file2) {
     BOOL previewOk = d.printPreviewWindow != nil && d.printPreviewWindow.isVisible &&
                      previewText.length > 0;
     [d.printPreviewWindow orderOut:nil];
+    // Clipboard History must open as its own 460x420 window, never as a tab
+    // merged into the main editor window.
+    [d toggleClipboardHistory:nil];
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    NSSize clipContent = d.clipboardPanel.contentView.bounds.size;
+    BOOL clipboardOk = d.clipboardPanel != nil && d.clipboardPanel.isVisible &&
+                       d.clipboardPanel.tabbingMode == NSWindowTabbingModeDisallowed &&
+                       d.clipboardPanel.tabbedWindows.count <= 1 &&
+                       fabs(clipContent.width - 460.0) < 1.0 &&
+                       fabs(clipContent.height - 420.0) < 1.0;
+    [d.clipboardPanel orderOut:nil];
+    [d.window makeKeyAndOrderFront:nil];
     [d unregisterWindowInstance];
     [d.window orderOut:nil];
     if (savedHSplit) [Prefs() setObject:savedHSplit forKey:@"editor.horizontalSplit"];
@@ -23944,12 +23963,12 @@ static int RunGuiSmokeTest(NSString *file1, NSString *file2) {
     gRecoveryDirOverride = savedOverride;
     gWindowRegistryDirOverride = savedWinReg;
     gTabTransferDirOverride = savedXfer;
-    BOOL ok = windowOk && toolbarOk && collapseOk && compareOk && hsplitOk && vsplitOk &&
-              previewOk;
-    std::printf("GUITEST window=%d toolbar=%d collapse=%d compare=%d hsplit=%d vsplit=%d preview=%d ok=%d\n",
-                windowOk ? 1 : 0, toolbarOk ? 1 : 0, collapseOk ? 1 : 0,
-                compareOk ? 1 : 0, hsplitOk ? 1 : 0, vsplitOk ? 1 : 0,
-                previewOk ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = windowOk && toolbarOk && clipboardOk && collapseOk && compareOk && hsplitOk &&
+              vsplitOk && previewOk;
+    std::printf("GUITEST window=%d toolbar=%d clipboard=%d collapse=%d compare=%d hsplit=%d vsplit=%d preview=%d ok=%d\n",
+                windowOk ? 1 : 0, toolbarOk ? 1 : 0, clipboardOk ? 1 : 0,
+                collapseOk ? 1 : 0, compareOk ? 1 : 0, hsplitOk ? 1 : 0,
+                vsplitOk ? 1 : 0, previewOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
