@@ -1932,8 +1932,16 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
  * Specialized property getter for string values.
  */
 - (NSString *) getStringProperty: (int) property parameter: (long) parameter {
-	const char *rawValue = (const char *) mBackend->WndProc(static_cast<Message>(property), parameter, 0);
-	return @(rawValue);
+	// Scintilla string results return their length in bytes, not a char *:
+	// query the length first, then fetch into a buffer of that size (+ NUL).
+	const sptr_t len = mBackend->WndProc(static_cast<Message>(property), parameter, 0);
+	if (len <= 0)
+		return @"";
+	std::vector<char> buffer(static_cast<size_t>(len) + 1);
+	mBackend->WndProc(static_cast<Message>(property), parameter, (sptr_t) buffer.data());
+	return [[NSString alloc] initWithBytes: buffer.data()
+	                                length: static_cast<NSUInteger>(len)
+	                              encoding: NSUTF8StringEncoding] ?: @"";
 }
 
 //--------------------------------------------------------------------------------------------------
@@ -1950,12 +1958,10 @@ static NSCursor *cursorFromEnum(Window::Cursor cursor) {
 //--------------------------------------------------------------------------------------------------
 
 /**
- * Specialized property getter for references (pointers, addresses).
+ * Specialized property getter for lexer properties.
  */
 - (NSString *) getLexerProperty: (NSString *) name {
-	const char *rawName = name.UTF8String;
-	const char *result = (const char *) mBackend->WndProc(Message::SetProperty, (sptr_t) rawName, 0);
-	return @(result);
+	return [self getStringProperty: SCI_GETPROPERTY parameter: (long) (sptr_t) name.UTF8String];
 }
 
 //--------------------------------------------------------------------------------------------------
