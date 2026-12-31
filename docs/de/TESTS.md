@@ -128,7 +128,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--macromenutest` | Gespeicherte Makros im Menü |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
-| `--menutest` | Menüstruktur inkl. Hilfe-Menü (Project Home Page, Check for Updates…, What's New, About Notepad), Tools-Menü (Hash-Untermenüs, URL/Base64, ASCII/HEX, IPv4/IPv6, Color) und Konvertierungs-Roundtrips, App-Icon im Bundle (`CFBundleIconFile`/`AppIcon.icns`), Git unter Werkzeuge oberhalb von FTP, Einstellungen-Menü mit Import/Export-Reihenfolge und Settings-JSON-Roundtrip/Filterung, Suchmenü (Find…/Replace…/Find Next/Previous/Replace/Replace All) und Such-Panel, Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) sowie Objective-C-Folding ohne Absturz (`LexObjC` Keyword-Liste 3) |
+| `--menutest` | Menüstruktur inkl. Hilfe-Menü (Project Home Page, Check for Updates…, What's New; ohne About), Tools-Menü (Hash-Untermenüs, URL/Base64, ASCII/HEX, IPv4/IPv6, Color) und Konvertierungs-Roundtrips, App-Icon im Bundle (`CFBundleIconFile`/`AppIcon.icns`), Git unter Werkzeuge oberhalb von FTP, Einstellungen-Menü mit Import/Export-Reihenfolge und Settings-JSON-Roundtrip/Filterung, Suchmenü (Find…/Replace…/Find Next/Previous/Replace/Replace All) und Such-Panel, Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) sowie Objective-C-Folding ohne Absturz (`LexObjC` Keyword-Liste 3) |
 | `--shortcuttest` | Kürzel-Parser, Zuordnung, Registry |
 | `--localetest` | Deutsch/Englisch |
 

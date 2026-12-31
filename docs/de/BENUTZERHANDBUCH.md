@@ -29,7 +29,7 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 - **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
   Werkzeuge (mit **Git** oberhalb von FTP und **Compare**), Makro, Fenster, Hilfe
-  (Projekt-Homepage, Nach Updates suchen…, Neuerungen, Über Notepad).
+  (Projekt-Homepage, Nach Updates suchen…, Neuerungen).
 - **Icon-Leiste unter der Titelleiste:** Neu, Öffnen, Speichern, Alle speichern |
   Rückgängig, Wiederherstellen, Ausschneiden, Kopieren, Einfügen | Suchen,
   Ersetzen | Zoom out, Zoomstufe (100 %, Klick setzt zurück), Zoom in, AA

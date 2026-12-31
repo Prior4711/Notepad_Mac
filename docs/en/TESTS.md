@@ -127,7 +127,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--macromenutest` | Saved macros in menu |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |
-| `--menutest` | Menu structure incl. Help menu (Project Home Page, Check for Updates…, What's New, About Notepad), Tools menu (hash submenus, URL/Base64, ASCII/HEX, IPv4/IPv6, Color) and conversion round-trips, bundled app icon (`CFBundleIconFile`/`AppIcon.icns`), Git under Tools above FTP, Settings menu import/export order and settings JSON round-trip/filtering, Search menu (Find…/Replace…/Find Next/Previous/Replace/Replace All) and find panel, Run dialog variable shell escaping (unquoted/double/single), and Objective-C folding without crashing (`LexObjC` keyword list 3) |
+| `--menutest` | Menu structure incl. Help menu (Project Home Page, Check for Updates…, What's New; no About), Tools menu (hash submenus, URL/Base64, ASCII/HEX, IPv4/IPv6, Color) and conversion round-trips, bundled app icon (`CFBundleIconFile`/`AppIcon.icns`), Git under Tools above FTP, Settings menu import/export order and settings JSON round-trip/filtering, Search menu (Find…/Replace…/Find Next/Previous/Replace/Replace All) and find panel, Run dialog variable shell escaping (unquoted/double/single), and Objective-C folding without crashing (`LexObjC` keyword list 3) |
 | `--shortcuttest` | Shortcut parser, mapping, registry |
 | `--localetest` | German/English |
 

@@ -27,7 +27,7 @@ The app is built as a local bundle and started directly:
 - **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
   **Git** above FTP and **Compare**), Macro, Window, Help (Project Home Page,
-  Check for Updates…, What's New, About Notepad).
+  Check for Updates…, What's New).
 - **Icon toolbar under the title bar:** New, Open, Save, Save All | Undo, Redo,
   Cut, Copy, Paste | Find, Replace | Zoom Out, zoom level (100%, click to reset),
   Zoom In, AA (Preferences). Tooltips show each action. Find/Replace is also

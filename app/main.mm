@@ -672,7 +672,6 @@ static NSString *L(NSString *english) {
       @"Help" : @"Hilfe",
       @"Project Home Page" : @"Projekt-Homepage",
       @"What's New" : @"Neuerungen",
-      @"About Notepad" : @"Über Notepad",
       @"What's New in Notepad++ %@" : @"Neuerungen in Notepad++ %@",
       @"• Git panel and Git submenu under Tools (above FTP)\n• Settings import and export as JSON\n• Tools: hashes, URL/Base64, ASCII ↔ HEX, IPv4/IPv6 and Color tools\n• App icon as Notepad icon in Finder and Dock\n• 12 built-in themes, floating Find/Replace panel, icon toolbar and window tabs" : @"• Git-Panel und Git-Untermenü unter Werkzeuge (oberhalb von FTP)\n• Einstellungen als JSON importieren und exportieren\n• Werkzeuge: Hashwerte, URL/Base64, ASCII ↔ HEX, IPv4/IPv6 und Farben\n• App-Icon als Notepad-Symbol in Finder und Dock\n• 12 integrierte Themes, schwebendes Suchen/Ersetzen-Panel, Symbolleiste und Fenster-Tabs",
       @"Keyboard Shortcuts..." : @"Tastenkürzel-Übersicht...",
@@ -19119,10 +19118,6 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
                                      action:@selector(showWhatsNew:)
                             keyEquivalent:@""
                                    target:self]];
-  [helpMenu addItem:[self menuItemWithTitle:@"About Notepad"
-                                     action:@selector(orderFrontStandardAboutPanel:)
-                            keyEquivalent:@""
-                                   target:nil]];
   helpItem.submenu = helpMenu;
   [mainMenu addItem:helpItem];
 
@@ -22544,11 +22539,11 @@ static int RunMenuToolsTest(void) {
         NSUInteger homeIdx = [ht indexOfObject:@"Project Home Page"];
         NSUInteger updateIdx = [ht indexOfObject:@"Check for Updates..."];
         NSUInteger newsIdx = [ht indexOfObject:@"What's New"];
-        NSUInteger aboutIdx = [ht indexOfObject:@"About Notepad"];
         helpOk = homeIdx != NSNotFound && updateIdx != NSNotFound &&
-                 newsIdx != NSNotFound && aboutIdx != NSNotFound &&
-                 homeIdx < updateIdx && updateIdx < newsIdx && newsIdx < aboutIdx &&
-                 ht.count == 4;
+                 newsIdx != NSNotFound &&
+                 homeIdx < updateIdx && updateIdx < newsIdx && ht.count == 3 &&
+                 ![ht containsObject:@"About Notepad"] &&
+                 ![ht containsObject:@"About Notepad++"];
       }
     }
     BOOL viewOk = NO;
