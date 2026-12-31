@@ -209,10 +209,27 @@ Das Git-Untermenü liegt unter **Werkzeuge** oberhalb von **FTP**:
   `"$(FULL_CURRENT_PATH)"` gequotet werden.
 - Ausgabefenster mit Eingabefeld (stdin senden) und Stop.
 
+### Tools-Menü: Hashwerte, Kodierung, Netzwerk und Farben
+- **MD5, SHA-1, SHA-256, SHA-512** (jeweils Untermenü): **From Selection**,
+  **From Document**, **From File…**; das Ergebnis erscheint mit
+  „Copy to Clipboard“.
+- **URL Encode / URL Decode** und **Base64 Encode / Base64 Decode**: wandeln die
+  aktuelle Auswahl um bzw. ersetzen sie durch das Ergebnis.
+- **ASCII → HEX / HEX → ASCII**: wandelt die Auswahl in UTF-8-Bytes als
+  zweistellige Hex-Werte (durch Leerzeichen getrennt) um und zurück; beim
+  Dekodieren werden Leerzeichen und Trennzeichen ignoriert.
+- **IPv4:** IPv4 → Integer, Integer → IPv4, IPv4 → HEX, HEX → IPv4.
+- **IPv6:** IPv6 → Expanded (8 Vierergruppen) und IPv6 → Compressed (RFC-5952-
+  Kurzform).
+- **Color:** HEX → RGB (`#FF8000` → `rgb(255, 128, 0)`, auch `#RGB`) und
+  RGB → HEX (`rgb(255, 128, 0)` → `#FF8000`).
+- Ungültige Eingaben oder fehlende Auswahl werden mit „Ungültige Eingabe“ bzw.
+  „Zuerst Text auswählen“ gemeldet; das Dokument bleibt unverändert.
+
 ### Weitere Werkzeuge
 - **Rechtschreibprüfung** (NSSpellChecker, Sprachen Automatisch/Englisch/Deutsch),
-  **Hashwerte** (MD5/SHA-1/SHA-256/SHA-512), **Base64**, **Datum/Uhrzeit**,
-  **Pfad in Zwischenablage**, **Im Terminal öffnen**, **Im Finder zeigen**.
+  **Datum/Uhrzeit**, **Pfad in Zwischenablage**, **Im Terminal öffnen**,
+  **Im Finder zeigen**.
 
 ## 10. Makros
 

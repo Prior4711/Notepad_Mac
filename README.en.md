@@ -122,6 +122,9 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
   numbers, multi-page view).
 - **Sessions:** automatic session, named sessions, crash recovery, external
   changes, auto-save, `.bak`, trim trailing.
+- **Tools menu:** MD5/SHA-1/SHA-256/SHA-512 (selection, document, file), URL
+  and Base64 encode/decode, ASCII ↔ HEX, IPv4 (integer/hex), IPv6
+  (expanded/compressed) and HEX ↔ RGB.
 - **Tools:** debugger (DAP: `lldb-dap`, `debugpy`), task runner (`tasks.json`),
   syntax checks with squiggles, spell check, macros, function list, projects,
   folder as workspace, document map, clipboard history, character panel,

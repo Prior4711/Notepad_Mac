@@ -201,10 +201,26 @@ The Git submenu lives under **Tools** above **FTP**:
   quoted as in the dialog example `"$(FULL_CURRENT_PATH)"`.
 - Output panel with stdin input field and Stop button.
 
+### Tools menu: hashes, encoding, network and colors
+- **MD5, SHA-1, SHA-256, SHA-512** (submenu each): **From Selection**, **From
+  Document**, **From File…**; the result is shown with “Copy to Clipboard”.
+- **URL Encode / URL Decode** and **Base64 Encode / Base64 Decode**: transform
+  the current selection and replace it with the result.
+- **ASCII → HEX / HEX → ASCII**: converts the selection to UTF-8 bytes as
+  two-digit hex values (space-separated) and back; decoding ignores spaces and
+  separators.
+- **IPv4:** IPv4 → Integer, Integer → IPv4, IPv4 → HEX, HEX → IPv4.
+- **IPv6:** IPv6 → Expanded (8 groups of 4 digits) and IPv6 → Compressed
+  (RFC 5952 short form).
+- **Color:** HEX → RGB (`#FF8000` → `rgb(255, 128, 0)`, also `#RGB`) and
+  RGB → HEX (`rgb(255, 128, 0)` → `#FF8000`).
+- Invalid input or a missing selection is reported as “Invalid input” or
+  “Select text first”; the document remains unchanged.
+
 ### Other Tools
-- **Spell check** (NSSpellChecker; languages Automatic/English/German), **hash
-  values** (MD5/SHA-1/SHA-256/SHA-512), **Base64**, **date/time**, **copy path
-  to clipboard**, **Open in Terminal**, **Show in Finder**.
+- **Spell check** (NSSpellChecker; languages Automatic/English/German),
+  **date/time**, **copy path to clipboard**, **Open in Terminal**,
+  **Show in Finder**.
 
 ## 10. Macros
 

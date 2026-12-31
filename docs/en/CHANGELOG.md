@@ -2,6 +2,7 @@
 
 ## Phase 4 – Version 0.4.0 (current)
 - Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Tools menu extended: hash submenus MD5/SHA-1/SHA-256/SHA-512 (selection, document, file), URL encode/decode, Base64 encode/decode, ASCII → HEX, HEX → ASCII, IPv4 (integer/hex), IPv6 (expanded/compressed) and Color (HEX → RGB, RGB → HEX); pure conversion helpers are covered by `--menutest`.
 - Settings menu extended with **Import Settings…** and **Export Settings…** (JSON backup with format marker, schema version and allowed keys; session/recents/window positions excluded); import validates, asks for confirmation and applies menus/theme/editors immediately.
 - Compact SF Symbols icon toolbar under the title bar (New, Open, Save, Save All, Undo/Redo, Cut/Copy/Paste, Find/Replace, Zoom, AA/Preferences); the previous text/compare bar is gone.
 - Find/Replace is a floating panel under **Search → Find…** (⌘F) / **Replace…** (⌥⌘F); Compare lives entirely under **Tools → Compare**.

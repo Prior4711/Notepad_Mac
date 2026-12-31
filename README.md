@@ -128,6 +128,9 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
   Seitenzahlen, mehrseitige Anzeige).
 - **Sessions:** automatische Sitzung, benannte Sessions, Crash-Recovery,
   externe Änderungen, Auto-Save, `.bak`, Trim Trailing.
+- **Tools-Menü:** MD5/SHA-1/SHA-256/SHA-512 (Auswahl, Dokument, Datei), URL- und
+  Base64-Kodierung/Dekodierung, ASCII ↔ HEX, IPv4 (Integer/HEX), IPv6
+  (Lang-/Kurzform) und HEX ↔ RGB.
 - **Werkzeuge:** Debugger (DAP: `lldb-dap`, `debugpy`), Task-Runner (`tasks.json`),
   Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,
   Funktionsliste, Projekte, Ordner als Workspace, Dokumentkarte,

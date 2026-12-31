@@ -10,6 +10,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <arpa/inet.h>
 #import "ScintillaView.h"
 #import "Scintilla.h"
 #import "SciLexer.h"
@@ -396,6 +397,26 @@ static NSString *L(NSString *english) {
       @"Base64 Encode Selection" : @"Base64: Auswahl kodieren",
       @"Base64 Decode Selection" : @"Base64: Auswahl dekodieren",
       @"%@ (Selection / Document)" : @"%@ (Auswahl / Dokument)",
+      @"From Selection" : @"Aus Auswahl",
+      @"From Document" : @"Aus Dokument",
+      @"From File..." : @"Aus Datei...",
+      @"URL Encode" : @"URL kodieren",
+      @"URL Decode" : @"URL dekodieren",
+      @"Base64 Encode" : @"Base64 kodieren",
+      @"Base64 Decode" : @"Base64 dekodieren",
+      @"ASCII → HEX" : @"ASCII → HEX",
+      @"HEX → ASCII" : @"HEX → ASCII",
+      @"Color" : @"Farbe",
+      @"IPv4 → Integer" : @"IPv4 → Integer",
+      @"Integer → IPv4" : @"Integer → IPv4",
+      @"IPv4 → HEX" : @"IPv4 → HEX",
+      @"HEX → IPv4" : @"HEX → IPv4",
+      @"IPv6 → Expanded" : @"IPv6 → Langform",
+      @"IPv6 → Compressed" : @"IPv6 → Kurzform",
+      @"HEX → RGB" : @"HEX → RGB",
+      @"RGB → HEX" : @"RGB → HEX",
+      @"Invalid input" : @"Ungültige Eingabe",
+      @"Could not read file." : @"Datei konnte nicht gelesen werden.",
       @"Macro" : @"Makro",
       @"Start/Stop Recording" : @"Aufnahme starten/stoppen",
       @"Playback Last Macro" : @"Letztes Makro abspielen",
@@ -4135,6 +4156,151 @@ static NSString *HashHexForData(NSData *data, int algo) {
   NSMutableString *hex = [NSMutableString stringWithCapacity:len * 2];
   for (unsigned int i = 0; i < len; i++) [hex appendFormat:@"%02x", digest[i]];
   return hex;
+}
+
+static NSString *TrimToolInput(NSString *s) {
+  return [(s ?: @"") stringByTrimmingCharactersInSet:
+      [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+static NSString *URLEncodeText(NSString *s) {
+  NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:
+      @"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"];
+  return [s stringByAddingPercentEncodingWithAllowedCharacters:allowed] ?: s;
+}
+
+static NSString *URLDecodeText(NSString *s) {
+  NSString *plus = [s stringByReplacingOccurrencesOfString:@"+" withString:@" "];
+  return [plus stringByRemovingPercentEncoding] ?: s;
+}
+
+static NSString *ASCIIHexEncode(NSString *s) {
+  NSData *d = [s dataUsingEncoding:NSUTF8StringEncoding] ?: [NSData data];
+  const unsigned char *bytes = (const unsigned char *)d.bytes;
+  NSMutableString *out = [NSMutableString stringWithCapacity:d.length * 3];
+  for (NSUInteger i = 0; i < d.length; i++) {
+    if (i) [out appendString:@" "];
+    [out appendFormat:@"%02X", bytes[i]];
+  }
+  return out;
+}
+
+static NSString *ASCIIHexDecode(NSString *s) {
+  NSMutableData *out = [NSMutableData data];
+  int hi = -1;
+  for (NSUInteger i = 0; i < s.length; i++) {
+    unichar c = [s characterAtIndex:i];
+    int v = -1;
+    if (c >= '0' && c <= '9') v = c - '0';
+    else if (c >= 'a' && c <= 'f') v = c - 'a' + 10;
+    else if (c >= 'A' && c <= 'F') v = c - 'A' + 10;
+    if (v < 0) continue;
+    if (hi < 0) {
+      hi = v;
+    } else {
+      unsigned char byte = (unsigned char)((hi << 4) | v);
+      [out appendBytes:&byte length:1];
+      hi = -1;
+    }
+  }
+  if (hi >= 0) return nil;
+  NSString *res = [[NSString alloc] initWithData:out encoding:NSUTF8StringEncoding];
+  if (!res) res = [[NSString alloc] initWithData:out encoding:NSISOLatin1StringEncoding];
+  return res ?: @"";
+}
+
+static NSString *IPv4ToIntegerString(NSString *s) {
+  struct in_addr addr;
+  if (inet_pton(AF_INET, TrimToolInput(s).UTF8String ?: "", &addr) != 1) return nil;
+  return [NSString stringWithFormat:@"%u", ntohl(addr.s_addr)];
+}
+
+static NSString *IntegerToIPv4String(NSString *s) {
+  NSString *t = TrimToolInput(s);
+  if (t.length == 0) return nil;
+  NSScanner *sc = [NSScanner scannerWithString:t];
+  unsigned long long v = 0;
+  if (![sc scanUnsignedLongLong:&v] || !sc.isAtEnd || v > 0xFFFFFFFFULL) return nil;
+  struct in_addr addr;
+  addr.s_addr = htonl((uint32_t)v);
+  char buf[INET_ADDRSTRLEN] = {0};
+  if (!inet_ntop(AF_INET, &addr, buf, sizeof(buf))) return nil;
+  return [NSString stringWithUTF8String:buf];
+}
+
+static NSString *IPv4ToHexString(NSString *s) {
+  struct in_addr addr;
+  if (inet_pton(AF_INET, TrimToolInput(s).UTF8String ?: "", &addr) != 1) return nil;
+  return [NSString stringWithFormat:@"%08X", ntohl(addr.s_addr)];
+}
+
+static NSString *HexToIPv4String(NSString *s) {
+  NSString *t = TrimToolInput(s);
+  if ([t hasPrefix:@"0x"] || [t hasPrefix:@"0X"]) t = [t substringFromIndex:2];
+  if (t.length == 0) return nil;
+  NSScanner *sc = [NSScanner scannerWithString:t];
+  unsigned long long v = 0;
+  if (![sc scanHexLongLong:&v] || !sc.isAtEnd || v > 0xFFFFFFFFULL) return nil;
+  struct in_addr addr;
+  addr.s_addr = htonl((uint32_t)v);
+  char buf[INET_ADDRSTRLEN] = {0};
+  if (!inet_ntop(AF_INET, &addr, buf, sizeof(buf))) return nil;
+  return [NSString stringWithUTF8String:buf];
+}
+
+static NSString *IPv6ExpandedString(NSString *s) {
+  struct in6_addr addr;
+  if (inet_pton(AF_INET6, TrimToolInput(s).UTF8String ?: "", &addr) != 1) return nil;
+  NSMutableString *out = [NSMutableString string];
+  for (int i = 0; i < 8; i++) {
+    uint16_t word = (uint16_t)((addr.s6_addr[i * 2] << 8) | addr.s6_addr[i * 2 + 1]);
+    if (i) [out appendString:@":"];
+    [out appendFormat:@"%04X", word];
+  }
+  return out;
+}
+
+static NSString *IPv6CompressedString(NSString *s) {
+  struct in6_addr addr;
+  if (inet_pton(AF_INET6, TrimToolInput(s).UTF8String ?: "", &addr) != 1) return nil;
+  char buf[INET6_ADDRSTRLEN] = {0};
+  if (!inet_ntop(AF_INET6, &addr, buf, sizeof(buf))) return nil;
+  return [NSString stringWithUTF8String:buf];
+}
+
+static NSString *HexToRGBString(NSString *s) {
+  NSString *t = TrimToolInput(s);
+  if ([t hasPrefix:@"#"]) t = [t substringFromIndex:1];
+  if (t.length == 3) {
+    t = [NSString stringWithFormat:@"%C%C%C%C%C%C",
+                                   [t characterAtIndex:0], [t characterAtIndex:0],
+                                   [t characterAtIndex:1], [t characterAtIndex:1],
+                                   [t characterAtIndex:2], [t characterAtIndex:2]];
+  }
+  if (t.length != 6) return nil;
+  unsigned v = 0;
+  NSScanner *sc = [NSScanner scannerWithString:t];
+  if (![sc scanHexInt:&v] || !sc.isAtEnd) return nil;
+  return [NSString stringWithFormat:@"rgb(%u, %u, %u)", (v >> 16) & 0xFF,
+                                                     (v >> 8) & 0xFF, v & 0xFF];
+}
+
+static NSString *RGBToHexString(NSString *s) {
+  NSMutableArray<NSNumber *> *nums = [NSMutableArray array];
+  NSMutableString *digits = [NSMutableString string];
+  for (NSUInteger i = 0; i <= s.length; i++) {
+    unichar c = i < s.length ? [s characterAtIndex:i] : ' ';
+    if (c >= '0' && c <= '9') {
+      [digits appendFormat:@"%C", c];
+    } else if (digits.length) {
+      [nums addObject:@(digits.integerValue)];
+      [digits setString:@""];
+    }
+  }
+  if (nums.count != 3) return nil;
+  unsigned r = nums[0].unsignedIntValue, g = nums[1].unsignedIntValue, b = nums[2].unsignedIntValue;
+  if (r > 255 || g > 255 || b > 255) return nil;
+  return [NSString stringWithFormat:@"#%02X%02X%02X", r, g, b];
 }
 
 static std::string SelectionString(ScintillaView *ed) {
@@ -14096,6 +14262,141 @@ static NSString *FormatStatusText(long line, long col, long selLen, long lines, 
                                                    isDirectory:YES]];
 }
 
+- (void)showHashForData:(NSData *)data label:(NSString *)label algo:(int)algo {
+  static NSString *names[] = {@"MD5", @"SHA-1", @"SHA-256", @"SHA-512"};
+  algo = MAX(0, MIN(3, algo));
+  NSString *hex = HashHexForData(data, algo);
+  NSAlert *a = [[NSAlert alloc] init];
+  a.messageText = [NSString stringWithFormat:@"%@ of %@", names[algo], label ?: @""];
+  a.informativeText = hex;
+  [a addButtonWithTitle:@"Copy to Clipboard"];
+  [a addButtonWithTitle:@"Close"];
+  if ([a runModal] == NSAlertFirstButtonReturn) {
+    NSPasteboard *pb = [NSPasteboard generalPasteboard];
+    [pb clearContents];
+    [pb setString:hex forType:NSPasteboardTypeString];
+  }
+}
+
+- (void)hashSelection:(id)sender {
+  ScintillaView *ed = [self focusedEditor];
+  if (!ed) return;
+  std::string sel = SelectionString(ed);
+  if (sel.empty()) {
+    [self showSimpleAlert:L(@"Select text first") info:nil];
+    return;
+  }
+  NSData *data = [NSData dataWithBytes:sel.data() length:sel.size()];
+  [self showHashForData:data label:L(@"selection") algo:(int)[sender tag]];
+}
+
+- (void)hashDocument:(id)sender {
+  ScintillaView *ed = [self focusedEditor];
+  if (!ed) return;
+  std::string doc = StringOfView(ed);
+  NSData *data = [NSData dataWithBytes:doc.data() length:doc.size()];
+  [self showHashForData:data label:L(@"document") algo:(int)[sender tag]];
+}
+
+- (void)hashFile:(id)sender {
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  panel.canChooseFiles = YES;
+  panel.canChooseDirectories = NO;
+  panel.allowsMultipleSelection = NO;
+  if ([panel runModal] != NSModalResponseOK || !panel.URL) return;
+  NSData *data = [NSData dataWithContentsOfURL:panel.URL options:NSDataReadingMappedIfSafe error:nil];
+  if (!data) {
+    [self showSimpleAlert:L(@"Could not read file.") info:panel.URL.path];
+    return;
+  }
+  [self showHashForData:data label:panel.URL.lastPathComponent algo:(int)[sender tag]];
+}
+
+- (void)applySelectionTransform:(NSString *)name block:(NSString *(^)(NSString *))block {
+  ScintillaView *ed = [self focusedEditor];
+  if (!ed) return;
+  std::string sel = SelectionString(ed);
+  if (sel.empty()) {
+    [self showSimpleAlert:L(@"Select text first") info:name];
+    return;
+  }
+  NSString *input = [[NSString alloc] initWithBytes:sel.data()
+                                             length:sel.size()
+                                           encoding:NSUTF8StringEncoding];
+  if (!input)
+    input = [[NSString alloc] initWithBytes:sel.data()
+                                     length:sel.size()
+                                   encoding:NSISOLatin1StringEncoding] ?: @"";
+  NSString *out = block ? block(input) : nil;
+  if (!out) {
+    [self showSimpleAlert:L(@"Invalid input") info:name];
+    return;
+  }
+  std::string utf8 = [out UTF8String] ?: "";
+  [ed message:SCI_REPLACESEL wParam:0 lParam:(sptr_t)utf8.c_str()];
+}
+
+- (void)urlEncode:(id)sender {
+  [self applySelectionTransform:L(@"URL Encode") block:^NSString *(NSString *s) {
+    return URLEncodeText(s);
+  }];
+}
+- (void)urlDecode:(id)sender {
+  [self applySelectionTransform:L(@"URL Decode") block:^NSString *(NSString *s) {
+    return URLDecodeText(s);
+  }];
+}
+- (void)asciiToHex:(id)sender {
+  [self applySelectionTransform:L(@"ASCII → HEX") block:^NSString *(NSString *s) {
+    return ASCIIHexEncode(s);
+  }];
+}
+- (void)hexToAscii:(id)sender {
+  [self applySelectionTransform:L(@"HEX → ASCII") block:^NSString *(NSString *s) {
+    return ASCIIHexDecode(s);
+  }];
+}
+- (void)ipv4ToInteger:(id)sender {
+  [self applySelectionTransform:L(@"IPv4 → Integer") block:^NSString *(NSString *s) {
+    return IPv4ToIntegerString(s);
+  }];
+}
+- (void)integerToIPv4:(id)sender {
+  [self applySelectionTransform:L(@"Integer → IPv4") block:^NSString *(NSString *s) {
+    return IntegerToIPv4String(s);
+  }];
+}
+- (void)ipv4ToHex:(id)sender {
+  [self applySelectionTransform:L(@"IPv4 → HEX") block:^NSString *(NSString *s) {
+    return IPv4ToHexString(s);
+  }];
+}
+- (void)hexToIPv4:(id)sender {
+  [self applySelectionTransform:L(@"HEX → IPv4") block:^NSString *(NSString *s) {
+    return HexToIPv4String(s);
+  }];
+}
+- (void)ipv6Expand:(id)sender {
+  [self applySelectionTransform:L(@"IPv6 → Expanded") block:^NSString *(NSString *s) {
+    return IPv6ExpandedString(s);
+  }];
+}
+- (void)ipv6Compress:(id)sender {
+  [self applySelectionTransform:L(@"IPv6 → Compressed") block:^NSString *(NSString *s) {
+    return IPv6CompressedString(s);
+  }];
+}
+- (void)hexToRGB:(id)sender {
+  [self applySelectionTransform:L(@"HEX → RGB") block:^NSString *(NSString *s) {
+    return HexToRGBString(s);
+  }];
+}
+- (void)rgbToHex:(id)sender {
+  [self applySelectionTransform:L(@"RGB → HEX") block:^NSString *(NSString *s) {
+    return RGBToHexString(s);
+  }];
+}
+
 - (void)hashSelectionOrDocument:(id)sender {
   ScintillaView *ed = [self focusedEditor];
   if (!ed) return;
@@ -18520,24 +18821,71 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   NSMenuItem *toolsItem = [[NSMenuItem alloc] initWithTitle:L(@"Tools") action:NULL keyEquivalent:@""];
   NSMenu *toolsMenu = [[NSMenu alloc] init];
   NSArray<NSString *> *hashNames = @[@"MD5", @"SHA-1", @"SHA-256", @"SHA-512"];
+  NSArray<NSString *> *hashSubTitles = @[@"From Selection", @"From Document", @"From File..."];
+  NSArray<NSString *> *hashSubSels = @[@"hashSelection:", @"hashDocument:", @"hashFile:"];
   for (NSUInteger i = 0; i < hashNames.count; i++) {
-    NSMenuItem *it = [self menuItemWithTitle:[NSString stringWithFormat:L(@"%@ (Selection / Document)"),
-                                              hashNames[i]]
-                                      action:@selector(hashSelectionOrDocument:)
-                             keyEquivalent:@""
-                                    target:self];
-    it.tag = (NSInteger)i;
-    [toolsMenu addItem:it];
+    NSMenuItem *hashItem = [[NSMenuItem alloc] initWithTitle:hashNames[i]
+                                                      action:NULL
+                                               keyEquivalent:@""];
+    NSMenu *hashMenu = [[NSMenu alloc] init];
+    for (NSUInteger j = 0; j < hashSubTitles.count; j++) {
+      NSMenuItem *it = [self menuItemWithTitle:hashSubTitles[j]
+                                        action:NSSelectorFromString(hashSubSels[j])
+                               keyEquivalent:@""
+                                      target:self];
+      it.tag = (NSInteger)i;
+      [hashMenu addItem:it];
+    }
+    hashItem.submenu = hashMenu;
+    [toolsMenu addItem:hashItem];
   }
   [toolsMenu addItem:[NSMenuItem separatorItem]];
-  [toolsMenu addItem:[self menuItemWithTitle:@"Base64 Encode Selection"
-                                      action:@selector(base64Encode:)
-                             keyEquivalent:@""
-                                    target:self]];
-  [toolsMenu addItem:[self menuItemWithTitle:@"Base64 Decode Selection"
-                                      action:@selector(base64Decode:)
-                             keyEquivalent:@""
-                                    target:self]];
+  [toolsMenu addItem:[self menuItemWithTitle:@"URL Encode" action:@selector(urlEncode:)
+                             keyEquivalent:@"" target:self]];
+  [toolsMenu addItem:[self menuItemWithTitle:@"URL Decode" action:@selector(urlDecode:)
+                             keyEquivalent:@"" target:self]];
+  [toolsMenu addItem:[self menuItemWithTitle:@"Base64 Encode" action:@selector(base64Encode:)
+                             keyEquivalent:@"" target:self]];
+  [toolsMenu addItem:[self menuItemWithTitle:@"Base64 Decode" action:@selector(base64Decode:)
+                             keyEquivalent:@"" target:self]];
+  [toolsMenu addItem:[NSMenuItem separatorItem]];
+  [toolsMenu addItem:[self menuItemWithTitle:@"ASCII → HEX" action:@selector(asciiToHex:)
+                             keyEquivalent:@"" target:self]];
+  [toolsMenu addItem:[self menuItemWithTitle:@"HEX → ASCII" action:@selector(hexToAscii:)
+                             keyEquivalent:@"" target:self]];
+  [toolsMenu addItem:[NSMenuItem separatorItem]];
+
+  NSMenuItem *ipv4Item = [[NSMenuItem alloc] initWithTitle:L(@"IPv4") action:NULL keyEquivalent:@""];
+  NSMenu *ipv4Menu = [[NSMenu alloc] init];
+  [ipv4Menu addItem:[self menuItemWithTitle:@"IPv4 → Integer" action:@selector(ipv4ToInteger:)
+                              keyEquivalent:@"" target:self]];
+  [ipv4Menu addItem:[self menuItemWithTitle:@"Integer → IPv4" action:@selector(integerToIPv4:)
+                              keyEquivalent:@"" target:self]];
+  [ipv4Menu addItem:[self menuItemWithTitle:@"IPv4 → HEX" action:@selector(ipv4ToHex:)
+                              keyEquivalent:@"" target:self]];
+  [ipv4Menu addItem:[self menuItemWithTitle:@"HEX → IPv4" action:@selector(hexToIPv4:)
+                              keyEquivalent:@"" target:self]];
+  ipv4Item.submenu = ipv4Menu;
+  [toolsMenu addItem:ipv4Item];
+
+  NSMenuItem *ipv6Item = [[NSMenuItem alloc] initWithTitle:L(@"IPv6") action:NULL keyEquivalent:@""];
+  NSMenu *ipv6Menu = [[NSMenu alloc] init];
+  [ipv6Menu addItem:[self menuItemWithTitle:@"IPv6 → Expanded" action:@selector(ipv6Expand:)
+                              keyEquivalent:@"" target:self]];
+  [ipv6Menu addItem:[self menuItemWithTitle:@"IPv6 → Compressed" action:@selector(ipv6Compress:)
+                              keyEquivalent:@"" target:self]];
+  ipv6Item.submenu = ipv6Menu;
+  [toolsMenu addItem:ipv6Item];
+
+  NSMenuItem *colorItem = [[NSMenuItem alloc] initWithTitle:L(@"Color") action:NULL keyEquivalent:@""];
+  NSMenu *colorMenu = [[NSMenu alloc] init];
+  [colorMenu addItem:[self menuItemWithTitle:@"HEX → RGB" action:@selector(hexToRGB:)
+                               keyEquivalent:@"" target:self]];
+  [colorMenu addItem:[self menuItemWithTitle:@"RGB → HEX" action:@selector(rgbToHex:)
+                               keyEquivalent:@"" target:self]];
+  colorItem.submenu = colorMenu;
+  [toolsMenu addItem:colorItem];
+
   [toolsMenu addItem:[NSMenuItem separatorItem]];
   [toolsMenu addItem:[self menuItemWithTitle:@"Check Spelling"
                                       action:@selector(checkSpellingInDocument:)
@@ -22187,14 +22535,47 @@ static int RunMenuToolsTest(void) {
                        d.wholeWordCheckbox != nil && d.selectionCheckbox != nil &&
                        d.extendedCheckbox != nil;
     BOOL gitFtpOk = NO;
+    BOOL toolsMenuOk = NO;
     for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
       if (![m.title isEqualToString:@"Tools"] || !m.submenu) continue;
       BOOL gitOk = NO, ftpOk = NO, compareOk = NO, gitOrderOk = NO;
+      BOOL hashSubOk = NO, ipv4SubOk = NO, ipv6SubOk = NO, colorSubOk = NO;
       NSArray<NSString *> *tt = [m.submenu.itemArray valueForKey:@"title"];
       NSUInteger gitIdx = [tt indexOfObject:@"Git"];
       NSUInteger ftpIdx = [tt indexOfObject:@"FTP"];
       gitOrderOk = gitIdx != NSNotFound && ftpIdx != NSNotFound && gitIdx < ftpIdx;
+      NSArray<NSString *> *topTools = @[ @"MD5", @"SHA-1", @"SHA-256", @"SHA-512",
+                                         @"URL Encode", @"URL Decode", @"Base64 Encode",
+                                         @"Base64 Decode", @"ASCII → HEX", @"HEX → ASCII",
+                                         @"IPv4", @"IPv6", @"Color" ];
+      NSUInteger lastTool = 0;
+      for (NSString *name in topTools) {
+        NSUInteger idx = [tt indexOfObject:name];
+        if (idx == NSNotFound || (lastTool && idx <= lastTool)) { lastTool = 0; break; }
+        lastTool = idx;
+      }
+      toolsMenuOk = lastTool != 0;
       for (NSMenuItem *sub in m.submenu.itemArray) {
+        if ([sub.title isEqualToString:@"MD5"] && sub.submenu) {
+          NSArray<NSString *> *ht = [sub.submenu.itemArray valueForKey:@"title"];
+          hashSubOk = [ht containsObject:@"From Selection"] &&
+                      [ht containsObject:@"From Document"] && [ht containsObject:@"From File..."];
+        }
+        if ([sub.title isEqualToString:@"IPv4"] && sub.submenu) {
+          NSArray<NSString *> *it = [sub.submenu.itemArray valueForKey:@"title"];
+          ipv4SubOk = [it containsObject:@"IPv4 → Integer"] &&
+                      [it containsObject:@"Integer → IPv4"] &&
+                      [it containsObject:@"IPv4 → HEX"] && [it containsObject:@"HEX → IPv4"];
+        }
+        if ([sub.title isEqualToString:@"IPv6"] && sub.submenu) {
+          NSArray<NSString *> *it = [sub.submenu.itemArray valueForKey:@"title"];
+          ipv6SubOk = [it containsObject:@"IPv6 → Expanded"] &&
+                      [it containsObject:@"IPv6 → Compressed"];
+        }
+        if ([sub.title isEqualToString:@"Color"] && sub.submenu) {
+          NSArray<NSString *> *ct = [sub.submenu.itemArray valueForKey:@"title"];
+          colorSubOk = [ct containsObject:@"HEX → RGB"] && [ct containsObject:@"RGB → HEX"];
+        }
         if ([sub.title isEqualToString:@"Compare"] && sub.submenu) {
           NSArray<NSString *> *ct = [sub.submenu.itemArray valueForKey:@"title"];
           compareOk = [ct containsObject:@"Compare Left / Right"] &&
@@ -22221,6 +22602,7 @@ static int RunMenuToolsTest(void) {
         }
       }
       gitFtpOk = gitOk && ftpOk && compareOk && gitOrderOk;
+      toolsMenuOk = toolsMenuOk && hashSubOk && ipv4SubOk && ipv6SubOk && colorSubOk;
     }
     BOOL topLevelClean = ![titles containsObject:@"Git"] && ![titles containsObject:@"FTP"] &&
                          ![titles containsObject:@"Compare"];
@@ -22320,15 +22702,24 @@ static int RunMenuToolsTest(void) {
     BOOL b64Ok = [b64 isEqualToString:@"aGVsbG8="] &&
                  [[NSString alloc] initWithData:back encoding:NSUTF8StringEncoding]
                      .length == 5;
-    BOOL ok = menuOk && orderOk && viewOk && searchOk && findPanelOk && gitFtpOk &&
-              topLevelClean && settingsOk && settingsIOOk && langOk && lexOk && runOk &&
-              runSafe && objcFoldOk && hashOk && b64Ok;
-    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d gitftp=%d nested=%d settings=%d settingsIO=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
+    BOOL toolsFnOk =
+        [URLDecodeText(URLEncodeText(@"a b&c/ü")) isEqualToString:@"a b&c/ü"] &&
+        [ASCIIHexDecode(ASCIIHexEncode(@"Hi")) isEqualToString:@"Hi"] &&
+        [IntegerToIPv4String(IPv4ToIntegerString(@"192.168.0.1")) isEqualToString:@"192.168.0.1"] &&
+        [HexToIPv4String(IPv4ToHexString(@"10.0.0.1")) isEqualToString:@"10.0.0.1"] &&
+        [IPv6CompressedString(IPv6ExpandedString(@"2001:db8::1")) isEqualToString:@"2001:db8::1"] &&
+        [RGBToHexString(HexToRGBString(@"#FF8000")) isEqualToString:@"#FF8000"] &&
+        [HexToRGBString(@"#f80") isEqualToString:@"rgb(255, 136, 0)"];
+    BOOL ok = menuOk && orderOk && viewOk && searchOk && findPanelOk && toolsMenuOk &&
+              toolsFnOk && gitFtpOk && topLevelClean && settingsOk && settingsIOOk &&
+              langOk && lexOk && runOk && runSafe && objcFoldOk && hashOk && b64Ok;
+    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d tools=%d toolsFn=%d gitftp=%d nested=%d settings=%d settingsIO=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
                 menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, searchOk ? 1 : 0,
-                findPanelOk ? 1 : 0, gitFtpOk ? 1 : 0, topLevelClean ? 1 : 0,
-                settingsOk ? 1 : 0, settingsIOOk ? 1 : 0, langOk ? 1 : 0,
-                lexOk ? 1 : 0, runOk ? 1 : 0, runSafe ? 1 : 0, objcFoldOk ? 1 : 0,
-                hashOk ? 1 : 0, b64Ok ? 1 : 0, ok ? 1 : 0);
+                findPanelOk ? 1 : 0, toolsMenuOk ? 1 : 0, toolsFnOk ? 1 : 0,
+                gitFtpOk ? 1 : 0, topLevelClean ? 1 : 0, settingsOk ? 1 : 0,
+                settingsIOOk ? 1 : 0, langOk ? 1 : 0, lexOk ? 1 : 0, runOk ? 1 : 0,
+                runSafe ? 1 : 0, objcFoldOk ? 1 : 0, hashOk ? 1 : 0, b64Ok ? 1 : 0,
+                ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
