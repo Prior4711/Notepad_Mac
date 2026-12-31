@@ -10139,6 +10139,12 @@ static BOOL IsValidTransferPayloadDictionary(NSDictionary *p) {
   }];
 }
 
+- (void)removeTabDragMonitor {
+  if (!self.tabDragMonitor) return;
+  [NSEvent removeMonitor:self.tabDragMonitor];
+  self.tabDragMonitor = nil;
+}
+
 - (void)closeOtherTabs:(id)sender {
   BOOL left = [self focusedPaneIsLeft];
   NSTabView *tv = left ? self.leftTabView : self.rightTabView;
@@ -19501,7 +19507,14 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   return NSTerminateNow;
 }
 
+- (void)dealloc {
+  // Transient delegates (tests) must not leave a live local event monitor
+  // behind; the handler itself only holds a weak reference back to us.
+  [self removeTabDragMonitor];
+}
+
 - (void)applicationWillTerminate:(NSNotification *)notification {
+  [self removeTabDragMonitor];
   [self.clipboardTimer invalidate];
   self.clipboardTimer = nil;
   [self.autoSaveTimer invalidate];
