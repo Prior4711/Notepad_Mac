@@ -1,6 +1,6 @@
-# Notepad++ 0.3.0 (Phase 3)
+# Notepad++ 0.4.0 (Phase 4)
 
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![Platform](https://img.shields.io/badge/platform-macOS%2012%2B-lightgrey)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![CI](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml/badge.svg)](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml)
@@ -64,7 +64,7 @@ build/, dist/         generierte Artefakte (in .gitignore)
 ./scripts/package.sh
 ```
 
-Erzeugt `dist/Notepad++-0.3.0.zip`, `Notepad++-0.3.0.dmg` und
+Erzeugt `dist/Notepad++-0.4.0.zip`, `Notepad++-0.4.0.dmg` und
 `SHA256SUMS.txt`. Ohne weitere Angaben wird ad-hoc signiert (lokal nutzbar).
 Für echte Verteilung:
 

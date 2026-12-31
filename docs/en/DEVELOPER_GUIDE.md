@@ -294,7 +294,7 @@ See [TESTS.md](TESTS.md). Conventions:
 - Secondary instances must never overwrite the primary's session/recovery
   (`secondaryInstance`).
 
-## Release, Updates, and GUI Tests (Phase 3)
+## Release, Updates, and GUI Tests
 
 ### Packaging (`scripts/package.sh`)
 - Builds via `build.sh`, copies the bundle into a stage, signs ad-hoc or with
@@ -304,7 +304,7 @@ See [TESTS.md](TESTS.md). Conventions:
 - Produces `dist/Notepad++-<version>.zip`, `.dmg` (with `/Applications` link),
   and `dist/SHA256SUMS.txt`. `SKIP_BUILD=1` reuses the existing bundle.
 - Version comes from `app/Info.plist` (`CFBundleShortVersionString`, currently
-  0.3.0).
+  0.4.0).
 
 ### Update Check
 - `CurrentAppVersion()` reads the bundle version; `VersionComponents`/
@@ -334,7 +334,7 @@ See [TESTS.md](TESTS.md). Conventions:
 
 ## Phase Status
 
-- Phases 0, 1, 2a, 2b, and 3 are complete (version 0.3.0).
+- Phases 0, 1, 2a, 2b, 3 and 4 are complete (version 0.4.0).
 - Remaining detail limits: see README/user manual (two editor panes only).
 
 ## Memory and Thread-Safety Guidelines

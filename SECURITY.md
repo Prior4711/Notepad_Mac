@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are provided for the latest release (currently 0.3.x).
+Security fixes are provided for the latest release (currently 0.4.x).
 
 ## Reporting a vulnerability
 
@@ -14,7 +14,7 @@ version, macOS version, reproduction steps, and potential impact.
 Please avoid including real credentials; FTP/SFTP passwords and SSH keys are
 stored outside the repository in the application support directory.
 
-## Hardening in 0.3.0
+## Hardening (0.3.x / 0.4.0)
 
 - Update feed/package URLs require HTTPS; the manifest needs a valid `sha256`
   and downloaded packages are verified before they are shown.

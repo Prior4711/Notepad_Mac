@@ -303,7 +303,7 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
 - Zusätzliche Instanzen dürfen niemals Session/Recovery der Hauptinstanz
   überschreiben (`secondaryInstance`).
 
-## Release, Updates und GUI-Tests (Phase 3)
+## Release, Updates und GUI-Tests
 
 ### Paketierung (`scripts/package.sh`)
 - Baut über `build.sh`, kopiert das Bundle in eine Stage, signiert ad-hoc oder
@@ -314,7 +314,7 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
 - Erzeugt `dist/Notepad++-<Version>.zip`, `.dmg` (mit `/Applications`-Link)
   und `dist/SHA256SUMS.txt`. `SKIP_BUILD=1` nutzt das vorhandene Bundle.
 - Version kommt aus `app/Info.plist` (`CFBundleShortVersionString`, aktuell
-  0.3.0).
+  0.4.0).
 
 ### Update-Prüfung
 - `CurrentAppVersion()` liest die Bundle-Version;
@@ -345,7 +345,7 @@ Siehe [TESTS.md](TESTS.md). Konventionen:
 
 ## Phasenstand
 
-- Phasen 0, 1, 2a, 2b und 3 sind abgeschlossen (Stand 0.3.0).
+- Phasen 0, 1, 2a, 2b, 3 und 4 sind abgeschlossen (Stand 0.4.0).
 - Verbleibende Detailgrenzen: siehe README/Anwenderhandbuch (nur zwei
   Editorbereiche).
 

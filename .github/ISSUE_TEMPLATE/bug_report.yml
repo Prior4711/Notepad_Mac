@@ -6,8 +6,8 @@ body:
     id: version
     attributes:
       label: Version / build
-      description: Version (e.g. 0.3.0) and whether you used the DMG/ZIP or a local build.
-      placeholder: "0.3.0, local build via ./scripts/build.sh"
+      description: Version (e.g. 0.4.0) and whether you used the DMG/ZIP or a local build.
+      placeholder: "0.4.0, local build via ./scripts/build.sh"
     validations:
       required: true
   - type: input

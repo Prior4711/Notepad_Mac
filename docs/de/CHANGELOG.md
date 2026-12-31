@@ -1,5 +1,15 @@
 # Änderungsübersicht (Meilensteine)
 
+## Phase 4 – Version 0.4.0 (aktuell)
+- Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Kompakte SF-Symbol-Icon-Leiste unter der Titelleiste (Neu, Öffnen, Speichern, Alle speichern, Undo/Redo, Ausschneiden/Kopieren/Einfügen, Suchen/Ersetzen, Zoom, AA/Einstellungen); die frühere Text-/Compare-Leiste ist entfernt.
+- Suchen/Ersetzen als schwebendes Panel unter **Suchen → Suchen…** (⌘F) / **Ersetzen…** (⌥⌘F); Compare vollständig unter **Werkzeuge → Compare**.
+- Eigenes Top-Level-Menü **Git** mit Show Git Panel (⌥⌘G), Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit… und Clone Repository…; Git-Panel mit Status/Branch.
+- 12 integrierte Themes (neu: GitHub Light, Solarized Light, Gruvbox Light, Monokai, Dracula, Nord, One Dark, Gruvbox Dark, Tokyo Night).
+- Fenster: automatisches macOS-Window-Tabbing deaktiviert; Clipboard History und andere Hilfsfenster öffnen eigenständig.
+- Gleiche Datei kann zusätzlich im anderen Bereich geöffnet werden; Objective-C-Absturz beim Öffnen von `.m`/`.mm`-Dateien behoben; Build ohne Warnungen in `app/main.mm` (NUL-terminiertes `SCI_SETTEXT`, Lexilla-Deployment-Target 12.0, lokale Pragma-Ausnahmen für beabsichtigte Literal-Verkettung und MD5-Checksumme).
+- Sicherheits- und Robustheitsfixes: uchardet-Use-after-free, Shell-Escaping im Run-Dialog, Pipe-Deadlock, private Recovery-Snapshots, Recovery-/Session-/DAP-Eingabevalidierung, Tab-Transfer-Token.
+
 ## Phase 3 – Release-Vorbereitung (abgeschlossen)
 - Version 0.3.0 in `Info.plist`.
 - `scripts/package.sh`: baut, signiert (Developer ID oder ad-hoc), optional

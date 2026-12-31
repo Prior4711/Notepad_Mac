@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Phase 3 release packaging for Notepad++.
+# Release packaging for Notepad++.
 # Builds the app, signs it, optionally notarizes it, and creates ZIP + DMG + SHA256.
 #
 # Environment variables:

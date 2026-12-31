@@ -1,5 +1,15 @@
 # Changelog (Milestones)
 
+## Phase 4 – Version 0.4.0 (current)
+- Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Compact SF Symbols icon toolbar under the title bar (New, Open, Save, Save All, Undo/Redo, Cut/Copy/Paste, Find/Replace, Zoom, AA/Preferences); the previous text/compare bar is gone.
+- Find/Replace is a floating panel under **Search → Find…** (⌘F) / **Replace…** (⌥⌘F); Compare lives entirely under **Tools → Compare**.
+- New top-level **Git** menu with Show Git Panel (⌥⌘G), Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit… and Clone Repository…; Git panel with status/branch.
+- 12 built-in themes (new: GitHub Light, Solarized Light, Gruvbox Light, Monokai, Dracula, Nord, One Dark, Gruvbox Dark, Tokyo Night).
+- Windows: automatic macOS window tabbing disabled; Clipboard History and other auxiliary windows open standalone.
+- The same file can be opened additionally in the other pane; Objective-C crash when opening `.m`/`.mm` files fixed; warning-free build of `app/main.mm` (NUL-terminated `SCI_SETTEXT`, Lexilla deployment target 12.0, local pragma exceptions for intentional literal concatenation and MD5 checksum).
+- Security and robustness fixes: uchardet use-after-free, Run dialog shell escaping, pipe deadlock, private recovery snapshots, recovery/session/DAP input validation, tab-transfer token.
+
 ## Phase 3 – Release Preparation (completed)
 - Version 0.3.0 in `Info.plist`.
 - `scripts/package.sh`: builds, signs (Developer ID or ad-hoc), optionally notarizes

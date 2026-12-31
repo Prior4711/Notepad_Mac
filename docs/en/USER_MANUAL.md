@@ -1,6 +1,6 @@
 # User Manual – Notepad++
 
-Status: Phase 3 (version 0.3.0; functional clone of Notepad++'s core features,
+Status: Phase 4 (version 0.4.0; functional clone of Notepad++'s core features,
 without a plugin system). The UI is available in German and English
 (Settings → Interface Language).
 

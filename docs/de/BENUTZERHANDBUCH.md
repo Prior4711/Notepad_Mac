@@ -1,6 +1,6 @@
 # Benutzerhandbuch – Notepad++
 
-Stand: Phase 3 (Version 0.3.0; funktionaler Klon der Kernfunktionen von
+Stand: Phase 4 (Version 0.4.0; funktionaler Klon der Kernfunktionen von
 Notepad++, ohne Plugin-System). Die Oberfläche ist auf Deutsch und Englisch
 verfügbar
 (Einstellungen → Oberflächensprache).

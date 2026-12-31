@@ -1,6 +1,6 @@
-# Notepad++ 0.3.0 (Phase 3)
+# Notepad++ 0.4.0 (Phase 4)
 
-![Version](https://img.shields.io/badge/version-0.3.0-blue)
+![Version](https://img.shields.io/badge/version-0.4.0-blue)
 ![Platform](https://img.shields.io/badge/platform-macOS%2012%2B-lightgrey)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![CI](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml/badge.svg)](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml)
@@ -59,7 +59,7 @@ build/, dist/         generated artifacts (git-ignored)
 ./scripts/package.sh
 ```
 
-Creates `dist/Notepad++-0.3.0.zip`, `Notepad++-0.3.0.dmg`, and
+Creates `dist/Notepad++-0.4.0.zip`, `Notepad++-0.4.0.dmg`, and
 `SHA256SUMS.txt`. Without further settings the app is ad-hoc signed (local use).
 For real distribution:
 
