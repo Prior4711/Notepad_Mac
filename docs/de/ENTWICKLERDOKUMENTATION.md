@@ -127,9 +127,10 @@ Aufrufe über `/usr/bin/git` (Fallbacks) ohne Shell mit `RunProcessCapture` /
 Dateipfad. Branch-Cache (`gitBranchCache`, `gitRootCache`) speist den
 Fenstertitel; `refreshGitCaches` leert ihn nach Git-Aktionen. Diff gegen HEAD
 öffnet einen temporären Vergleichseditor in der Gegenansicht (bei fehlendem
-HEAD-Blob leer, Label `(neue Datei)`). Das Top-Level-Menü **Git** enthält
-Show Git Panel (⌥⌘G), Refresh, Stage/Unstage Active File, Stage/Unstage All,
-Commit… und Clone Repository…; `ensureGitPanel`/`refreshGitPanel` zeigen
+HEAD-Blob leer, Label `(neue Datei)`). Das **Git**-Untermenü unter Werkzeuge
+(oberhalb von FTP) enthält Show Git Panel (⌥⌘G), Refresh, Stage/Unstage Active
+File, Stage/Unstage All, Commit… und Clone Repository…;
+`ensureGitPanel`/`refreshGitPanel` zeigen
 `git status --short --branch`, `gitStageCurrent:`/`gitUnstageCurrent:` wirken
 auf die aktive Datei (Unstage nutzt `git reset HEAD -- <pfad>`, ohne HEAD
 `git rm --cached`).

@@ -26,7 +26,7 @@ The app is built as a local bundle and started directly:
 
 - **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
-  **Compare**, FTP), Macro, Window, **Git**, Help.
+  **Git** above FTP and **Compare**), Macro, Window, Help.
 - **Icon toolbar under the title bar:** New, Open, Save, Save All | Undo, Redo,
   Cut, Copy, Paste | Find, Replace | Zoom Out, zoom level (100%, click to reset),
   Zoom In, AA (Preferences). Tooltips show each action. Find/Replace is also
@@ -136,8 +136,8 @@ The app is built as a local bundle and started directly:
 
 ## 9. Tools
 
-### Git (Git menu)
-The Git menu is a top-level menu next to **Window** and **Help**:
+### Git (Tools → Git)
+The Git submenu lives under **Tools** above **FTP**:
 - **Show Git Panel** (⌥⌘G): opens the Git panel with `git status --short
   --branch` (branch and changed files) and buttons for Refresh, Stage All,
   Unstage All, and Commit…

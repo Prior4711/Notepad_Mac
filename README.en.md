@@ -123,10 +123,10 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
   syntax checks with squiggles, spell check, macros, function list, projects,
   folder as workspace, document map, clipboard history, character panel,
   keyboard shortcuts overview.
-- **Git menu (top-level):** Show Git Panel (⌥⌘G) with status/branch, Refresh,
-  Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone Repository….
-  The current branch appears in the window title.
 - **Integrations under “Tools”:**
+  - **Git (above FTP):** Show Git Panel (⌥⌘G) with status/branch, Refresh,
+    Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone Repository….
+    The current branch appears in the window title.
   - **FTP/FTPS:** settings, upload/download of the current file, connection test
     via `/usr/bin/curl`. Passwords live in
     `~/Library/Application Support/NppMac/ftp-credentials.json` (permissions 0600).

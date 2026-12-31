@@ -18412,6 +18412,27 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   [toolsMenu addItem:spellLangItem];
   [toolsMenu addItem:[NSMenuItem separatorItem]];
 
+  // Git submenu under Tools, above FTP.
+  NSMenuItem *gitItem = [[NSMenuItem alloc] initWithTitle:L(@"Git") action:NULL keyEquivalent:@""];
+  NSMenu *gitMenu = [[NSMenu alloc] init];
+  NSMenuItem *showGitPanelItem = [self menuItemWithTitle:@"Show Git Panel"
+                                                  action:@selector(showGitPanel:)
+                                         keyEquivalent:@"g"
+                                                target:self];
+  showGitPanelItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+  [gitMenu addItem:showGitPanelItem];
+  [gitMenu addItem:[self menuItemWithTitle:@"Refresh" action:@selector(gitRefresh:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[NSMenuItem separatorItem]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Stage Active File" action:@selector(gitStageCurrent:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Unstage Active File" action:@selector(gitUnstageCurrent:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Stage All" action:@selector(gitStageAll:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Unstage All" action:@selector(gitUnstageAll:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[NSMenuItem separatorItem]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Commit..." action:@selector(gitCommitDialog:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Clone Repository..." action:@selector(gitCloneRepository:) keyEquivalent:@"" target:self]];
+  gitItem.submenu = gitMenu;
+  [toolsMenu addItem:gitItem];
+
   NSMenuItem *ftpItem = [[NSMenuItem alloc] initWithTitle:L(@"FTP") action:NULL keyEquivalent:@""];
   NSMenu *ftpMenu = [[NSMenu alloc] init];
   [ftpMenu addItem:[self menuItemWithTitle:@"Upload Current File"
@@ -18561,28 +18582,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   windowItem.submenu = self.windowMenu;
   [mainMenu addItem:windowItem];
 
-  // Top-level Git menu.
-  NSMenuItem *gitItem = [[NSMenuItem alloc] initWithTitle:L(@"Git") action:NULL keyEquivalent:@""];
-  NSMenu *gitMenu = [[NSMenu alloc] init];
-  NSMenuItem *showGitPanelItem = [self menuItemWithTitle:@"Show Git Panel"
-                                                  action:@selector(showGitPanel:)
-                                         keyEquivalent:@"g"
-                                                target:self];
-  showGitPanelItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
-  [gitMenu addItem:showGitPanelItem];
-  [gitMenu addItem:[self menuItemWithTitle:@"Refresh" action:@selector(gitRefresh:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[NSMenuItem separatorItem]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Stage Active File" action:@selector(gitStageCurrent:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Unstage Active File" action:@selector(gitUnstageCurrent:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Stage All" action:@selector(gitStageAll:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Unstage All" action:@selector(gitUnstageAll:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[NSMenuItem separatorItem]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Commit..." action:@selector(gitCommitDialog:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Clone Repository..." action:@selector(gitCloneRepository:) keyEquivalent:@"" target:self]];
-  gitItem.submenu = gitMenu;
-  [mainMenu addItem:gitItem];
-
-  // Compare lives under Tools (together with FTP).
+  // Compare lives under Tools (together with Git and FTP).
   [toolsMenu addItem:[NSMenuItem separatorItem]];
   [toolsMenu addItem:cmpItem];
 
@@ -22002,7 +22002,7 @@ static int RunMenuToolsTest(void) {
     NSArray<NSString *> *titles = [NSApp.mainMenu.itemArray valueForKey:@"title"];
     NSArray<NSString *> *expected = @[@"File", @"Edit", @"Search", @"View", @"Encoding",
                                       @"Language", @"Go", @"Run", @"Tools", @"Macro",
-                                      @"Window", @"Git", @"Help"];
+                                      @"Window", @"Help"];
     BOOL menuOk = YES;
     for (NSString *e in expected) if (![titles containsObject:e]) menuOk = NO;
     NSUInteger idx = 0;
@@ -22034,21 +22034,14 @@ static int RunMenuToolsTest(void) {
                        d.caseCheckbox != nil && d.regexCheckbox != nil &&
                        d.wholeWordCheckbox != nil && d.selectionCheckbox != nil &&
                        d.extendedCheckbox != nil;
-    BOOL ftpCompareOk = NO;
-    BOOL topGitOk = NO;
+    BOOL gitFtpOk = NO;
     for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
-      if ([m.title isEqualToString:@"Git"] && m.submenu) {
-        NSArray<NSString *> *gt = [m.submenu.itemArray valueForKey:@"title"];
-        topGitOk = [gt containsObject:@"Show Git Panel"] && [gt containsObject:@"Refresh"] &&
-                   [gt containsObject:@"Stage Active File"] &&
-                   [gt containsObject:@"Unstage Active File"] &&
-                   [gt containsObject:@"Stage All"] && [gt containsObject:@"Unstage All"] &&
-                   [gt containsObject:@"Commit..."] &&
-                   [gt containsObject:@"Clone Repository..."] &&
-                   ![gt containsObject:@"Pull"] && ![gt containsObject:@"Status"];
-      }
       if (![m.title isEqualToString:@"Tools"] || !m.submenu) continue;
-      BOOL ftpOk = NO, compareOk = NO;
+      BOOL gitOk = NO, ftpOk = NO, compareOk = NO, gitOrderOk = NO;
+      NSArray<NSString *> *tt = [m.submenu.itemArray valueForKey:@"title"];
+      NSUInteger gitIdx = [tt indexOfObject:@"Git"];
+      NSUInteger ftpIdx = [tt indexOfObject:@"FTP"];
+      gitOrderOk = gitIdx != NSNotFound && ftpIdx != NSNotFound && gitIdx < ftpIdx;
       for (NSMenuItem *sub in m.submenu.itemArray) {
         if ([sub.title isEqualToString:@"Compare"] && sub.submenu) {
           NSArray<NSString *> *ct = [sub.submenu.itemArray valueForKey:@"title"];
@@ -22058,6 +22051,16 @@ static int RunMenuToolsTest(void) {
                       [ct containsObject:@"Ignore Case"] &&
                       [ct containsObject:@"Detect Moved Lines"];
         }
+        if ([sub.title isEqualToString:@"Git"] && sub.submenu) {
+          NSArray<NSString *> *gt = [sub.submenu.itemArray valueForKey:@"title"];
+          gitOk = [gt containsObject:@"Show Git Panel"] && [gt containsObject:@"Refresh"] &&
+                  [gt containsObject:@"Stage Active File"] &&
+                  [gt containsObject:@"Unstage Active File"] &&
+                  [gt containsObject:@"Stage All"] && [gt containsObject:@"Unstage All"] &&
+                  [gt containsObject:@"Commit..."] &&
+                  [gt containsObject:@"Clone Repository..."] &&
+                  ![gt containsObject:@"Pull"] && ![gt containsObject:@"Status"];
+        }
         if ([sub.title isEqualToString:@"FTP"] && sub.submenu) {
           NSArray<NSString *> *ft = [sub.submenu.itemArray valueForKey:@"title"];
           ftpOk = [ft containsObject:@"Upload Current File"] &&
@@ -22065,10 +22068,10 @@ static int RunMenuToolsTest(void) {
                   [ft containsObject:@"FTP Settings..."];
         }
       }
-      ftpCompareOk = ftpOk && compareOk;
+      gitFtpOk = gitOk && ftpOk && compareOk && gitOrderOk;
     }
-    BOOL gitFtpOk = topGitOk && ftpCompareOk;
-    BOOL topLevelClean = ![titles containsObject:@"FTP"] && ![titles containsObject:@"Compare"];
+    BOOL topLevelClean = ![titles containsObject:@"Git"] && ![titles containsObject:@"FTP"] &&
+                         ![titles containsObject:@"Compare"];
     // Settings must be the item directly below About in the application menu
     // (and no longer a top-level menu).
     BOOL settingsOk = ! [titles containsObject:@"Settings"] &&

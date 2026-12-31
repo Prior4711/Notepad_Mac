@@ -28,7 +28,7 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 - **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
-  Werkzeuge (mit **Compare**, FTP), Makro, Fenster, **Git**, Hilfe.
+  Werkzeuge (mit **Git** oberhalb von FTP und **Compare**), Makro, Fenster, Hilfe.
 - **Icon-Leiste unter der Titelleiste:** Neu, Öffnen, Speichern, Alle speichern |
   Rückgängig, Wiederherstellen, Ausschneiden, Kopieren, Einfügen | Suchen,
   Ersetzen | Zoom out, Zoomstufe (100 %, Klick setzt zurück), Zoom in, AA
@@ -143,8 +143,8 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 ## 9. Werkzeuge
 
-### Git (Git-Menü)
-Das Git-Menü liegt als eigenes Hauptmenü neben **Fenster** und **Hilfe**:
+### Git (Werkzeuge → Git)
+Das Git-Untermenü liegt unter **Werkzeuge** oberhalb von **FTP**:
 - **Show Git Panel** (⌥⌘G): öffnet das Git-Panel mit `git status --short
   --branch` (Branch und geänderte Dateien) sowie Schaltflächen für Refresh,
   Stage All, Unstage All und Commit…

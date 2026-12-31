@@ -129,10 +129,10 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
   Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,
   Funktionsliste, Projekte, Ordner als Workspace, Dokumentkarte,
   Zwischenablage-Historie, Zeichenpanel, Tastenkürzel-Übersicht.
-- **Git-Menü (eigenes Hauptmenü):** Show Git Panel (⌥⌘G) mit Status/Branch,
-  Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone
-  Repository…. Der aktuelle Branch erscheint im Fenstertitel.
 - **Integrationen unter „Tools“:**
+  - **Git (oberhalb von FTP):** Show Git Panel (⌥⌘G) mit Status/Branch,
+    Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone
+    Repository…. Der aktuelle Branch erscheint im Fenstertitel.
   - **FTP/FTPS:** Einstellungen, Upload/Download der aktuellen Datei,
     Verbindungstest über `/usr/bin/curl`. Passwörter liegen in
     `~/Library/Application Support/NppMac/ftp-credentials.json` (Rechte 0600).
