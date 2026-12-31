@@ -128,7 +128,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--macromenutest` | Gespeicherte Makros im Menü |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
-| `--menutest` | Menüstruktur inkl. Git/FTP unter Werkzeuge, Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) sowie Objective-C-Folding ohne Absturz (`LexObjC` Keyword-Liste 3) |
+| `--menutest` | Menüstruktur inkl. Git/FTP unter Werkzeuge, Suchmenü (Find…/Replace…/Find Next/Previous/Replace/Replace All) und Such-Panel, Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) sowie Objective-C-Folding ohne Absturz (`LexObjC` Keyword-Liste 3) |
 | `--shortcuttest` | Kürzel-Parser, Zuordnung, Registry |
 | `--localetest` | Deutsch/Englisch |
 

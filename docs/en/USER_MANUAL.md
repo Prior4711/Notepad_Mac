@@ -27,8 +27,9 @@ The app is built as a local bundle and started directly:
 - **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
   **Compare**, Git/FTP), Macro, Window, Help.
-- **Top find bar:** Find, Replace, Match Case, Regex, Whole Word, In Selection,
-  and Extended. Compare actions live under **Tools → Compare**.
+- **No top toolbar:** the editor uses the full window height. Find/Replace live
+  under **Search → Find…** (⌘F) and **Search → Replace…** (⌥⌘F); compare
+  actions live under **Tools → Compare**.
 - **Tabs:** one tab strip per pane; drag horizontally to reorder. Dragging into the
   other pane moves the tab there (right half opens a collapsed right pane), and
   dropping onto another Notepad++ window transfers the tab with its unsaved
@@ -63,8 +64,12 @@ The app is built as a local bundle and started directly:
 
 ## 4. Search and Replace
 
-- **Find bar:** find/replace with history, Match Case, Regex (Boost syntax),
-  Whole Word, In Selection, and **Extended**.
+- **Find/Replace panel:** **Search → Find…** (⌘F) opens the floating panel with
+  find/replace fields, history, Find Next/Previous, Replace/Replace All, Match
+  Case, Regex (Boost syntax), Whole Word, In Selection, and **Extended**;
+  **Search → Replace…** (⌥⌘F) opens the same panel focused on the replace
+  field. Find Next (⌘G) and Find Previous (⇧⌘G) also work with the panel closed,
+  using the last query.
 - **Extended:** converts `\n`, `\r`, `\t`, `\0`, `\\`, `\xHH`, `\uHHHH` in both
   search and replacement terms (active only when Regex is off).
 - **Regex:** Boost regex with `$1` backreferences in replacements.

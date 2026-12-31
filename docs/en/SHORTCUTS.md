@@ -40,7 +40,8 @@ can be reassigned). This overview lists the most important ones.
 
 | Shortcut | Action |
 |---|---|
-| ⌘F / ⌘G / ⇧⌘G | Find / next / previous match |
+| ⌘F / ⌥⌘F | Find… / Replace… (floating panel) |
+| ⌘G / ⇧⌘G | Next / previous match |
 | ⇧⌘A | Find all in current document |
 | ⇧⌘F | Find in files… |
 | ⇧⌘H | Replace in files… |

@@ -382,9 +382,14 @@ static NSString *L(NSString *english) {
       @"Ignore Whitespace" : @"Leerzeichen ignorieren",
       @"Ignore Empty Lines" : @"Leere Zeilen ignorieren",
       @"Detect Moved Lines" : @"Verschobene Zeilen erkennen",
-      // Find bar
+      // Find / Replace
       @"Find:" : @"Suchen:",
       @"Replace:" : @"Ersetzen:",
+      @"Find..." : @"Suchen...",
+      @"Replace..." : @"Ersetzen...",
+      @"Find / Replace" : @"Suchen / Ersetzen",
+      @"Replace" : @"Ersetzen",
+      @"Replace All" : @"Alle ersetzen",
       @"Match Case" : @"Groß/Klein beachten",
       @"Whole Word" : @"Ganzes Wort",
       @"Next Diff" : @"Nächster Diff",
@@ -7270,6 +7275,7 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 @property(nonatomic, strong) NSMenu *compareMenu;
 @property(nonatomic, strong) ScintillaView *leftEditor;   // selected tab, left pane
 @property(nonatomic, strong) ScintillaView *rightEditor;  // selected tab, right pane
+@property(nonatomic, strong) NSPanel *findPanel;
 @property(nonatomic, strong) NSTextField *findField;
 @property(nonatomic, strong) NSButton *selectionCheckbox;
 @property(nonatomic, strong) NSButton *extendedCheckbox;
@@ -10463,6 +10469,93 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   CopyTextToPasteboard(text);
 }
 
+// Find/Replace live in a compact utility panel opened from the Search menu.
+// The fields are created up front so menu actions like Find Next keep working
+// with the last query even while the panel is closed.
+- (NSPanel *)ensureFindPanel {
+  if (self.findPanel) return self.findPanel;
+  NSRect r = NSMakeRect(0, 0, 680, 138);
+  NSPanel *panel = [[NSPanel alloc]
+      initWithContentRect:r
+                styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                           NSWindowStyleMaskUtilityWindow)
+                  backing:NSBackingStoreBuffered
+                    defer:NO];
+  panel.title = L(@"Find / Replace");
+  panel.releasedWhenClosed = NO;
+  panel.floatingPanel = YES;
+  panel.hidesOnDeactivate = NO;
+  NSView *content = panel.contentView;
+
+  NSTextField *findLabel = [NSTextField labelWithString:L(@"Find:")];
+  findLabel.frame = NSMakeRect(12, 98, 46, 20);
+  [content addSubview:findLabel];
+  NSComboBox *findCombo = [[NSComboBox alloc] initWithFrame:NSMakeRect(62, 96, 396, 24)];
+  findCombo.completes = NO;
+  findCombo.numberOfVisibleItems = 10;
+  findCombo.usesDataSource = NO;
+  NSArray<NSString *> *findHistory = [Prefs() arrayForKey:@"find.history"];
+  if (findHistory.count) [findCombo addItemsWithObjectValues:findHistory];
+  [content addSubview:findCombo];
+  self.findField = findCombo;
+  self.findField.target = self;
+  self.findField.action = @selector(findNext:);
+
+  NSTextField *replaceLabel = [NSTextField labelWithString:L(@"Replace:")];
+  replaceLabel.frame = NSMakeRect(12, 62, 52, 20);
+  [content addSubview:replaceLabel];
+  self.replaceField = [[NSTextField alloc] initWithFrame:NSMakeRect(68, 60, 390, 24)];
+  self.replaceField.target = self;
+  self.replaceField.action = @selector(replaceNext:);
+  [content addSubview:self.replaceField];
+
+  auto addButton = [&](NSString *title, SEL action, CGFloat x, CGFloat y, CGFloat w) {
+    NSButton *b = [self barButtonWithTitle:title action:action width:w];
+    b.frame = NSMakeRect(x, y, w, 24);
+    [content addSubview:b];
+  };
+  addButton(@"Find Next", @selector(findNext:), 470, 94, 96);
+  addButton(@"Find Previous", @selector(findPrevious:), 574, 94, 96);
+  addButton(@"Replace", @selector(replaceNext:), 470, 60, 96);
+  addButton(@"Replace All", @selector(replaceAll:), 574, 60, 96);
+
+  self.caseCheckbox = [NSButton checkboxWithTitle:L(@"Match Case") target:self action:NULL];
+  self.caseCheckbox.frame = NSMakeRect(12, 22, 100, 20);
+  [content addSubview:self.caseCheckbox];
+  self.regexCheckbox = [NSButton checkboxWithTitle:L(@"Regex") target:self action:NULL];
+  self.regexCheckbox.frame = NSMakeRect(116, 22, 70, 20);
+  [content addSubview:self.regexCheckbox];
+  self.wholeWordCheckbox = [NSButton checkboxWithTitle:L(@"Whole Word") target:self action:NULL];
+  self.wholeWordCheckbox.frame = NSMakeRect(190, 22, 100, 20);
+  [content addSubview:self.wholeWordCheckbox];
+  self.selectionCheckbox = [NSButton checkboxWithTitle:L(@"In Selection") target:self action:NULL];
+  self.selectionCheckbox.frame = NSMakeRect(294, 22, 104, 20);
+  [content addSubview:self.selectionCheckbox];
+  self.extendedCheckbox = [NSButton checkboxWithTitle:L(@"Extended") target:self action:NULL];
+  self.extendedCheckbox.frame = NSMakeRect(402, 22, 90, 20);
+  [content addSubview:self.extendedCheckbox];
+
+  self.findPanel = panel;
+  return panel;
+}
+
+- (void)presentFindPanelFocusingReplace:(BOOL)focusReplace {
+  NSPanel *panel = [self ensureFindPanel];
+  [panel makeKeyAndOrderFront:nil];
+  [NSApp activateIgnoringOtherApps:YES];
+  NSTextField *field = focusReplace ? self.replaceField : self.findField;
+  [panel makeFirstResponder:field];
+  [field selectText:nil];
+}
+
+- (void)showFindDialog:(id)sender {
+  [self presentFindPanelFocusingReplace:NO];
+}
+
+- (void)showReplaceDialog:(id)sender {
+  [self presentFindPanelFocusingReplace:YES];
+}
+
 - (void)rememberFindQuery:(NSString *)query {
   if (query.length == 0) return;
   NSArray<NSString *> *hist =
@@ -12749,8 +12842,12 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   add(@"Close Tab", @"closeFocusedTab:", @"w", c);
   add(@"Save", @"saveFocused:", @"s", c);
   add(@"Save As...", @"saveAsFocused:", @"s", cs);
+  add(@"Find...", @"showFindDialog:", @"f", c);
+  add(@"Replace...", @"showReplaceDialog:", @"f", co);
   add(@"Find Next", @"findNext:", @"g", c);
   add(@"Find Previous", @"findPrevious:", @"g", cs);
+  add(@"Replace", @"replaceNext:", @"", 0);
+  add(@"Replace All", @"replaceAll:", @"", 0);
   add(@"Convert EOL: Unix (LF)", @"convertEolUnix:", @"", 0);
   add(@"Convert EOL: Windows (CRLF)", @"convertEolWindows:", @"", 0);
   add(@"Convert EOL: Mac (CR)", @"convertEolMac:", @"", 0);
@@ -17621,8 +17718,19 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
 
   NSMenuItem *searchItem = [[NSMenuItem alloc] initWithTitle:L(@"Search") action:NULL keyEquivalent:@""];
   NSMenu *searchMenu = [[NSMenu alloc] init];
+  [searchMenu addItem:[self menuItemWithTitle:@"Find..." action:@selector(showFindDialog:) keyEquivalent:@"f" target:self]];
+  NSMenuItem *replaceDialogItem = [self menuItemWithTitle:@"Replace..."
+                                                  action:@selector(showReplaceDialog:)
+                                         keyEquivalent:@"f"
+                                                target:self];
+  replaceDialogItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+  [searchMenu addItem:replaceDialogItem];
+  [searchMenu addItem:[NSMenuItem separatorItem]];
   [searchMenu addItem:[self menuItemWithTitle:@"Find Next" action:@selector(findNext:) keyEquivalent:@"g" target:self]];
   [searchMenu addItem:[self menuItemWithTitle:@"Find Previous" action:@selector(findPrevious:) keyEquivalent:@"G" target:self]];
+  [searchMenu addItem:[self menuItemWithTitle:@"Replace" action:@selector(replaceNext:) keyEquivalent:@"" target:self]];
+  [searchMenu addItem:[self menuItemWithTitle:@"Replace All" action:@selector(replaceAll:) keyEquivalent:@"" target:self]];
+  [searchMenu addItem:[NSMenuItem separatorItem]];
   NSMenuItem *findAllItem = [self menuItemWithTitle:@"Find All in Current Document"
                                              action:@selector(findAllInDocument:)
                                     keyEquivalent:@"a"
@@ -18266,73 +18374,12 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   };
   self.window.contentView = content;
 
-  // Find bar (top)
-  NSView *bar = [[NSView alloc] initWithFrame:NSMakeRect(0, frame.size.height - 34,
-                                                         frame.size.width, 34)];
-  bar.autoresizingMask = NSViewWidthSizable;
-  CGFloat x = 8;
-  auto addLabel = [&](NSString *t, CGFloat w) {
-    NSTextField *l = [NSTextField labelWithString:t];
-    l.frame = NSMakeRect(x, 6, w, 20);
-    [bar addSubview:l];
-    x += w + 4;
-  };
-  auto addField = [&](CGFloat w) {
-    NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(x, 5, w, 24)];
-    [bar addSubview:f];
-    x += w + 8;
-    return f;
-  };
-  auto addButton = [&](NSString *t, SEL a, CGFloat w) -> NSButton * {
-    NSButton *b = [self barButtonWithTitle:t action:a width:w];
-    b.frame = NSMakeRect(x, 5, w, 24);
-    [bar addSubview:b];
-    x += w + 6;
-    return b;
-  };
-  addLabel(@"Find:", 36);
-  // Editable combo box: keeps a search history that can be picked from the list.
-  NSComboBox *findCombo = [[NSComboBox alloc] initWithFrame:NSMakeRect(x, 5, 140, 24)];
-  findCombo.completes = NO;
-  findCombo.numberOfVisibleItems = 10;
-  findCombo.usesDataSource = NO;
-  NSArray<NSString *> *findHistory = [Prefs() arrayForKey:@"find.history"];
-  if (findHistory.count) [findCombo addItemsWithObjectValues:findHistory];
-  [bar addSubview:findCombo];
-  self.findField = findCombo;
-  self.findField.target = self;
-  self.findField.action = @selector(findNext:);
-  x += 148;
-  addLabel(@"Replace:", 58);
-  self.replaceField = addField(120);
-  addButton(@"Find Next", @selector(findNext:), 74);
-  addButton(@"Previous", @selector(findPrevious:), 72);
-  addButton(@"Replace", @selector(replaceNext:), 72);
-  addButton(@"Replace All", @selector(replaceAll:), 84);
-  self.caseCheckbox = [NSButton checkboxWithTitle:L(@"Match Case") target:self action:NULL];
-  self.caseCheckbox.frame = NSMakeRect(x, 6, 96, 20);
-  [bar addSubview:self.caseCheckbox];
-  x += 102;
-  self.regexCheckbox = [NSButton checkboxWithTitle:L(@"Regex") target:self action:NULL];
-  self.regexCheckbox.frame = NSMakeRect(x, 6, 64, 20);
-  [bar addSubview:self.regexCheckbox];
-  x += 70;
-  self.wholeWordCheckbox = [NSButton checkboxWithTitle:L(@"Whole Word") target:self action:NULL];
-  self.wholeWordCheckbox.frame = NSMakeRect(x, 6, 96, 20);
-  [bar addSubview:self.wholeWordCheckbox];
-  x += 100;
-  self.selectionCheckbox = [NSButton checkboxWithTitle:L(@"In Selection") target:self action:NULL];
-  self.selectionCheckbox.frame = NSMakeRect(x, 6, 100, 20);
-  [bar addSubview:self.selectionCheckbox];
-  x += 104;
-  self.extendedCheckbox = [NSButton checkboxWithTitle:L(@"Extended") target:self action:NULL];
-  self.extendedCheckbox.frame = NSMakeRect(x, 6, 82, 20);
-  [bar addSubview:self.extendedCheckbox];
-  x += 86;
-  [content addSubview:bar];
+  // Find/Replace controls live in a panel opened from the Search menu; the
+  // main window has no top toolbar, so the editor gets the full height.
+  [self ensureFindPanel];
 
   // Split view: left/right pane containers, each holding a tab view.
-  CGFloat splitHeight = frame.size.height - 34 - 24;
+  CGFloat splitHeight = frame.size.height - 24;
   NSSplitView *split = [[NSSplitView alloc] initWithFrame:NSMakeRect(0, 0, frame.size.width, splitHeight)];
   split.dividerStyle = NSSplitViewDividerStyleThin;
   split.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -21587,6 +21634,20 @@ static int RunMenuToolsTest(void) {
                  [vt containsObject:@"Line Numbers"] && [vt containsObject:@"Zoom In"];
       }
     }
+    BOOL searchOk = NO;
+    for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
+      if ([m.title isEqualToString:@"Search"] && m.submenu) {
+        NSArray<NSString *> *st = [m.submenu.itemArray valueForKey:@"title"];
+        searchOk = [st containsObject:@"Find..."] && [st containsObject:@"Replace..."] &&
+                   [st containsObject:@"Find Next"] && [st containsObject:@"Find Previous"] &&
+                   [st containsObject:@"Replace"] && [st containsObject:@"Replace All"];
+      }
+    }
+    NSPanel *findPanel = [d ensureFindPanel];
+    BOOL findPanelOk = findPanel != nil && d.findField != nil && d.replaceField != nil &&
+                       d.caseCheckbox != nil && d.regexCheckbox != nil &&
+                       d.wholeWordCheckbox != nil && d.selectionCheckbox != nil &&
+                       d.extendedCheckbox != nil;
     BOOL gitFtpOk = NO;
     for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
       if (![m.title isEqualToString:@"Tools"] || !m.submenu) continue;
@@ -21690,13 +21751,15 @@ static int RunMenuToolsTest(void) {
     BOOL b64Ok = [b64 isEqualToString:@"aGVsbG8="] &&
                  [[NSString alloc] initWithData:back encoding:NSUTF8StringEncoding]
                      .length == 5;
-    BOOL ok = menuOk && orderOk && viewOk && gitFtpOk && topLevelClean && settingsOk &&
-              langOk && lexOk && runOk && runSafe && objcFoldOk && hashOk && b64Ok;
-    std::printf("MENUTEST menus=%d order=%d view=%d gitftp=%d nested=%d settings=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
-                menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, gitFtpOk ? 1 : 0,
-                topLevelClean ? 1 : 0, settingsOk ? 1 : 0, langOk ? 1 : 0,
-                lexOk ? 1 : 0, runOk ? 1 : 0, runSafe ? 1 : 0, objcFoldOk ? 1 : 0,
-                hashOk ? 1 : 0, b64Ok ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = menuOk && orderOk && viewOk && searchOk && findPanelOk && gitFtpOk &&
+              topLevelClean && settingsOk && langOk && lexOk && runOk && runSafe &&
+              objcFoldOk && hashOk && b64Ok;
+    std::printf("MENUTEST menus=%d order=%d view=%d search=%d panel=%d gitftp=%d nested=%d settings=%d languages=%d lexers=%d run=%d runSafe=%d objc=%d hash=%d b64=%d ok=%d\n",
+                menuOk ? 1 : 0, orderOk ? 1 : 0, viewOk ? 1 : 0, searchOk ? 1 : 0,
+                findPanelOk ? 1 : 0, gitFtpOk ? 1 : 0, topLevelClean ? 1 : 0,
+                settingsOk ? 1 : 0, langOk ? 1 : 0, lexOk ? 1 : 0, runOk ? 1 : 0,
+                runSafe ? 1 : 0, objcFoldOk ? 1 : 0, hashOk ? 1 : 0, b64Ok ? 1 : 0,
+                ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

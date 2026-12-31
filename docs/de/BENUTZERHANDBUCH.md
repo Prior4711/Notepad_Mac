@@ -29,8 +29,9 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 - **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
   Werkzeuge (mit **Compare**, Git/FTP), Makro, Fenster, Hilfe.
-- **Suchleiste oben:** Suchen, Ersetzen, Match Case, Regex, Whole Word,
-  In Selection und Erweitert. Die Compare-Funktionen liegen unter
+- **Keine obere Werkzeugleiste:** Der Editor nutzt die volle Fensterhöhe.
+  Suchen/Ersetzen liegt unter **Suchen → Suchen…** (⌘F) bzw.
+  **Suchen → Ersetzen…** (⌥⌘F), die Compare-Funktionen unter
   **Werkzeuge → Compare**.
 - **Tabs:** ein Tab-Streifen pro Bereich; Tabs per Drag horizontal umsortieren.
   Ziehen in den anderen Bereich verschiebt das Tab dorthin (bei zugeklapptem
@@ -67,8 +68,12 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 ## 4. Suchen und Ersetzen
 
-- **Suchleiste:** Suchen/Ersetzen mit Verlauf, Match Case, Regex (Boost-Syntax),
-  Whole Word, In Selection und **Erweitert**.
+- **Suchen/Ersetzen-Panel:** **Suchen → Suchen…** (⌘F) öffnet das schwebende
+  Panel mit Suchen/Ersetzen, Verlauf, Find Next/Previous, Replace/Replace All,
+  Match Case, Regex (Boost-Syntax), Whole Word, In Selection und **Erweitert**;
+  **Suchen → Ersetzen…** (⌥⌘F) öffnet dasselbe Panel mit Fokus im
+  Ersetzen-Feld. Find Next (⌘G) und Find Previous (⇧⌘G) funktionieren auch bei
+  geschlossenem Panel mit der zuletzt verwendeten Suche.
 - **Erweitert:** wandelt `\n`, `\r`, `\t`, `\0`, `\\`, `\xHH`, `\uHHHH` in
   Suchen und Ersetzen um (nur aktiv, wenn Regex aus ist).
 - **Regex:** Boost-Regex mit `$1`-Rückreferenzen in der Ersetzung.

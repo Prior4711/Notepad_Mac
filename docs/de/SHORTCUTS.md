@@ -40,7 +40,8 @@ können Kürzel geändert werden). Diese Übersicht nennt die wichtigsten.
 
 | Kürzel | Aktion |
 |---|---|
-| ⌘F / ⌘G / ⇧⌘G | Suchen / nächster / vorheriger Treffer |
+| ⌘F / ⌥⌘F | Suchen… / Ersetzen… (schwebendes Panel) |
+| ⌘G / ⇧⌘G | Nächster / vorheriger Treffer |
 | ⇧⌘A | Alle Treffer im aktuellen Dokument |
 | ⇧⌘F | In Dateien suchen… |
 | ⇧⌘H | In Dateien ersetzen… |
