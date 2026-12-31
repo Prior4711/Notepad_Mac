@@ -29,9 +29,12 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 - **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
   Werkzeuge (mit **Compare**, Git/FTP), Makro, Fenster, Hilfe.
-- **Keine obere Werkzeugleiste:** Der Editor nutzt die volle Fensterhöhe.
-  Suchen/Ersetzen liegt unter **Suchen → Suchen…** (⌘F) bzw.
-  **Suchen → Ersetzen…** (⌥⌘F), die Compare-Funktionen unter
+- **Icon-Leiste unter der Titelleiste:** Neu, Öffnen, Speichern, Alle speichern |
+  Rückgängig, Wiederherstellen, Ausschneiden, Kopieren, Einfügen | Suchen,
+  Ersetzen | Zoom out, Zoomstufe (100 %, Klick setzt zurück), Zoom in, AA
+  (Einstellungen). Tooltips zeigen die jeweilige Aktion.
+  Suchen/Ersetzen ist zusätzlich als Panel unter **Suchen → Suchen…** (⌘F) bzw.
+  **Suchen → Ersetzen…** (⌥⌘F) erreichbar, die Compare-Funktionen unter
   **Werkzeuge → Compare**.
 - **Tabs:** ein Tab-Streifen pro Bereich; Tabs per Drag horizontal umsortieren.
   Ziehen in den anderen Bereich verschiebt das Tab dorthin (bei zugeklapptem

@@ -138,7 +138,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 |---|---|
 | `--dapclienttest <program> <source> [python]` | DAP-Client mit lldb-dap (oder debugpy) |
 | `--updatetest` | Update-Versionsvergleich, Manifest-Parser, curl-Abruf und Download über `file://` |
-| `--guitest <file1> <file2>` | Automatisierter GUI-Smoke-Test mit echtem Fenster: Start mit 2 Dateien + Compare, Zuklappen, Wiederöffnen, Horizontal Split, Druckvorschau |
+| `--guitest <file1> <file2>` | Automatisierter GUI-Smoke-Test mit echtem Fenster: Icon-Leiste (Aktionen + Zoom 100 %), Start mit 2 Dateien + Compare, Zuklappen, Wiederöffnen, Horizontal Split, Druckvorschau |
 | `--debugpausetest` | Pause/Restart-Ablauf sowie fehlerhafte DAP-Antworten (`stackTrace`/`scopes`/`variables`/`threads`) |
 | `--watchtest` | Watch-Tabelle |
 | `--bpstoretest` | Persistente Breakpoints |

@@ -27,9 +27,11 @@ The app is built as a local bundle and started directly:
 - **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
   **Compare**, Git/FTP), Macro, Window, Help.
-- **No top toolbar:** the editor uses the full window height. Find/Replace live
-  under **Search → Find…** (⌘F) and **Search → Replace…** (⌥⌘F); compare
-  actions live under **Tools → Compare**.
+- **Icon toolbar under the title bar:** New, Open, Save, Save All | Undo, Redo,
+  Cut, Copy, Paste | Find, Replace | Zoom Out, zoom level (100%, click to reset),
+  Zoom In, AA (Preferences). Tooltips show each action. Find/Replace is also
+  available as a panel under **Search → Find…** (⌘F) and **Search → Replace…**
+  (⌥⌘F); compare actions live under **Tools → Compare**.
 - **Tabs:** one tab strip per pane; drag horizontally to reorder. Dragging into the
   other pane moves the tab there (right half opens a collapsed right pane), and
   dropping onto another Notepad++ window transfers the tab with its unsaved

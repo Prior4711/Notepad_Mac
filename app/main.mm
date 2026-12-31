@@ -5,6 +5,7 @@
 // Headless tests: --selftest, --comparetest, --findtest, --regextest.
 #import <Cocoa/Cocoa.h>
 #import <CoreGraphics/CoreGraphics.h>
+#import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -7275,6 +7276,8 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 @property(nonatomic, strong) NSMenu *compareMenu;
 @property(nonatomic, strong) ScintillaView *leftEditor;   // selected tab, left pane
 @property(nonatomic, strong) ScintillaView *rightEditor;  // selected tab, right pane
+@property(nonatomic, strong) NSView *editorToolbar;
+@property(nonatomic, strong) NSButton *zoomButton;
 @property(nonatomic, strong) NSPanel *findPanel;
 @property(nonatomic, strong) NSTextField *findField;
 @property(nonatomic, strong) NSButton *selectionCheckbox;
@@ -13164,6 +13167,7 @@ static NSString *FormatStatusText(long line, long col, long selLen, long lines, 
   ScintillaView *ed = [self focusedEditor];
   if (!ed) {
     self.statusLabel.stringValue = @"";
+    [self updateZoomButton];
     return;
   }
   long pos = [ed message:SCI_GETCURRENTPOS];
@@ -13200,6 +13204,17 @@ static NSString *FormatStatusText(long line, long col, long selLen, long lines, 
     self.window.title = title;
     [self writeWindowRegistryEntry];
   }
+  [self updateZoomButton];
+}
+
+- (void)updateZoomButton {
+  if (!self.zoomButton) return;
+  ScintillaView *ed = [self focusedEditor];
+  int zoom = ed ? (int)[ed message:SCI_GETZOOM] : 0;
+  int base = MAX(1, PrefFontSize());
+  int percent = (int)lround(100.0 * (double)(base + zoom) / (double)base);
+  percent = MAX(10, MIN(1000, percent));
+  self.zoomButton.title = [NSString stringWithFormat:@"%d%%", percent];
 }
 
 - (void)foldAll:(id)sender {
@@ -13218,12 +13233,15 @@ static NSString *FormatStatusText(long line, long col, long selLen, long lines, 
 
 - (void)zoomIn:(id)sender {
   [[self focusedEditor] message:SCI_ZOOMIN];
+  [self updateZoomButton];
 }
 - (void)zoomOut:(id)sender {
   [[self focusedEditor] message:SCI_ZOOMOUT];
+  [self updateZoomButton];
 }
 - (void)zoomReset:(id)sender {
   [[self focusedEditor] setGeneralProperty:SCI_SETZOOM value:0];
+  [self updateZoomButton];
 }
 
 - (void)toggleBookmark:(id)sender {
@@ -18315,6 +18333,85 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   [NSApp setMainMenu:mainMenu];
 }
 
+// Compact icon toolbar under the title bar. Buttons either target the
+// AppDelegate directly or, for standard editing commands, use the responder
+// chain so the focused editor receives undo/redo/cut/copy/paste.
+- (NSView *)buildEditorToolbarWithWidth:(CGFloat)width height:(CGFloat)height {
+  NSView *bar = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, height)];
+  bar.autoresizingMask = NSViewWidthSizable;
+  CGFloat x = 10;
+  auto add = [&](NSString *symbol, NSString *fallback, NSString *tip, SEL action,
+                 id target) -> NSButton * {
+    NSImage *img = [NSImage imageWithSystemSymbolName:symbol accessibilityDescription:L(tip)];
+    NSButton *b = nil;
+    if (img) {
+      NSImageSymbolConfiguration *cfg =
+          [NSImageSymbolConfiguration configurationWithPointSize:15 weight:NSFontWeightRegular];
+      img = [img imageWithSymbolConfiguration:cfg] ?: img;
+      b = [NSButton buttonWithImage:img target:target action:action];
+      b.bordered = NO;
+      b.imagePosition = NSImageOnly;
+      b.imageScaling = NSImageScaleProportionallyDown;
+      b.contentTintColor = [NSColor labelColor];
+    } else {
+      b = [NSButton buttonWithTitle:L(fallback) target:target action:action];
+      b.bezelStyle = NSBezelStyleRounded;
+    }
+    b.frame = NSMakeRect(x, (height - 28) / 2, 32, 28);
+    b.toolTip = L(tip);
+    b.accessibilityLabel = L(tip);
+    [bar addSubview:b];
+    x += 36;
+    return b;
+  };
+  auto separator = [&]() {
+    NSView *line = [[NSView alloc] initWithFrame:NSMakeRect(x + 2, 8, 1, height - 16)];
+    line.wantsLayer = YES;
+    line.layer.backgroundColor = [NSColor separatorColor].CGColor;
+    [bar addSubview:line];
+    x += 12;
+  };
+  add(@"doc.badge.plus", @"New", @"New", @selector(newFile:), self);
+  add(@"folder", @"Open", @"Open Left...", @selector(openLeft:), self);
+  add(@"square.and.arrow.down", @"Save", @"Save", @selector(saveFocused:), self);
+  add(@"square.and.arrow.down.on.square", @"Save All", @"Save All",
+      @selector(saveAllFiles:), self);
+  separator();
+  add(@"arrow.uturn.backward", @"Undo", @"Undo", @selector(undo:), nil);
+  add(@"arrow.uturn.forward", @"Redo", @"Redo", @selector(redo:), nil);
+  add(@"scissors", @"Cut", @"Cut", @selector(cut:), nil);
+  add(@"doc.on.doc", @"Copy", @"Copy", @selector(copy:), nil);
+  add(@"doc.on.clipboard", @"Paste", @"Paste", @selector(paste:), nil);
+  separator();
+  add(@"magnifyingglass", @"Find", @"Find...", @selector(showFindDialog:), self);
+  add(@"arrow.left.arrow.right", @"Replace", @"Replace...",
+      @selector(showReplaceDialog:), self);
+  separator();
+  add(@"minus.magnifyingglass", @"−", @"Zoom Out", @selector(zoomOut:), self);
+  self.zoomButton = [NSButton buttonWithTitle:@"100%"
+                                       target:self
+                                       action:@selector(zoomReset:)];
+  self.zoomButton.bordered = NO;
+  self.zoomButton.font = [NSFont monospacedDigitSystemFontOfSize:12
+                                                          weight:NSFontWeightRegular];
+  self.zoomButton.frame = NSMakeRect(x, (height - 24) / 2, 48, 24);
+  self.zoomButton.toolTip = L(@"Reset Zoom");
+  self.zoomButton.accessibilityLabel = L(@"Reset Zoom");
+  [bar addSubview:self.zoomButton];
+  x += 52;
+  add(@"plus.magnifyingglass", @"+", @"Zoom In", @selector(zoomIn:), self);
+  NSButton *fontButton = [NSButton buttonWithTitle:@"AA"
+                                            target:self
+                                            action:@selector(showPreferences:)];
+  fontButton.bordered = NO;
+  fontButton.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+  fontButton.frame = NSMakeRect(x, (height - 24) / 2, 36, 24);
+  fontButton.toolTip = L(@"Preferences...");
+  fontButton.accessibilityLabel = L(@"Preferences...");
+  [bar addSubview:fontButton];
+  return bar;
+}
+
 - (NSButton *)barButtonWithTitle:(NSString *)title action:(SEL)action width:(CGFloat)w {
   NSButton *b = [NSButton buttonWithTitle:L(title) target:self action:action];
   b.bezelStyle = NSBezelStyleRounded;
@@ -18374,12 +18471,18 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   };
   self.window.contentView = content;
 
-  // Find/Replace controls live in a panel opened from the Search menu; the
-  // main window has no top toolbar, so the editor gets the full height.
+  // Find/Replace controls live in a panel opened from the Search menu.
   [self ensureFindPanel];
+  // Compact icon toolbar for common editor actions.
+  const CGFloat toolbarHeight = 38;
+  self.editorToolbar = [self buildEditorToolbarWithWidth:frame.size.width
+                                                  height:toolbarHeight];
+  self.editorToolbar.frame = NSMakeRect(0, frame.size.height - toolbarHeight,
+                                        frame.size.width, toolbarHeight);
+  [content addSubview:self.editorToolbar];
 
   // Split view: left/right pane containers, each holding a tab view.
-  CGFloat splitHeight = frame.size.height - 24;
+  CGFloat splitHeight = frame.size.height - toolbarHeight - 24;
   NSSplitView *split = [[NSSplitView alloc] initWithFrame:NSMakeRect(0, 0, frame.size.width, splitHeight)];
   split.dividerStyle = NSSplitViewDividerStyleThin;
   split.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
@@ -23474,6 +23577,18 @@ static int RunGuiSmokeTest(NSString *file1, NSString *file2) {
       if (it.action == @selector(runCompare:)) cmpItem = it;
       if (it.action == @selector(nextDiff:)) nextItem = it;
     }
+    NSMutableSet<NSString *> *toolbarActions = [NSMutableSet set];
+    for (NSView *v in d.editorToolbar.subviews)
+      if ([v isKindOfClass:[NSButton class]] && ((NSButton *)v).action)
+        [toolbarActions addObject:NSStringFromSelector(((NSButton *)v).action)];
+    NSArray<NSString *> *requiredActions = @[
+      @"newFile:", @"openLeft:", @"saveFocused:", @"saveAllFiles:", @"undo:", @"redo:",
+      @"cut:", @"copy:", @"paste:", @"showFindDialog:", @"showReplaceDialog:",
+      @"zoomOut:", @"zoomReset:", @"zoomIn:", @"showPreferences:"
+    ];
+    BOOL toolbarOk = d.editorToolbar != nil && d.zoomButton != nil &&
+                     [d.zoomButton.title isEqualToString:@"100%"];
+    for (NSString *a in requiredActions) toolbarOk = toolbarOk && [toolbarActions containsObject:a];
     // Two files on the command line: left + right pane visible, compare active.
     BOOL windowOk = d.window != nil && d.window.isVisible && d.leftEditors.count == 1 &&
                     d.rightEditors.count == 1 &&
@@ -23514,10 +23629,12 @@ static int RunGuiSmokeTest(NSString *file1, NSString *file2) {
     gRecoveryDirOverride = savedOverride;
     gWindowRegistryDirOverride = savedWinReg;
     gTabTransferDirOverride = savedXfer;
-    BOOL ok = windowOk && collapseOk && compareOk && hsplitOk && vsplitOk && previewOk;
-    std::printf("GUITEST window=%d collapse=%d compare=%d hsplit=%d vsplit=%d preview=%d ok=%d\n",
-                windowOk ? 1 : 0, collapseOk ? 1 : 0, compareOk ? 1 : 0,
-                hsplitOk ? 1 : 0, vsplitOk ? 1 : 0, previewOk ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = windowOk && toolbarOk && collapseOk && compareOk && hsplitOk && vsplitOk &&
+              previewOk;
+    std::printf("GUITEST window=%d toolbar=%d collapse=%d compare=%d hsplit=%d vsplit=%d preview=%d ok=%d\n",
+                windowOk ? 1 : 0, toolbarOk ? 1 : 0, collapseOk ? 1 : 0,
+                compareOk ? 1 : 0, hsplitOk ? 1 : 0, vsplitOk ? 1 : 0,
+                previewOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }
