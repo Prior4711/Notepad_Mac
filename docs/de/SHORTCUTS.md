@@ -18,6 +18,7 @@ können Kürzel geändert werden). Diese Übersicht nennt die wichtigsten.
 | ⌘W | Tab schließen |
 | ⇧⌘T | Geschlossenen Tab wiederöffnen |
 | ⌥⌘P | Drucken… |
+| ⌥⌘G | Git-Panel anzeigen |
 | ⌘, | Voreinstellungen… |
 
 ## Bearbeiten

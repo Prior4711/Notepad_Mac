@@ -229,6 +229,25 @@ static NSString *L(NSString *english) {
       @"Fetch" : @"Fetch",
       @"File History" : @"Dateihistorie",
       @"Blame Current File" : @"Blame der aktuellen Datei",
+      @"Show Git Panel" : @"Git-Panel anzeigen",
+      @"Refresh" : @"Aktualisieren",
+      @"Stage Active File" : @"Aktive Datei vormerken",
+      @"Unstage Active File" : @"Aktive Datei zurücknehmen",
+      @"Stage All" : @"Alle vormerken",
+      @"Unstage All" : @"Alle zurücknehmen",
+      @"Clone Repository..." : @"Repository klonen...",
+      @"Clone Repository" : @"Repository klonen",
+      @"Repository URL:" : @"Repository-URL:",
+      @"Choose parent folder for the clone." : @"Übergeordneten Ordner für den Klon wählen.",
+      @"Clone Here" : @"Hier klonen",
+      @"Destination already exists: %@" : @"Ziel existiert bereits: %@",
+      @"Cloning repository…" : @"Repository wird geklont…",
+      @"Clone complete." : @"Klonen abgeschlossen.",
+      @"Clone failed." : @"Klonen fehlgeschlagen.",
+      @"Working tree clean." : @"Arbeitsverzeichnis ist sauber.",
+      @"Repository:" : @"Repository:",
+      @"Unstaged: %@" : @"Zurückgenommen: %@",
+      @"Unstaged all changes." : @"Alle Änderungen zurückgenommen.",
       @"Git Commit" : @"Git-Commit",
       @"Commit message:" : @"Commit-Nachricht:",
       @"Commit message" : @"Commit-Nachricht",
@@ -7260,6 +7279,9 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 @property(nonatomic, strong) NSWindow *window;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *gitBranchCache;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, id> *gitRootCache;
+@property(nonatomic, strong) NSPanel *gitPanel;
+@property(nonatomic, strong) NSTextView *gitPanelTextView;
+@property(nonatomic, strong) NSTextField *gitPanelStatusLabel;
 // Additional windows run as separate app instances. They start without
 // restoring the primary session and never overwrite the shared session or
 // crash-recovery state.
@@ -8231,6 +8253,200 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   [self gitRunSyncArgs:@[ @"status", @"--short", @"--branch" ] root:root clear:YES show:YES output:&out];
 }
 
+// Git panel: compact status view with Refresh, Stage All, Unstage All and
+// Commit shortcuts. Individual files can still be staged/unstaged from the
+// top-level Git menu for the active editor.
+- (NSPanel *)ensureGitPanel {
+  if (self.gitPanel) return self.gitPanel;
+  NSRect r = NSMakeRect(0, 0, 620, 420);
+  NSPanel *panel = [[NSPanel alloc]
+      initWithContentRect:r
+                styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
+                           NSWindowStyleMaskResizable | NSWindowStyleMaskUtilityWindow)
+                  backing:NSBackingStoreBuffered
+                    defer:NO];
+  panel.title = L(@"Git");
+  panel.releasedWhenClosed = NO;
+  panel.floatingPanel = YES;
+  NSView *content = panel.contentView;
+  NSScrollView *scroll = [[NSScrollView alloc]
+      initWithFrame:NSMakeRect(0, 44, r.size.width, r.size.height - 44)];
+  scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  scroll.hasVerticalScroller = YES;
+  scroll.borderType = NSNoBorder;
+  NSTextView *tv = [[NSTextView alloc] initWithFrame:scroll.bounds];
+  tv.editable = NO;
+  tv.selectable = YES;
+  tv.richText = NO;
+  tv.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+  tv.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  tv.textContainerInset = NSMakeSize(8, 8);
+  tv.automaticQuoteSubstitutionEnabled = NO;
+  scroll.documentView = tv;
+  [content addSubview:scroll];
+  self.gitPanelTextView = tv;
+
+  self.gitPanelStatusLabel = [NSTextField labelWithString:@""];
+  self.gitPanelStatusLabel.frame = NSMakeRect(10, 14, 210, 18);
+  self.gitPanelStatusLabel.autoresizingMask = NSViewWidthSizable;
+  self.gitPanelStatusLabel.font = [NSFont systemFontOfSize:11];
+  self.gitPanelStatusLabel.textColor = [NSColor secondaryLabelColor];
+  self.gitPanelStatusLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  [content addSubview:self.gitPanelStatusLabel];
+
+  NSArray<NSString *> *titles = @[ @"Refresh", @"Stage All", @"Unstage All", @"Commit..." ];
+  NSArray<NSString *> *sels = @[ @"gitRefresh:", @"gitStageAll:", @"gitUnstageAll:",
+                                 @"gitCommitDialog:" ];
+  NSArray<NSNumber *> *widths = @[ @78, @78, @92, @78 ];
+  CGFloat bx = r.size.width - 10;
+  for (NSInteger i = (NSInteger)titles.count - 1; i >= 0; i--) {
+    CGFloat w = widths[(NSUInteger)i].doubleValue;
+    bx -= w;
+    NSButton *b = [self barButtonWithTitle:titles[(NSUInteger)i]
+                                    action:NSSelectorFromString(sels[(NSUInteger)i])
+                                     width:w];
+    b.frame = NSMakeRect(bx, 9, w, 24);
+    b.autoresizingMask = NSViewMinXMargin;
+    [content addSubview:b];
+    bx -= 6;
+  }
+  self.gitPanel = panel;
+  return panel;
+}
+
+- (void)refreshGitPanel {
+  if (!self.gitPanel || !self.gitPanelTextView) return;
+  NSString *root = [self gitRootForCurrentContext:NULL];
+  if (!root) {
+    self.gitPanelTextView.string = L(@"Not a Git repository.");
+    self.gitPanelStatusLabel.stringValue = @"";
+    return;
+  }
+  NSData *d = nil;
+  int st = RunProcessCapture(FindGitExecutable(), @[ @"status", @"--short", @"--branch" ], root, &d);
+  NSString *text = StringFromProcessData(d);
+  if (st != 0 && text.length == 0)
+    text = [NSString stringWithFormat:L(@"Git failed (exit code %d)"), st];
+  self.gitPanelTextView.string = text.length ? text : L(@"Working tree clean.");
+  self.gitPanelStatusLabel.stringValue =
+      [NSString stringWithFormat:@"%@ %@", L(@"Repository:"), root];
+  [self refreshGitCaches];
+}
+
+- (void)showGitPanel:(id)sender {
+  NSPanel *panel = [self ensureGitPanel];
+  [self refreshGitPanel];
+  [panel makeKeyAndOrderFront:nil];
+  [NSApp activateIgnoringOtherApps:YES];
+}
+
+- (void)gitRefresh:(id)sender {
+  [self refreshGitCaches];
+  [self refreshGitPanel];
+  [self updateStatusBar];
+}
+
+- (void)gitUnstageCurrent:(id)sender {
+  ScintillaView *ed = [self focusedEditor];
+  NSString *path = [self pathOfEditor:ed];
+  if (!ed || path.length == 0) {
+    [self showSimpleAlert:L(@"No current file.") info:nil];
+    return;
+  }
+  NSString *dir = nil;
+  NSString *root = [self gitRootForCurrentContext:&dir];
+  if (!root) {
+    [self showSimpleAlert:L(@"Not a Git repository.") info:nil];
+    return;
+  }
+  NSString *rel = GitRelativePath(path, root);
+  NSString *git = FindGitExecutable();
+  NSData *probe = nil;
+  BOOL hasHead = RunProcessCapture(git, @[ @"rev-parse", @"--verify", @"HEAD" ], root, &probe) == 0;
+  NSArray<NSString *> *args = hasHead
+      ? @[ @"reset", @"-q", @"HEAD", @"--", rel ]
+      : @[ @"rm", @"--cached", @"-q", @"--", rel ];
+  NSString *out = nil;
+  int st = [self gitRunSyncArgs:args root:root clear:YES show:NO output:&out];
+  if (st == 0) self.outputStatusLabel.stringValue = [NSString stringWithFormat:L(@"Unstaged: %@"), rel];
+  [self refreshGitPanel];
+}
+
+- (void)gitUnstageAll:(id)sender {
+  NSString *dir = nil;
+  NSString *root = [self gitRootForCurrentContext:&dir];
+  if (!root) {
+    [self showSimpleAlert:L(@"Not a Git repository.") info:nil];
+    return;
+  }
+  NSString *git = FindGitExecutable();
+  NSData *probe = nil;
+  BOOL hasHead = RunProcessCapture(git, @[ @"rev-parse", @"--verify", @"HEAD" ], root, &probe) == 0;
+  NSArray<NSString *> *args = hasHead
+      ? @[ @"reset", @"-q", @"HEAD" ]
+      : @[ @"rm", @"-r", @"--cached", @"-q", @"--ignore-unmatch", @"--", @"." ];
+  NSString *out = nil;
+  int st = [self gitRunSyncArgs:args root:root clear:YES show:NO output:&out];
+  if (st == 0) self.outputStatusLabel.stringValue = L(@"Unstaged all changes.");
+  [self refreshGitPanel];
+}
+
+- (void)gitCloneRepository:(id)sender {
+  NSString *git = FindGitExecutable();
+  if (git.length == 0) {
+    [self showSimpleAlert:L(@"Git executable not found.") info:nil];
+    return;
+  }
+  NSAlert *a = [[NSAlert alloc] init];
+  a.messageText = L(@"Clone Repository");
+  a.informativeText = L(@"Repository URL:");
+  NSTextField *urlField = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 380, 24)];
+  urlField.placeholderString = @"https://github.com/user/repository.git";
+  a.accessoryView = urlField;
+  [a addButtonWithTitle:L(@"Continue")];
+  [a addButtonWithTitle:L(@"Cancel")];
+  a.window.initialFirstResponder = urlField;
+  if ([a runModal] != NSAlertFirstButtonReturn) return;
+  NSString *url = [urlField.stringValue stringByTrimmingCharactersInSet:
+      [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+  if (url.length == 0) return;
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  panel.canChooseDirectories = YES;
+  panel.canChooseFiles = NO;
+  panel.canCreateDirectories = YES;
+  panel.allowsMultipleSelection = NO;
+  panel.prompt = L(@"Clone Here");
+  panel.message = L(@"Choose parent folder for the clone.");
+  if ([panel runModal] != NSModalResponseOK) return;
+  NSString *parent = panel.URL.path;
+  NSString *name = [[url lastPathComponent] stringByDeletingPathExtension];
+  if (name.length == 0) name = @"repository";
+  NSString *dest = [parent stringByAppendingPathComponent:name];
+  if ([[NSFileManager defaultManager] fileExistsAtPath:dest]) {
+    [self showSimpleAlert:[NSString stringWithFormat:L(@"Destination already exists: %@"), dest]
+                     info:nil];
+    return;
+  }
+  [self ensureOutputWindow];
+  if (self.outputTextView) [self.outputTextView setString:@""];
+  [self appendOutput:[NSString stringWithFormat:@"$ git clone -- %@ %@\n", url, dest]];
+  self.outputStopButton.enabled = NO;
+  self.outputStatusLabel.stringValue = L(@"Cloning repository…");
+  [self.outputWindow makeKeyAndOrderFront:nil];
+  [NSApp activateIgnoringOtherApps:YES];
+  __weak AppDelegate *weakSelf = self;
+  RunProcessAsync(git, @[ @"clone", @"--", url, dest ], nil, ^(int code, NSString *out) {
+    AppDelegate *s = weakSelf;
+    if (!s) return;
+    if (out.length) [s appendOutput:out];
+    if (![out hasSuffix:@"\n"]) [s appendOutput:@"\n"];
+    [s appendOutput:[NSString stringWithFormat:@"[git: %@ %d]\n", L(@"exit code"), code]];
+    s.outputStatusLabel.stringValue = code == 0 ? L(@"Clone complete.") : L(@"Clone failed.");
+    [s refreshGitCaches];
+    [s refreshGitPanel];
+  });
+}
+
 - (void)gitDiffHead:(id)sender {
   ScintillaView *ed = [self focusedEditor];
   NSString *path = [self pathOfEditor:ed];
@@ -8303,6 +8519,7 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   NSString *out = nil;
   int st = [self gitRunSyncArgs:@[ @"add", @"--", rel ] root:root clear:YES show:NO output:&out];
   if (st == 0) self.outputStatusLabel.stringValue = [NSString stringWithFormat:L(@"Staged: %@"), rel];
+  [self refreshGitPanel];
 }
 
 - (void)gitStageAll:(id)sender {
@@ -8315,6 +8532,7 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   NSString *out = nil;
   int st = [self gitRunSyncArgs:@[ @"add", @"-A" ] root:root clear:YES show:NO output:&out];
   if (st == 0) self.outputStatusLabel.stringValue = L(@"Staged all changes.");
+  [self refreshGitPanel];
 }
 
 - (void)gitDiscardCurrent:(id)sender {
@@ -8343,6 +8561,7 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
     [self reloadEditorFromDiskPreservingPosition:ed];
     [self updateStatusBar];
   }
+  [self refreshGitPanel];
 }
 
 - (void)gitCommitDialog:(id)sender {
@@ -8385,6 +8604,7 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
   if (st == 0) self.outputStatusLabel.stringValue = L(@"Commit created.");
   else self.outputStatusLabel.stringValue = [NSString stringWithFormat:L(@"Git failed (exit code %d)"), st];
   [self refreshGitCaches];
+  [self refreshGitPanel];
 }
 
 - (void)gitRunAsyncArgs:(NSArray<NSString *> *)args root:(NSString *)root title:(NSString *)title {
@@ -12845,6 +13065,7 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   add(@"Close Tab", @"closeFocusedTab:", @"w", c);
   add(@"Save", @"saveFocused:", @"s", c);
   add(@"Save As...", @"saveAsFocused:", @"s", cs);
+  add(@"Show Git Panel", @"showGitPanel:", @"g", co);
   add(@"Find...", @"showFindDialog:", @"f", c);
   add(@"Replace...", @"showReplaceDialog:", @"f", co);
   add(@"Find Next", @"findNext:", @"g", c);
@@ -18128,31 +18349,6 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   [toolsMenu addItem:spellLangItem];
   [toolsMenu addItem:[NSMenuItem separatorItem]];
 
-  NSMenuItem *gitItem = [[NSMenuItem alloc] initWithTitle:L(@"Git") action:NULL keyEquivalent:@""];
-  NSMenu *gitMenu = [[NSMenu alloc] init];
-  [gitMenu addItem:[self menuItemWithTitle:@"Status" action:@selector(gitStatus:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Diff Current File vs HEAD"
-                                   action:@selector(gitDiffHead:)
-                          keyEquivalent:@""
-                                 target:self]];
-  [gitMenu addItem:[NSMenuItem separatorItem]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Stage Current File" action:@selector(gitStageCurrent:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Stage All Changes" action:@selector(gitStageAll:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Discard Changes in Current File..."
-                                   action:@selector(gitDiscardCurrent:)
-                          keyEquivalent:@""
-                                 target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Commit..." action:@selector(gitCommitDialog:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[NSMenuItem separatorItem]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Pull" action:@selector(gitPull:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Push" action:@selector(gitPush:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Fetch" action:@selector(gitFetch:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[NSMenuItem separatorItem]];
-  [gitMenu addItem:[self menuItemWithTitle:@"File History" action:@selector(gitHistory:) keyEquivalent:@"" target:self]];
-  [gitMenu addItem:[self menuItemWithTitle:@"Blame Current File" action:@selector(gitBlame:) keyEquivalent:@"" target:self]];
-  gitItem.submenu = gitMenu;
-  [toolsMenu addItem:gitItem];
-
   NSMenuItem *ftpItem = [[NSMenuItem alloc] initWithTitle:L(@"FTP") action:NULL keyEquivalent:@""];
   NSMenu *ftpMenu = [[NSMenu alloc] init];
   [ftpMenu addItem:[self menuItemWithTitle:@"Upload Current File"
@@ -18302,7 +18498,28 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   windowItem.submenu = self.windowMenu;
   [mainMenu addItem:windowItem];
 
-  // Compare lives under Tools (together with Git and FTP).
+  // Top-level Git menu.
+  NSMenuItem *gitItem = [[NSMenuItem alloc] initWithTitle:L(@"Git") action:NULL keyEquivalent:@""];
+  NSMenu *gitMenu = [[NSMenu alloc] init];
+  NSMenuItem *showGitPanelItem = [self menuItemWithTitle:@"Show Git Panel"
+                                                  action:@selector(showGitPanel:)
+                                         keyEquivalent:@"g"
+                                                target:self];
+  showGitPanelItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
+  [gitMenu addItem:showGitPanelItem];
+  [gitMenu addItem:[self menuItemWithTitle:@"Refresh" action:@selector(gitRefresh:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[NSMenuItem separatorItem]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Stage Active File" action:@selector(gitStageCurrent:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Unstage Active File" action:@selector(gitUnstageCurrent:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Stage All" action:@selector(gitStageAll:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Unstage All" action:@selector(gitUnstageAll:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[NSMenuItem separatorItem]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Commit..." action:@selector(gitCommitDialog:) keyEquivalent:@"" target:self]];
+  [gitMenu addItem:[self menuItemWithTitle:@"Clone Repository..." action:@selector(gitCloneRepository:) keyEquivalent:@"" target:self]];
+  gitItem.submenu = gitMenu;
+  [mainMenu addItem:gitItem];
+
+  // Compare lives under Tools (together with FTP).
   [toolsMenu addItem:[NSMenuItem separatorItem]];
   [toolsMenu addItem:cmpItem];
 
@@ -21719,7 +21936,7 @@ static int RunMenuToolsTest(void) {
     NSArray<NSString *> *titles = [NSApp.mainMenu.itemArray valueForKey:@"title"];
     NSArray<NSString *> *expected = @[@"File", @"Edit", @"Search", @"View", @"Encoding",
                                       @"Language", @"Go", @"Run", @"Tools", @"Macro",
-                                      @"Window", @"Help"];
+                                      @"Window", @"Git", @"Help"];
     BOOL menuOk = YES;
     for (NSString *e in expected) if (![titles containsObject:e]) menuOk = NO;
     NSUInteger idx = 0;
@@ -21751,10 +21968,21 @@ static int RunMenuToolsTest(void) {
                        d.caseCheckbox != nil && d.regexCheckbox != nil &&
                        d.wholeWordCheckbox != nil && d.selectionCheckbox != nil &&
                        d.extendedCheckbox != nil;
-    BOOL gitFtpOk = NO;
+    BOOL ftpCompareOk = NO;
+    BOOL topGitOk = NO;
     for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
+      if ([m.title isEqualToString:@"Git"] && m.submenu) {
+        NSArray<NSString *> *gt = [m.submenu.itemArray valueForKey:@"title"];
+        topGitOk = [gt containsObject:@"Show Git Panel"] && [gt containsObject:@"Refresh"] &&
+                   [gt containsObject:@"Stage Active File"] &&
+                   [gt containsObject:@"Unstage Active File"] &&
+                   [gt containsObject:@"Stage All"] && [gt containsObject:@"Unstage All"] &&
+                   [gt containsObject:@"Commit..."] &&
+                   [gt containsObject:@"Clone Repository..."] &&
+                   ![gt containsObject:@"Pull"] && ![gt containsObject:@"Status"];
+      }
       if (![m.title isEqualToString:@"Tools"] || !m.submenu) continue;
-      BOOL gitOk = NO, ftpOk = NO, compareOk = NO;
+      BOOL ftpOk = NO, compareOk = NO;
       for (NSMenuItem *sub in m.submenu.itemArray) {
         if ([sub.title isEqualToString:@"Compare"] && sub.submenu) {
           NSArray<NSString *> *ct = [sub.submenu.itemArray valueForKey:@"title"];
@@ -21764,12 +21992,6 @@ static int RunMenuToolsTest(void) {
                       [ct containsObject:@"Ignore Case"] &&
                       [ct containsObject:@"Detect Moved Lines"];
         }
-        if ([sub.title isEqualToString:@"Git"] && sub.submenu) {
-          NSArray<NSString *> *gt = [sub.submenu.itemArray valueForKey:@"title"];
-          gitOk = [gt containsObject:@"Status"] && [gt containsObject:@"Commit..."] &&
-                  [gt containsObject:@"Pull"] && [gt containsObject:@"Diff Current File vs HEAD"] &&
-                  [gt containsObject:@"Discard Changes in Current File..."];
-        }
         if ([sub.title isEqualToString:@"FTP"] && sub.submenu) {
           NSArray<NSString *> *ft = [sub.submenu.itemArray valueForKey:@"title"];
           ftpOk = [ft containsObject:@"Upload Current File"] &&
@@ -21777,10 +21999,10 @@ static int RunMenuToolsTest(void) {
                   [ft containsObject:@"FTP Settings..."];
         }
       }
-      gitFtpOk = gitOk && ftpOk && compareOk;
+      ftpCompareOk = ftpOk && compareOk;
     }
-    BOOL topLevelClean = ![titles containsObject:@"Git"] && ![titles containsObject:@"FTP"] &&
-                         ![titles containsObject:@"Compare"];
+    BOOL gitFtpOk = topGitOk && ftpCompareOk;
+    BOOL topLevelClean = ![titles containsObject:@"FTP"] && ![titles containsObject:@"Compare"];
     // Settings must be the item directly below About in the application menu
     // (and no longer a top-level menu).
     BOOL settingsOk = ! [titles containsObject:@"Settings"] &&
@@ -22344,13 +22566,44 @@ static int RunGitIntegrationTest(void) {
     int showSt = RunProcessCapture(git, @[ @"-C", root, @"show", @"HEAD:a.txt" ], root, &blob);
     BOOL showOk = showSt == 0 &&
                   [StringFromProcessData(blob) isEqualToString:@"line one\nline two\n"];
-    // Delegate operations: status, stage+commit, empty commit failure.
+    // Delegate operations: status, stage/unstage, panel, commit, empty commit failure.
     AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
     [@"line one\nline two changed\n" writeToFile:file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    ScintillaView *gitEd = [d addEditorToTabView:d.leftTabView
+                                          editors:d.leftEditors
+                                            paths:d.leftPaths
+                                        encodings:d.leftEncodings
+                                             path:file
+                                      initialText:nil
+                                            label:@"a.txt"];
+    d.leftEditor = gitEd;
     NSString *statusOut = nil;
     int sSt = [d gitRunSyncArgs:@[ @"status", @"--short" ] root:root clear:YES show:NO output:&statusOut];
     BOOL statusOk = sSt == 0 && [statusOut containsString:@"M a.txt"] &&
                     [d.outputTextView.string containsString:@"M a.txt"];
+    auto shortStatus = ^NSString *() {
+      NSData *sd = nil;
+      RunProcessCapture(git, @[ @"-C", root, @"status", @"--short" ], root, &sd);
+      return StringFromProcessData(sd);
+    };
+    [d gitStageCurrent:nil];
+    BOOL stageActiveOk = [shortStatus() containsString:@"M  a.txt"];
+    [d gitUnstageCurrent:nil];
+    BOOL unstageActiveOk = [shortStatus() containsString:@" M a.txt"];
+    [d gitStageAll:nil];
+    BOOL stageAllOk = [shortStatus() containsString:@"M  a.txt"];
+    [d gitUnstageAll:nil];
+    BOOL unstageAllOk = [shortStatus() containsString:@" M a.txt"];
+    [d ensureGitPanel];
+    [d refreshGitPanel];
+    BOOL gitPanelOk = d.gitPanelTextView != nil &&
+                      [d.gitPanelTextView.string containsString:@"a.txt"] &&
+                      [d.gitPanelStatusLabel.stringValue containsString:root];
+    [d.gitPanel orderOut:nil];
     NSString *commitOut = nil;
     int cmSt = [d gitCommitMessage:@"unit test commit" stageAll:YES root:root output:&commitOut];
     NSData *logData = nil;
@@ -22365,11 +22618,14 @@ static int RunGitIntegrationTest(void) {
     int cm2 = [d gitCommitMessage:@"nothing to commit" stageAll:NO root:root output:&emptyOut];
     BOOL emptyFailOk = cm2 != 0 && [emptyOut containsString:@"nothing to commit"];
     [fm removeItemAtPath:dir error:nil];
+    BOOL gitActionsOk = stageActiveOk && unstageActiveOk && stageAllOk && unstageAllOk &&
+                        gitPanelOk;
     BOOL ok = gitFound && initOk && c1 == 0 && rootOk && relOk && showOk && statusOk &&
-              commitOk && cleanAfter && emptyFailOk;
-    std::printf("GITTEST found=%d init=%d root=%d rel=%d show=%d status=%d commit=%d clean=%d emptyFail=%d ok=%d\n",
+              gitActionsOk && commitOk && cleanAfter && emptyFailOk;
+    std::printf("GITTEST found=%d init=%d root=%d rel=%d show=%d status=%d actions=%d panel=%d commit=%d clean=%d emptyFail=%d ok=%d\n",
                 gitFound ? 1 : 0, initOk ? 1 : 0, rootOk ? 1 : 0, relOk ? 1 : 0,
-                showOk ? 1 : 0, statusOk ? 1 : 0, commitOk ? 1 : 0, cleanAfter ? 1 : 0,
+                showOk ? 1 : 0, statusOk ? 1 : 0, gitActionsOk ? 1 : 0,
+                gitPanelOk ? 1 : 0, commitOk ? 1 : 0, cleanAfter ? 1 : 0,
                 emptyFailOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }

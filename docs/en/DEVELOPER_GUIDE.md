@@ -127,7 +127,12 @@ Commands run `/usr/bin/git` (plus fallbacks) without a shell using
 `GitRelativePath` the file path. Branch cache (`gitBranchCache`, `gitRootCache`)
 feeds the window title; `refreshGitCaches` clears it after Git actions. Diff
 vs HEAD opens a temporary comparison editor in the opposite view (empty buffer
-labelled `(new file)` when no HEAD blob exists).
+labelled `(new file)` when no HEAD blob exists). The top-level **Git** menu
+contains Show Git Panel (⌥⌘G), Refresh, Stage/Unstage Active File,
+Stage/Unstage All, Commit… and Clone Repository…; `ensureGitPanel`/
+`refreshGitPanel` show `git status --short --branch`, while
+`gitStageCurrent:`/`gitUnstageCurrent:` operate on the active file (unstage uses
+`git reset HEAD -- <path>`, or `git rm --cached` before the first commit).
 
 ### FTP/FTPS/SFTP
 - **FTP/FTPS:** transfers use `/usr/bin/curl` (`RunProcessAsync`).

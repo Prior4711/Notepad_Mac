@@ -101,7 +101,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--namedsessiontest` | Named sessions |
 | `--recoverytest` | Crash recovery snapshot incl. file permissions (`0700`/`0600`) and `buffer`/`side`/`encoding` validation (type, path traversal) |
 | `--multiwindowtest` | New-window arguments, secondary instance does not write session, real `open -n` launch |
-| `--gittest` | Git repo, status, stage+commit, failure case |
+| `--gittest` | Git repo, status, Stage/Unstage Active File & All, Git panel, commit, failure case |
 | `--ftptest` | FTP URL/config/escaping, credentials 0600, curl arguments |
 | `--sftptest` | Real SFTP implementation: batch scripts/arguments incl. CR/LF protection, pipe deadlock regression (large stdin/stdout) + end-to-end against local sshd (key auth, upload, download, connection test) |
 | `--recenttest` | Recent files |
@@ -127,7 +127,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--macromenutest` | Saved macros in menu |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |
-| `--menutest` | Menu structure incl. Git/FTP under Tools, Search menu (Find…/Replace…/Find Next/Previous/Replace/Replace All) and find panel, Run dialog variable shell escaping (unquoted/double/single), and Objective-C folding without crashing (`LexObjC` keyword list 3) |
+| `--menutest` | Menu structure incl. top-level Git menu and FTP under Tools, Search menu (Find…/Replace…/Find Next/Previous/Replace/Replace All) and find panel, Run dialog variable shell escaping (unquoted/double/single), and Objective-C folding without crashing (`LexObjC` keyword list 3) |
 | `--shortcuttest` | Shortcut parser, mapping, registry |
 | `--localetest` | German/English |
 

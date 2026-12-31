@@ -102,7 +102,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--namedsessiontest` | Benannte Sitzungen |
 | `--recoverytest` | Crash-Recovery-Snapshot inkl. Dateirechte (`0700`/`0600`) und Validierung von `buffer`/`side`/`encoding` (Typ, Path-Traversal) |
 | `--multiwindowtest` | Neues-Fenster-Argumente, Sekundärinstanz ohne Session-Schreiben, echter `open -n`-Start |
-| `--gittest` | Git-Repo, Status, Stage+Commit, Fehlerfall |
+| `--gittest` | Git-Repo, Status, Stage/Unstage Active File & All, Git-Panel, Commit, Fehlerfall |
 | `--ftptest` | FTP-URL/Config/Escaping, Credentials 0600, curl-Argumente |
 | `--sftptest` | Echte SFTP-Implementierung: Batch-Skripte/Argumente inkl. CR/LF-Abwehr, Pipe-Deadlock-Regression (großes stdin/stdout) + End-to-End gegen lokalen sshd (Schlüssel-Auth, Upload, Download, Verbindungstest) |
 | `--recenttest` | Zuletzt verwendete Dateien |
@@ -128,7 +128,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--macromenutest` | Gespeicherte Makros im Menü |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
-| `--menutest` | Menüstruktur inkl. Git/FTP unter Werkzeuge, Suchmenü (Find…/Replace…/Find Next/Previous/Replace/Replace All) und Such-Panel, Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) sowie Objective-C-Folding ohne Absturz (`LexObjC` Keyword-Liste 3) |
+| `--menutest` | Menüstruktur inkl. Top-Level-Git-Menü und FTP unter Werkzeuge, Suchmenü (Find…/Replace…/Find Next/Previous/Replace/Replace All) und Such-Panel, Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) sowie Objective-C-Folding ohne Absturz (`LexObjC` Keyword-Liste 3) |
 | `--shortcuttest` | Kürzel-Parser, Zuordnung, Registry |
 | `--localetest` | Deutsch/Englisch |
 

@@ -18,6 +18,7 @@ can be reassigned). This overview lists the most important ones.
 | ⌘W | Close tab |
 | ⇧⌘T | Reopen closed tab |
 | ⌥⌘P | Print… |
+| ⌥⌘G | Show Git panel |
 | ⌘, | Preferences… |
 
 ## Editing

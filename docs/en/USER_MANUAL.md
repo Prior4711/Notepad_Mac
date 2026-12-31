@@ -26,7 +26,7 @@ The app is built as a local bundle and started directly:
 
 - **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
-  **Compare**, Git/FTP), Macro, Window, Help.
+  **Compare**, FTP), Macro, Window, **Git**, Help.
 - **Icon toolbar under the title bar:** New, Open, Save, Save All | Undo, Redo,
   Cut, Copy, Paste | Find, Replace | Zoom Out, zoom level (100%, click to reset),
   Zoom In, AA (Preferences). Tooltips show each action. Find/Replace is also
@@ -136,12 +136,18 @@ The app is built as a local bundle and started directly:
 
 ## 9. Tools
 
-### Git (Tools → Git)
-- **Status**, **Diff Current File vs HEAD** (untracked/new files are compared
-  against an empty `(new file)` view), **Stage Current File**, **Stage All
-  Changes**, **Discard Changes in Current File…** (with confirmation),
-  **Commit…** (with optional “Stage all changes first”), **Pull**, **Push**,
-  **Fetch**, **File History**, **Blame Current File**.
+### Git (Git menu)
+The Git menu is a top-level menu next to **Window** and **Help**:
+- **Show Git Panel** (⌥⌘G): opens the Git panel with `git status --short
+  --branch` (branch and changed files) and buttons for Refresh, Stage All,
+  Unstage All, and Commit…
+- **Refresh**: refreshes Git caches, status, and the Git panel.
+- **Stage Active File** / **Unstage Active File**: stages or unstages the active
+  editor's file (also works in a repository without a first commit).
+- **Stage All** / **Unstage All**: stages or unstages all changes.
+- **Commit…** (with optional “Stage all changes first”) and **Clone
+  Repository…** (enter repository URL, choose parent folder; `git clone` runs
+  asynchronously and reports in the output window).
 - Output appears in the output window; the active branch is shown in the window
   title.
 

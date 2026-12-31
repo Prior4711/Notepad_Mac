@@ -28,7 +28,7 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 - **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
-  Werkzeuge (mit **Compare**, Git/FTP), Makro, Fenster, Hilfe.
+  Werkzeuge (mit **Compare**, FTP), Makro, Fenster, **Git**, Hilfe.
 - **Icon-Leiste unter der Titelleiste:** Neu, Öffnen, Speichern, Alle speichern |
   Rückgängig, Wiederherstellen, Ausschneiden, Kopieren, Einfügen | Suchen,
   Ersetzen | Zoom out, Zoomstufe (100 %, Klick setzt zurück), Zoom in, AA
@@ -143,12 +143,20 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 ## 9. Werkzeuge
 
-### Git (Werkzeuge → Git)
-- **Status**, **Diff der aktuellen Datei mit HEAD** (auch neue/untracked Dateien
-  werden gegen eine leere `(neue Datei)`-Ansicht verglichen), **Aktuelle Datei
-  vormerken**, **Alle Änderungen vormerken**, **Änderungen verwerfen…** (mit
-  Rückfrage), **Commit…** (mit optionalem „Zuerst alle Änderungen vormerken“),
-  **Pull**, **Push**, **Fetch**, **Dateihistorie**, **Blame**.
+### Git (Git-Menü)
+Das Git-Menü liegt als eigenes Hauptmenü neben **Fenster** und **Hilfe**:
+- **Show Git Panel** (⌥⌘G): öffnet das Git-Panel mit `git status --short
+  --branch` (Branch und geänderte Dateien) sowie Schaltflächen für Refresh,
+  Stage All, Unstage All und Commit…
+- **Refresh**: aktualisiert Git-Caches, Status und Git-Panel.
+- **Stage Active File** / **Unstage Active File**: merkt die Datei des aktiven
+  Editors vor bzw. nimmt sie aus dem Index zurück (funktioniert auch in einem
+  Repository ohne ersten Commit).
+- **Stage All** / **Unstage All**: merkt alle Änderungen vor bzw. nimmt alle
+  zurück.
+- **Commit…** (mit optionalem „Zuerst alle Änderungen vormerken“) und
+  **Clone Repository…** (Repository-URL eingeben, Zielordner wählen; `git clone`
+  läuft asynchron und zeigt die Ausgabe im Ausgabefenster).
 - Ausgaben erscheinen im Ausgabefenster; der Branch steht im Fenstertitel.
 
 ### FTP/FTPS/SFTP (Werkzeuge → FTP)
