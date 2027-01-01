@@ -127,6 +127,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--macrotest <in> <out>` | Makro aufnehmen/abspielen |
 | `--macromenutest` | Gespeicherte Makros im Menü |
 | `--plugintest` | Plugin-System durchgängig: kompiliert ein Wegwerf-Plugin (`.dylib`), lädt es über den Plugin-Host, ruft seine Menüfunktion auf (Host-Roundtrip per `NPPM_GETFILENAME`) und prüft die `beNotified`-Weiterleitung |
+| `--prettyxmltest` | Mitgeliefertes Pretty-XML-Plugin: lädt `PrettyXML.dylib` aus dem App-Bundle, führt Pretty XML und Compact XML auf unordentlichem XML aus und vergleicht die exakte Ausgabe |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
 | `--menutest` | Menüstruktur inkl. Hilfe-Menü (Project Home Page, Check for Updates…, What's New; ohne About), Tools-Menü (Hash-Untermenüs, URL/Base64, ASCII/HEX, IPv4/IPv6, Color) und Konvertierungs-Roundtrips, App-Icon im Bundle (`CFBundleIconFile`/`AppIcon.icns`), Git unter Werkzeuge oberhalb von FTP, Einstellungen-Menü mit Import/Export-Reihenfolge und Settings-JSON-Roundtrip/Filterung, Suchmenü (Find…/Replace…/Find Next/Previous/Replace/Replace All) und Such-Panel, Shell-Escaping der Run-Dialog-Variablen (unquoted/doppelt/einfach) sowie Objective-C-Folding ohne Absturz (`LexObjC` Keyword-Liste 3) |
@@ -147,7 +148,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 ## Vollständiger Durchlauf (Beispiel)
 
 ```sh
-for t in --paritytest --phase2btest --gittest --ftptest --menutest --plugintest --localetest \
+for t in --paritytest --phase2btest --gittest --ftptest --menutest --plugintest --prettyxmltest --localetest \
          --shortcuttest --twopanetest --livecomparetest --fonttest \
          --multiwindowtest --swapviewstest --recoverytest --namedsessiontest \
          --closesidestest --sessiontest --udltest --printtest; do

@@ -241,7 +241,9 @@ Native Plugins sind Mach-O-Bundles (`.dylib`) mit der Notepad++-API aus
 **Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen
 erscheinen im **Plugins**-Menü, Editor-Ereignisse gehen an `beNotified`.
 Windows-DLL-Plugins laufen unter macOS nicht und müssen neu gebaut werden.
-Ein lauffähiges Beispiel (**Plugins → Hello**) liegt der App bei. Plugins
+Ein lauffähiges Beispiel (**Plugins → Hello**) liegt der App bei, ebenso
+**Pretty XML** (**Plugins → Pretty XML** rückt das aktuelle XML-Dokument
+ein; **Compact XML** entfernt die Einrückung wieder). Plugins
 sind vertrauenswürdiger nativer Code und laufen mit den Rechten der App.
 
 ## 10. Makros

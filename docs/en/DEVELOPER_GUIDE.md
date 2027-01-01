@@ -159,7 +159,11 @@ main thread. Windows DLL plugins cannot run — there is no Win32 emulation;
 the ABI mirrors the original plugin shapes for rebuilt bundles. The example
 plugin in `plugins/example/HelloPlugin.cpp` is compiled by `build.sh` into
 `Contents/PlugIns/Hello.dylib`. `--plugintest` compiles a throwaway plugin
-at runtime and checks load/invoke/notify end-to-end.
+at runtime and checks load/invoke/notify end-to-end. The bundled Pretty XML
+plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`) pretty-prints or compacts
+the current document with a small quote-aware XML tokenizer/tree renderer
+(read/replace via SCI_GETTEXT/SCI_SETTEXT); `--prettyxmltest` loads the
+built bundle and checks the exact formatted output.
 
 ### FTP/FTPS/SFTP
 - **FTP/FTPS:** transfers use `/usr/bin/curl` (`RunProcessAsync`).

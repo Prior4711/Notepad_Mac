@@ -22794,6 +22794,74 @@ static int RunDiffOverviewTest(void) {
   }
 }
 
+static int RunPrettyXmlPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    const char *messy =
+        "<?xml version=\"1.0\"?><root><a x=\"1\">text</a><b><c>1</c><c>2</c></b>"
+        "<!-- hi --><d title=\"x>y\">z</d><empty/></root>";
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:[NSString stringWithUTF8String:messy]
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *prettyPath = nil;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"PrettyXML.dylib"]) prettyPath = plugin[@"path"];
+    }
+    auto invokePretty = [&](NSString *funcName) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : prettyPath ?: @"", @"funcName" : funcName};
+      [d pluginFunctionChosen:item];
+    };
+    invokePretty(@"Pretty XML");
+    std::string pretty = StringOfView(ed);
+    const std::string expectedPretty =
+        "<?xml version=\"1.0\"?>\n"
+        "<root>\n"
+        "  <a x=\"1\">text</a>\n"
+        "  <b>\n"
+        "    <c>1</c>\n"
+        "    <c>2</c>\n"
+        "  </b>\n"
+        "  <!-- hi -->\n"
+        "  <d title=\"x>y\">z</d>\n"
+        "  <empty/>\n"
+        "</root>\n";
+    BOOL prettyOk = pretty == expectedPretty;
+    invokePretty(@"Compact XML");
+    std::string compact = StringOfView(ed);
+    BOOL compactOk = compact == messy;
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = prettyPath.length > 0 && prettyOk && compactOk;
+    std::printf("PRETTYXMLTEST loaded=%d pretty=%d compact=%d ok=%d\n",
+                prettyPath.length ? 1 : 0, prettyOk ? 1 : 0, compactOk ? 1 : 0,
+                ok ? 1 : 0);
+    if (!ok)
+      std::fprintf(stderr, "PRETTYXMLTEST pretty result:\n%s\ncompact result:\n%s\n",
+                   pretty.c_str(), compact.c_str());
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25217,6 +25285,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--plugintest"]) {
       return RunPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
+      return RunPrettyXmlPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--fiftest"]) {
       if (args.count < 4) { std::fprintf(stderr, "usage: --fiftest <root> <scratch>\n"); return 2; }

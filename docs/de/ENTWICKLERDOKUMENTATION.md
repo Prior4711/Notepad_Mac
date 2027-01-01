@@ -162,6 +162,11 @@ die ABI spiegelt die originalen Plugin-Formen für neu gebaute Bundles. Das
 Beispiel-Plugin in `plugins/example/HelloPlugin.cpp` wird von `build.sh`
 nach `Contents/PlugIns/Hello.dylib` gebaut. `--plugintest` kompiliert ein
 Wegwerf-Plugin zur Laufzeit und prüft Laden/Aufruf/Notification durchgängig.
+Das mitgelieferte Pretty-XML-Plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`)
+formatiert oder kompaktiert das aktuelle Dokument mit einem kleinen,
+quote-sensitiven XML-Tokenizer/Tree-Renderer (Lesen/Ersetzen per
+SCI_GETTEXT/SCI_SETTEXT); `--prettyxmltest` lädt das gebaute Bundle und
+prüft die exakte Ausgabe.
 
 ### FTP/FTPS/SFTP
 - **FTP/FTPS:** Übertragung über `/usr/bin/curl` (`RunProcessAsync`).

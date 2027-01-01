@@ -118,6 +118,10 @@ mkdir -p "$APP/Contents/PlugIns"
   -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
   "$ROOT/plugins/example/HelloPlugin.cpp" \
   -o "$APP/Contents/PlugIns/Hello.dylib"
+"$CXX" -std=c++17 -O2 -dynamiclib \
+  -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
+  "$ROOT/plugins/prettyxml/PrettyXMLPlugin.cpp" \
+  -o "$APP/Contents/PlugIns/PrettyXML.dylib"
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 
 echo "BUILT $APP"
