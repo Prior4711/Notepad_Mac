@@ -170,8 +170,10 @@ prüft die exakte Ausgabe. Das mitgelieferte Compare-Plugin
 (`plugins/compare/ComparePlugin.mm`, ObjC++ gegen Cocoa) spiegelt das: Es
 berechnet Zeilen-Diffs (Präfix/Suffix-Trim + LCS-Backtracking mit
 Positions-Fallback für sehr große Mittelstücke) als Unified-Diff-Hunks mit
-3 Kontextzeilen, rendert sie mit Hintergrundfarben pro Zeile in einem
-scrollbaren `NSTextView`-Fenster und exportiert außerdem die
+3 Kontextzeilen, rendert sie Meld-artig in drei synchronisierten Bereichen (linke Datei,
+Marker-Spalte, rechte Datei) in einem scrollbareren Fenster mit
+Hintergrundfarben pro Zeile und Inline-Hervorhebung geänderter Stellen
+und exportiert außerdem die
 Buffer-Entry-Points `CompareFormatTwoFiles`/`CompareFormatFiles`;
 `--compareplugintest` prüft Registrierung plus exakte Kernausgabe für
 Vergleiche mit zwei und drei Dateien.

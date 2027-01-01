@@ -246,8 +246,10 @@ mit dem aktuellen Dateinamen) liegt der App bei, ebenso
 **Pretty XML** (**Plugins → Pretty XML** rückt das aktuelle XML-Dokument
 ein; **Compact XML** entfernt die Einrückung wieder). Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare Files…** oder **Compare Open
-Files**) zeigt einen farbigen, scrollbareren Unified-Diff in einem eigenen
-Fenster (gelöschte Zeilen rot, hinzugefügte grün); bei mehr als zwei Dateien
+Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster
+(Datei 1 links, Änderungsmarker in der mittleren Spalte, Datei 2 rechts;
+gelöschte Zeilen rot, hinzugefügte grün, synchronisiertes Scrollen); bei
+mehr als zwei Dateien
 wird jede gegen die erste verglichen. **Compare Files…** öffnet einen
 Dialog mit expliziter Dateiliste: **Add Files…** wählt Dateien aus,
 **Remove** entfernt Einträge, und **Compare** wird ab zwei Dateien aktiv.

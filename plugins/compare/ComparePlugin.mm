@@ -158,6 +158,51 @@
 
 @end
 
+// Keeps the three panes of the diff window scrolled to the same vertical
+// offset (Meld-style synchronized scrolling).
+@interface NppScrollSync : NSObject
+@property(nonatomic, weak) NSScrollView *leftScroll;
+@property(nonatomic, weak) NSScrollView *gutterScroll;
+@property(nonatomic, weak) NSScrollView *rightScroll;
+@property(nonatomic, assign) BOOL syncing;
+- (void)startObserving;
+- (void)boundsChanged:(NSNotification *)notification;
+@end
+
+@implementation NppScrollSync
+
+- (void)startObserving {
+  NSMutableArray<NSScrollView *> *scrolls = [NSMutableArray array];
+  if (_leftScroll) [scrolls addObject:_leftScroll];
+  if (_gutterScroll) [scrolls addObject:_gutterScroll];
+  if (_rightScroll) [scrolls addObject:_rightScroll];
+  for (NSScrollView *scroll in scrolls) {
+    scroll.contentView.postsBoundsChangedNotifications = YES;
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(boundsChanged:)
+                                                 name:NSViewBoundsDidChangeNotification
+                                               object:scroll.contentView];
+  }
+}
+
+- (void)boundsChanged:(NSNotification *)notification {
+  if (_syncing) return;
+  NSClipView *source = (NSClipView *)notification.object;
+  CGFloat y = source.bounds.origin.y;
+  _syncing = YES;
+  for (NSScrollView *scroll in @[ _leftScroll ?: (id)NSNull.null,
+                                  _gutterScroll ?: (id)NSNull.null,
+                                  _rightScroll ?: (id)NSNull.null ]) {
+    if (![scroll isKindOfClass:[NSScrollView class]] || scroll.contentView == source)
+      continue;
+    [scroll.contentView scrollToPoint:NSMakePoint(0, y)];
+    [scroll reflectScrolledClipView:scroll.contentView];
+  }
+  _syncing = NO;
+}
+
+@end
+
 namespace {
 
 NppData g_data = {};
@@ -339,39 +384,148 @@ int CopyOut(const std::string &result, char *buf, int cap) {
   return need;
 }
 
-NSPanel *g_panel = nil;
-NSTextView *g_textView = nil;
+// One aligned display row of the three-pane (Meld-style) diff view:
+// left = file 1 line, right = file 2 line, gutter = change marker.
+// kind: 0 equal, 1 changed pair, 2 deleted only, 3 inserted only,
+//       4 header, 5 blank separator, 6 error message.
+struct DiffRow {
+  std::string left;
+  std::string right;
+  std::string gutter;
+  int kind;
+};
 
-void ShowDiffText(const std::string &plain, NSString *title) {
-  if (plain.empty()) return;
-  NSMutableAttributedString *attr = [[NSMutableAttributedString alloc] init];
+std::vector<DiffRow> BuildRows(const std::vector<std::string> &a,
+                               const std::vector<std::string> &b) {
+  std::vector<DiffRow> rows;
+  std::vector<Op> ops = ComputeOps(a, b);
+  std::vector<const std::string *> dels, ins;
+  auto flush = [&]() {
+    size_t m = std::max(dels.size(), ins.size());
+    for (size_t k = 0; k < m; k++) {
+      bool hasDel = k < dels.size(), hasIns = k < ins.size();
+      int kind = (hasDel && hasIns) ? 1 : (hasDel ? 2 : 3);
+      rows.push_back({hasDel ? *dels[k] : "", hasIns ? *ins[k] : "",
+                      kind == 1 ? "◆" : kind == 2 ? "-" : "+", kind});
+    }
+    dels.clear();
+    ins.clear();
+  };
+  for (const Op &op : ops) {
+    if (op.kind == 0) {
+      flush();
+      rows.push_back({*op.text, *op.text, " ", 0});
+    } else if (op.kind == 1) {
+      dels.push_back(op.text);
+    } else {
+      ins.push_back(op.text);
+    }
+  }
+  flush();
+  return rows;
+}
+
+std::vector<DiffRow> BuildPairRows(const std::string &labelA,
+                                   const std::vector<std::string> &a,
+                                   const std::string &labelB,
+                                   const std::vector<std::string> &b,
+                                   const std::string &errA,
+                                   const std::string &errB) {
+  std::vector<DiffRow> rows;
+  rows.push_back({labelA, labelB, "=", 4});
+  if (!errA.empty())
+    rows.push_back({"(could not read " + labelA + ": " + errA + ")", "", "!", 6});
+  if (!errB.empty())
+    rows.push_back({"(could not read " + labelB + ": " + errB + ")", "", "!", 6});
+  if (!errA.empty() || !errB.empty()) return rows;
+  std::vector<DiffRow> body = BuildRows(a, b);
+  rows.insert(rows.end(), body.begin(), body.end());
+  return rows;
+}
+
+NSPanel *g_panel = nil;
+NSTextView *g_leftText = nil;
+NSTextView *g_gutterText = nil;
+NSTextView *g_rightText = nil;
+NppScrollSync *g_scrollSync = nil;
+
+void DiffRanges(NSString *a, NSString *b, NSRange *rangeA, NSRange *rangeB) {
+  NSUInteger n = MIN(a.length, b.length), p = 0;
+  while (p < n && [a characterAtIndex:p] == [b characterAtIndex:p]) p++;
+  NSUInteger sa = a.length, sb = b.length;
+  while (sa > p && sb > p && [a characterAtIndex:sa - 1] == [b characterAtIndex:sb - 1]) {
+    sa--;
+    sb--;
+  }
+  *rangeA = NSMakeRange(p, sa - p);
+  *rangeB = NSMakeRange(p, sb - p);
+}
+
+void ShowDiffRows(const std::vector<DiffRow> &rows, NSString *title) {
+  if (rows.empty()) return;
   NSFont *font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
   NSFont *bold = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightBold];
-  NSColor *redBg = [NSColor colorWithSRGBRed:0.96 green:0.82 blue:0.82 alpha:1];
-  NSColor *greenBg = [NSColor colorWithSRGBRed:0.82 green:0.96 blue:0.82 alpha:1];
-  NSColor *hunkBg = [NSColor colorWithSRGBRed:0.98 green:0.93 blue:0.78 alpha:1];
-  NSString *text = [NSString stringWithUTF8String:plain.c_str()];
-  for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
-    NSFont *f = font;
-    NSColor *bg = nil;
-    if ([line hasPrefix:@"@@"]) {
-      f = bold;
-      bg = hunkBg;
-    } else if ([line hasPrefix:@"---"] || [line hasPrefix:@"+++"] || [line hasPrefix:@"==="]) {
-      f = bold;
-    } else if ([line hasPrefix:@"-"]) {
-      bg = redBg;
-    } else if ([line hasPrefix:@"+"]) {
-      bg = greenBg;
+  NSColor *redBg = [NSColor colorWithSRGBRed:0.97 green:0.86 blue:0.86 alpha:1];
+  NSColor *greenBg = [NSColor colorWithSRGBRed:0.86 green:0.97 blue:0.86 alpha:1];
+  NSColor *redStrong = [NSColor colorWithSRGBRed:0.93 green:0.64 blue:0.64 alpha:1];
+  NSColor *greenStrong = [NSColor colorWithSRGBRed:0.64 green:0.89 blue:0.64 alpha:1];
+  NSColor *headerBg = [NSColor colorWithSRGBRed:0.88 green:0.90 blue:0.95 alpha:1];
+  NSMutableParagraphStyle *centerStyle = [[NSMutableParagraphStyle alloc] init];
+  centerStyle.alignment = NSTextAlignmentCenter;
+
+  NSMutableAttributedString *leftAttr = [[NSMutableAttributedString alloc] init];
+  NSMutableAttributedString *gutterAttr = [[NSMutableAttributedString alloc] init];
+  NSMutableAttributedString *rightAttr = [[NSMutableAttributedString alloc] init];
+  for (const DiffRow &row : rows) {
+    NSString *l = [NSString stringWithUTF8String:row.left.c_str()] ?: @"";
+    NSString *r = [NSString stringWithUTF8String:row.right.c_str()] ?: @"";
+    NSUInteger leftBase = leftAttr.length, rightBase = rightAttr.length;
+    auto lineAttrs = [&](NSColor *bg, NSFont *f) {
+      NSMutableDictionary *attrs = [@{NSFontAttributeName : f} mutableCopy];
+      if (bg) attrs[NSBackgroundColorAttributeName] = bg;
+      return attrs;
+    };
+    NSColor *leftBg = nil, *rightBg = nil;
+    NSFont *lineFont = font;
+    NSColor *gutterFg = [NSColor tertiaryLabelColor];
+    switch (row.kind) {
+      case 1: leftBg = redBg; rightBg = greenBg; gutterFg = [NSColor systemOrangeColor]; break;
+      case 2: leftBg = redBg; gutterFg = [NSColor systemRedColor]; break;
+      case 3: rightBg = greenBg; gutterFg = [NSColor systemGreenColor]; break;
+      case 4: leftBg = headerBg; rightBg = headerBg; lineFont = bold;
+              gutterFg = [NSColor secondaryLabelColor]; break;
+      case 6: leftBg = redStrong; lineFont = bold; gutterFg = [NSColor systemRedColor]; break;
+      default: break;
     }
-    NSMutableDictionary *attrs = [@{NSFontAttributeName : f} mutableCopy];
-    if (bg) attrs[NSBackgroundColorAttributeName] = bg;
-    [attr appendAttributedString:[[NSAttributedString alloc]
-                                    initWithString:[line stringByAppendingString:@"\n"]
-                                        attributes:attrs]];
+    [leftAttr appendAttributedString:[[NSAttributedString alloc]
+                                       initWithString:[l stringByAppendingString:@"\n"]
+                                           attributes:lineAttrs(leftBg, lineFont)]];
+    [rightAttr appendAttributedString:[[NSAttributedString alloc]
+                                        initWithString:[r stringByAppendingString:@"\n"]
+                                            attributes:lineAttrs(rightBg, lineFont)]];
+    NSString *gutter = [NSString stringWithUTF8String:row.gutter.c_str()] ?: @" ";
+    NSMutableDictionary *gutterAttrs = lineAttrs(nil, bold);
+    gutterAttrs[NSForegroundColorAttributeName] = gutterFg;
+    gutterAttrs[NSParagraphStyleAttributeName] = centerStyle;
+    [gutterAttr appendAttributedString:[[NSAttributedString alloc]
+                                         initWithString:[gutter stringByAppendingString:@"\n"]
+                                             attributes:gutterAttrs]];
+    if (row.kind == 1) {
+      NSRange rangeL, rangeR;
+      DiffRanges(l, r, &rangeL, &rangeR);
+      if (rangeL.length)
+        [leftAttr addAttributes:@{NSBackgroundColorAttributeName : redStrong,
+                                  NSFontAttributeName : bold}
+                          range:NSMakeRange(leftBase + rangeL.location, rangeL.length)];
+      if (rangeR.length)
+        [rightAttr addAttributes:@{NSBackgroundColorAttributeName : greenStrong,
+                                   NSFontAttributeName : bold}
+                           range:NSMakeRange(rightBase + rangeR.location, rangeR.length)];
+    }
   }
+
   if (!g_panel) {
-    NSRect rect = NSMakeRect(0, 0, 960, 620);
+    NSRect rect = NSMakeRect(0, 0, 1120, 640);
     g_panel = [[NSPanel alloc] initWithContentRect:rect
                                          styleMask:(NSWindowStyleMaskTitled |
                                                     NSWindowStyleMaskClosable |
@@ -380,28 +534,72 @@ void ShowDiffText(const std::string &plain, NSString *title) {
                                              defer:NO];
     g_panel.releasedWhenClosed = NO;
     g_panel.title = @"Compare";
-    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:rect];
-    scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    scroll.hasVerticalScroller = YES;
-    scroll.hasHorizontalScroller = YES;
-    scroll.borderType = NSNoBorder;
-    g_textView = [[NSTextView alloc] initWithFrame:scroll.bounds];
-    g_textView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    g_textView.editable = NO;
-    g_textView.richText = YES;
-    scroll.documentView = g_textView;
-    [g_panel.contentView addSubview:scroll];
+    const CGFloat width = rect.size.width, gutterW = 44;
+    const CGFloat paneW = (width - gutterW) / 2;
+    auto makePane = [&](CGFloat x, CGFloat w, NSUInteger mask) -> NSScrollView * {
+      NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(x, 0, w, rect.size.height)];
+      scroll.autoresizingMask = mask | NSViewHeightSizable;
+      scroll.hasVerticalScroller = YES;
+      scroll.hasHorizontalScroller = YES;
+      scroll.borderType = NSNoBorder;
+      scroll.drawsBackground = YES;
+      NSTextView *tv = [[NSTextView alloc] initWithFrame:scroll.contentView.bounds];
+      tv.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+      tv.editable = NO;
+      tv.richText = YES;
+      tv.textContainer.lineBreakMode = NSLineBreakByClipping;
+      tv.textContainer.widthTracksTextView = NO;
+      tv.textContainer.lineFragmentPadding = 0;
+      tv.textContainerInset = NSZeroSize;
+      tv.horizontallyResizable = YES;
+      tv.verticallyResizable = YES;
+      tv.minSize = NSMakeSize(0, scroll.contentView.bounds.size.height);
+      tv.maxSize = NSMakeSize(100000, CGFLOAT_MAX);
+      tv.textContainer.containerSize = NSMakeSize(100000, CGFLOAT_MAX);
+      scroll.documentView = tv;
+      [g_panel.contentView addSubview:scroll];
+      return scroll;
+    };
+    NSScrollView *leftScroll = makePane(0, paneW, NSViewWidthSizable);
+    NSScrollView *gutterScroll = makePane(paneW, gutterW, NSViewMinXMargin);
+    NSScrollView *rightScroll =
+        makePane(paneW + gutterW, paneW, NSViewMinXMargin | NSViewWidthSizable);
+    g_leftText = (NSTextView *)leftScroll.documentView;
+    g_gutterText = (NSTextView *)gutterScroll.documentView;
+    g_rightText = (NSTextView *)rightScroll.documentView;
+    g_scrollSync = [[NppScrollSync alloc] init];
+    g_scrollSync.leftScroll = leftScroll;
+    g_scrollSync.gutterScroll = gutterScroll;
+    g_scrollSync.rightScroll = rightScroll;
+    [g_scrollSync startObserving];
   }
   g_panel.title = title;
-  [g_textView.textStorage setAttributedString:attr];
+  [g_leftText.textStorage setAttributedString:leftAttr];
+  [g_gutterText.textStorage setAttributedString:gutterAttr];
+  [g_rightText.textStorage setAttributedString:rightAttr];
+  for (NSTextView *tv in @[ g_leftText, g_gutterText, g_rightText ]) {
+    NSScrollView *scroll = (NSScrollView *)tv.enclosingScrollView;
+    [scroll.contentView scrollToPoint:NSMakePoint(0, 0)];
+    [scroll reflectScrolledClipView:scroll.contentView];
+  }
   [g_panel makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
 }
 
 void ShowDiff(const std::vector<std::string> &paths) {
-  ShowDiffText(FormatFiles(paths),
-               [NSString stringWithFormat:@"Compare — %lu files",
-                                          (unsigned long)paths.size()]);
+  if (paths.size() < 2) return;
+  std::string errA;
+  std::vector<std::string> first = ReadLines(paths[0], &errA);
+  std::vector<DiffRow> rows;
+  for (size_t i = 1; i < paths.size(); i++) {
+    if (!rows.empty()) rows.push_back({"", "", "", 5});
+    std::string errB;
+    std::vector<std::string> other = ReadLines(paths[i], &errB);
+    std::vector<DiffRow> pair = BuildPairRows(paths[0], first, paths[i], other, errA, errB);
+    rows.insert(rows.end(), pair.begin(), pair.end());
+  }
+  ShowDiffRows(rows, [NSString stringWithFormat:@"Compare — %lu files",
+                                                (unsigned long)paths.size()]);
 }
 
 void ShowMessage(NSString *title, NSString *info) {
@@ -450,10 +648,10 @@ void CompareFilesCmd(void *) {
     if (!currentLines.empty() || !currentPath.empty()) {
       std::string errB;
       std::vector<std::string> selected = ReadLines(paths[0], &errB);
-      std::string plain = FormatTwoTexts(
+      std::vector<DiffRow> rows = BuildPairRows(
           currentPath.empty() ? "current editor" : currentPath, currentLines,
           paths[0], selected, "", errB);
-      ShowDiffText(plain, @"Compare — 2 files");
+      ShowDiffRows(rows, @"Compare — 2 files");
       return;
     }
     ShowMessage(@"Compare Files",

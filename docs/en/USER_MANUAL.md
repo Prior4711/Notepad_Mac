@@ -237,8 +237,10 @@ file name) is bundled with the app, as is **Pretty XML**
 (**Plugins → Pretty XML** indents the current XML document; **Compact XML**
 removes the indentation). The bundled **Compare** plugin
 (**Plugins → Compare Files…** or **Compare Open Files**) shows a colored,
-scrollable unified diff in its own window (deleted lines red, added lines
-green); with more than two files each is compared against the first.
+Meld-style three-column diff in its own window (file 1 left, change
+markers in the middle gutter, file 2 right; deleted lines red, added
+lines green, synchronized scrolling); with more than two files each is
+compared against the first.
 **Compare Files…** opens a dialog with an explicit file list: **Add
 Files…** picks files, **Remove** deletes listed entries, and **Compare**
 enables from two files. A single listed file is compared against the file
