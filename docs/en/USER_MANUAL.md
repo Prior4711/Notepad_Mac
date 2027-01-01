@@ -232,7 +232,8 @@ messages). Drop them into `~/Library/Application Support/NppMac/plugins`
 folder, then use **Plugins → Reload Plugins**. Registered plugin functions
 appear in the **Plugins** menu; editor events are forwarded to `beNotified`.
 Windows DLL plugins cannot run on macOS and must be rebuilt. A working
-example (**Plugins → Hello**) is bundled with the app, as is **Pretty XML**
+example (**Plugins → Hello**, shows a greeting dialog with the current
+file name) is bundled with the app, as is **Pretty XML**
 (**Plugins → Pretty XML** indents the current XML document; **Compact XML**
 removes the indentation). The bundled **Compare** plugin
 (**Plugins → Compare Files…** or **Compare Open Files**) shows a colored,

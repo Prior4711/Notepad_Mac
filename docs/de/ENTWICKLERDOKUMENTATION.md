@@ -159,7 +159,7 @@ die adressierte `ScintillaView` und beantwortet NPPM_*-Host-Nachrichten
 Funktionen erscheinen im **Plugins**-Menü (`menuWillOpen:`) und laufen auf
 dem Main-Thread. Windows-DLL-Plugins laufen nicht — keine Win32-Emulation;
 die ABI spiegelt die originalen Plugin-Formen für neu gebaute Bundles. Das
-Beispiel-Plugin in `plugins/example/HelloPlugin.cpp` wird von `build.sh`
+Beispiel-Plugin in `plugins/example/HelloPlugin.mm` wird von `build.sh`
 nach `Contents/PlugIns/Hello.dylib` gebaut. `--plugintest` kompiliert ein
 Wegwerf-Plugin zur Laufzeit und prüft Laden/Aufruf/Notification durchgängig.
 Das mitgelieferte Pretty-XML-Plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`)

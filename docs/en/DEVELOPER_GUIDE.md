@@ -157,7 +157,7 @@ addressed `ScintillaView` and answers NPPM_* host messages
 appear in the **Plugins** menu (`menuWillOpen:`) and are invoked on the
 main thread. Windows DLL plugins cannot run — there is no Win32 emulation;
 the ABI mirrors the original plugin shapes for rebuilt bundles. The example
-plugin in `plugins/example/HelloPlugin.cpp` is compiled by `build.sh` into
+plugin in `plugins/example/HelloPlugin.mm` is compiled by `build.sh` into
 `Contents/PlugIns/Hello.dylib`. `--plugintest` compiles a throwaway plugin
 at runtime and checks load/invoke/notify end-to-end. The bundled Pretty XML
 plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`) pretty-prints or compacts

@@ -6,8 +6,11 @@
 // into the app bundle so the plugin system can be tried out of the box.
 //
 // The "Hello" menu command asks the host for the current file name
-// (NPPM_GETFILENAME) and writes it to $TMPDIR/nppmac-hello-plugin.txt.
+// (NPPM_GETFILENAME), shows a greeting dialog with it, and also writes it
+// to $TMPDIR/nppmac-hello-plugin.txt.
 #include "../../app/NppPlugin.h"
+
+#import <Cocoa/Cocoa.h>
 
 #include <cstdio>
 #include <cstdlib>
@@ -28,6 +31,14 @@ static void HelloFunc(void *) {
     std::fprintf(f, "Hello from plugin, current file: %s\n", buffer);
     std::fclose(f);
   }
+  NSString *name = [NSString stringWithUTF8String:buffer];
+  NSAlert *alert = [[NSAlert alloc] init];
+  alert.messageText = @"Hello from plugin!";
+  alert.informativeText = name.length
+      ? [NSString stringWithFormat:@"Current file: %@", name]
+      : @"No file is open in the main editor.";
+  [alert addButtonWithTitle:@"OK"];
+  [alert runModal];
 }
 
 static NppFuncItem g_funcs[] = {
