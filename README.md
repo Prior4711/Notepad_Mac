@@ -7,186 +7,179 @@
 
 **Repository:** <https://github.com/Prior4711/Notepad_Mac>
 
-> **Dokumentation:** [Benutzerhandbuch](docs/de/BENUTZERHANDBUCH.md) ·
-> [Entwicklerdokumentation](docs/de/ENTWICKLERDOKUMENTATION.md) ·
-> [Tests](docs/de/TESTS.md) · [Tastenkürzel](docs/de/SHORTCUTS.md) ·
-> [Änderungsübersicht](docs/de/CHANGELOG.md)
->
-> **English Documentation:** [README](README.en.md) ·
-> [User Manual](docs/en/USER_MANUAL.md) ·
+> **Documentation:** [User Manual](docs/en/USER_MANUAL.md) ·
 > [Developer Guide](docs/en/DEVELOPER_GUIDE.md) ·
 > [Tests](docs/en/TESTS.md) · [Shortcuts](docs/en/SHORTCUTS.md) ·
-> [Changelog](docs/en/CHANGELOG.md)
+> [Changelog](docs/en/CHANGELOG.md) ·
+> [Deutsch](README.de.md)
 
-Nativer macOS-Klon der Kernfunktionen von Notepad++ auf Basis von Scintilla 5.7.0
-und Lexilla 5.6.0, ohne Plugin-System. Eine einzelne Objective-C++-Quelldatei
-(`app/main.mm`), gebaut mit `clang++`/`make` über `scripts/build.sh` (Xcode nur als
-Werkzeug für die Kommandozeilen-Entwicklerwerkzeuge).
+Native macOS clone of Notepad++'s core features based on Scintilla 5.7.0 and
+Lexilla 5.6.0, without a plugin system. A single Objective-C++ source file
+(`app/main.mm`), built with `clang++`/`make` via `scripts/build.sh` (Xcode is only used
+for its command-line developer tools).
 
-## Voraussetzungen
+## Requirements
 
-- macOS 12 oder neuer (Apple Silicon oder Intel)
+- macOS 12 or newer (Apple Silicon or Intel)
 - Xcode Command Line Tools (`clang++`, `make`, `libtool`)
-- Für optionale Funktionen: `git`, `curl`, OpenSSH (`sftp`), `lldb-dap` (Xcode),
+- Optional features: `git`, `curl`, OpenSSH (`sftp`), `lldb-dap` (Xcode),
   `python3` + `debugpy`, `rustc`/`cargo`
 
-## Repository-Struktur
+## Repository Structure
 
 ```
-app/                  Objective-C++-Quellcode (main.mm) und Info.plist
-src/                  eingebettete Drittanbieter (Scintilla, Lexilla, uchardet, Boost.Regex)
-stub/                 windows.h-Stub für Lexilla
-testdata/             Fixtures für die Tests
-scripts/build.sh      baut build/Notepad++.app
-scripts/package.sh    erzeugt ZIP, DMG und SHA256SUMS in dist/
-scripts/test.sh       Headless-Testlauf
-docs/de/             deutsche Dokumentation
-docs/en/              englische Dokumentation
-.github/              CI-/Release-Workflows und Issue-Vorlagen
-build/, dist/         generierte Artefakte (in .gitignore)
+app/                  Objective-C++ source (main.mm) and Info.plist
+src/                  bundled third-party components (Scintilla, Lexilla, uchardet, Boost.Regex)
+stub/                 windows.h stub for Lexilla
+testdata/             test fixtures
+scripts/build.sh      builds build/Notepad++.app
+scripts/package.sh    creates ZIP, DMG and SHA256SUMS in dist/
+scripts/test.sh       headless test suite
+docs/de/              German documentation
+docs/en/              English documentation
+.github/              CI/release workflows and issue templates
+build/, dist/         generated artifacts (git-ignored)
 ```
 
-## Bauen und starten
+## Build and Run
 
 ```sh
 ./scripts/build.sh
-"./build/Notepad++.app/Contents/MacOS/Notepad++" [datei] [datei2]
+"./build/Notepad++.app/Contents/MacOS/Notepad++" [file] [file2]
 ```
 
-- Ohne Datei: letzte Session oder ein leerer Editor (ein Bereich).
-- Mit einer Datei: ein Editorbereich, volle Breite.
-- Mit zwei Dateien: erste links, zweite rechts, Vergleich startet automatisch.
-- Die gebündelten Drittanbieter-Quellen unter `src/` werden nicht verändert (siehe `THIRD_PARTY_NOTICES.md`).
+- No file: last session or an empty editor (single pane).
+- One file: one editor pane using the full width.
+- Two files: first left, second right, comparison starts automatically.
+- Bundled third-party sources under `src/` are not modified (see `THIRD_PARTY_NOTICES.md`).
 
-### Release-Paket erstellen
+### Creating a Release Package
 
 ```sh
 ./scripts/package.sh
 ```
 
-Erzeugt `dist/Notepad++-0.4.0.zip`, `Notepad++-0.4.0.dmg` und
-`SHA256SUMS.txt`. Ohne weitere Angaben wird ad-hoc signiert (lokal nutzbar).
-Für echte Verteilung:
+Creates `dist/Notepad++-0.4.0.zip`, `Notepad++-0.4.0.dmg`, and
+`SHA256SUMS.txt`. Without further settings the app is ad-hoc signed (local use).
+For real distribution:
 
 ```sh
 CODESIGN_IDENTITY="Developer ID Application: …" ./scripts/package.sh
-CODESIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="mein-profil" ./scripts/package.sh
+CODESIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE="my-profile" ./scripts/package.sh
 ```
 
-`NOTARY_PROFILE` stammt aus `xcrun notarytool store-credentials`; das Skript
-lädt hoch, wartet, stapelt das Ticket und validiert es.
+`NOTARY_PROFILE` comes from `xcrun notarytool store-credentials`; the script
+submits, waits, staples the ticket, and validates it.
 
-### Updates prüfen
+### Checking for Updates
 
-**Hilfe → Nach Updates suchen…** liest ein JSON-Manifest von `update.feedURL`
-(Preference) bzw. `NPPMacUpdateFeedURL` (Info.plist):
-`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","sha256":"<64 Hex-Zeichen>","notes":"…"}`.
-Feed- und Paket-URLs müssen `https://` verwenden; das geladene Paket wird vor
-der Anzeige gegen `sha256` geprüft und bei Abweichung verworfen. Ist die
-Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt.
+**Help → Check for Updates…** reads a JSON manifest from `update.feedURL`
+(preference) or `NPPMacUpdateFeedURL` (Info.plist):
+`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","sha256":"<64 hex chars>","notes":"…"}`.
+Feed and package URLs must use `https://`; the downloaded package is verified
+against `sha256` before it is shown and discarded on mismatch. If the version
+is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
 
-## Funktionen (Auszug)
+## Features (Selection)
 
-- **Editor:** Tabs mit Drag-Reorder, Split (2 Bereiche, vertikal oder
-  horizontal über Ansicht → Horizontal teilen), Spaltenmodus, Multi-Cursor,
-  Zeilenoperationen, Case-Umwandlung, Kommentar-Toggle, Folding, Bookmarks,
-  Auto-Einrückung, Klammern-/Tag-Autoclose, Overtype, Read-Only, Zoom.
-- **Suchen:** Leiste mit Historie, Regex (Boost), Whole Word, In Selection,
-  erweiterter Modus (`\n`, `\r`, `\t`, `\0`, `\xHH`, `\uHHHH` in Suchen und
-  Ersetzen), Find/Replace in Dateien mit Ausschlussfiltern, Trefferliste,
-  Markierungen.
-- **Encodings:** 17 Kodierungen, BOM/UTF-16/uchardet, Reload mit Kodierung,
-  EOL-Umwandlung, Statusleiste.
-- **Vergleich:** Zeilen- und Zeichen-Diff, Added/Removed/Changed/Moved,
-  Ignore-Optionen, Diff Overview, Sync Scroll, Live-Aktualisierung beim Tippen,
-  Erhalt bei Tab-Wechsel/Schließen/Swap Views.
-- **Sprachen:** 72 Sprachprofile mit echten Lexilla-Lexern (u. a. C/C++,
+- **Editor:** tabs with drag reorder, split (2 panes, vertical or horizontal via
+  View → Horizontal Split), column mode, multi-cursor, line operations, case
+  conversion, comment toggle, folding, bookmarks, auto-indent, bracket/tag
+  auto-close, overtype, read-only, zoom.
+- **Search:** find bar with history, regex (Boost), whole word, in selection,
+  extended mode (`\n`, `\r`, `\t`, `\0`, `\xHH`, `\uHHHH` in find and replace),
+  find/replace in files with exclude filters, result list, marks.
+- **Encodings:** 17 encodings, BOM/UTF-16/uchardet, reload with encoding, EOL
+  conversion, status bar.
+- **Compare:** line and character diff, added/removed/changed/moved, ignore
+  options, Diff Overview, sync scroll, live updates while typing, preserved
+  across tab switches/closing/Swap Views.
+- **Languages:** 72 language profiles with real Lexilla lexers (including C/C++,
   C#, Java, JavaScript, TypeScript, Go, Rust, Python, Kotlin, Swift, Dart, Zig,
   Nim, Julia, Erlang, Haskell, OCaml, F#, Ada, COBOL, VHDL, Verilog, MATLAB,
   SQL/MySQL, HTML/XML/CSS, JSON, YAML, TOML, Markdown, LaTeX, Shell, PowerShell,
-  Ruby, Perl, PHP, Lua, R, Fortran, Pascal, Tcl, Lisp, D, Stata, Nix,
-  Inno Setup, NSIS, BibTeX, AsciiDoc, Troff u. v. m.) inkl. Keywordsätzen und
-  Theme-Farben für die neuen Lexer.
-- **UDL:** vier Keyword-Gruppen, zwei String-Begrenzer, zwei Zeilenkommentare,
-  Blockkommentare, Operatoren, Ignore-Case, Theme-Farben, **Folding** (nach
-  Einrückung und für Blockkommentare) sowie **XML-Import/Export** des
-  UDL-Dialogs.
-- **Workspace & Fenster:** Ordner als Workspace mit **mehreren Wurzelordnern**
-  (Sidebar „Ordner hinzufügen…“, „Wurzel entfernen“; Go to File/Definition
-  durchsuchen alle Wurzeln), **Tab in anderes Fenster / neues Fenster
-  verschieben** (auch ungespeicherte Puffer) per Distributed Notifications.
-- **Einstellungen:** Import/Export als JSON-Backup (Editor, Themes, Sprache,
-  Workspace, FTP, Debug, Shortcuts, Makros, UDL, Suchverlauf; ohne Session und
-  Fensterpositionen) über das Einstellungen-Menü.
-- **App-Icon:** `assets/icons/notepad.png` wird beim Build zu `AppIcon.icns`
-  konvertiert, im Bundle unter `Contents/Resources` abgelegt und als
-  Programme-/Dock-Icon verwendet (`CFBundleIconFile`).
-- **Darstellung:** 12 integrierte Themes (Light, GitHub Light, Solarized Light,
+  Ruby, Perl, PHP, Lua, R, Fortran, Pascal, Tcl, Lisp, D, Stata, Nix, Inno Setup,
+  NSIS, BibTeX, AsciiDoc, Troff, etc.) with keyword sets and theme colors for the
+  new lexers.
+- **UDL:** four keyword groups, two string delimiters, two line comment tokens,
+  block comments, operators, ignore case, theme colors, **folding** (by
+  indentation and for block comments), and **XML import/export** in the UDL
+  dialog.
+- **Workspace & windows:** Folder as Workspace with **multiple root folders**
+  (sidebar “Add Folder…”, “Remove Root”; Go to File/Definition search all
+  roots), **move tabs to another or a new window** (including unsaved buffers)
+  via distributed notifications.
+- **Settings:** JSON backup import/export (editor, themes, language, workspace,
+  FTP, debug, shortcuts, macros, UDL, find history; excluding session and window
+  positions) from the Settings menu.
+- **App icon:** `assets/icons/notepad.png` is converted to `AppIcon.icns` during
+  the build, stored in `Contents/Resources` and used as the application/Dock
+  icon (`CFBundleIconFile`).
+- **Appearance:** 12 built-in themes (Light, GitHub Light, Solarized Light,
   Gruvbox Light, Dark, Solarized Dark, Monokai, Dracula, Nord, One Dark,
-  Gruvbox Dark, Tokyo Night) + eigene `.theme`-Dateien,
-  Schriftart/-größe (9–32 pt, Standard 15) für alle Syntax-Stile, Cursorzeile,
-  UI Deutsch/Englisch.
-- **Druck:** Druck mit Syntaxfarben und Zeilennummern sowie Druckvorschau
-  (Datei → Druckvorschau…) mit echten Seitenumbrüchen (Papierformat, Ränder,
-  Seitenzahlen, mehrseitige Anzeige).
-- **Sessions:** automatische Sitzung, benannte Sessions, Crash-Recovery,
-  externe Änderungen, Auto-Save, `.bak`, Trim Trailing.
-- **Tools-Menü:** MD5/SHA-1/SHA-256/SHA-512 (Auswahl, Dokument, Datei), URL- und
-  Base64-Kodierung/Dekodierung, ASCII ↔ HEX, IPv4 (Integer/HEX), IPv6
-  (Lang-/Kurzform) und HEX ↔ RGB.
-- **Werkzeuge:** Debugger (DAP: `lldb-dap`, `debugpy`), Task-Runner (`tasks.json`),
-  Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,
-  Funktionsliste, Projekte, Ordner als Workspace, Dokumentkarte,
-  Zwischenablage-Historie, Zeichenpanel.
-- **Integrationen unter „Tools“:**
-  - **Git (oberhalb von FTP):** Show Git Panel (⌥⌘G) mit Status/Branch,
-    Refresh, Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone
-    Repository…. Der aktuelle Branch erscheint im Fenstertitel.
-  - **FTP/FTPS:** Einstellungen, Upload/Download der aktuellen Datei,
-    Verbindungstest über `/usr/bin/curl`. Passwörter liegen in
-    `~/Library/Application Support/NppMac/ftp-credentials.json` (Rechte 0600).
-    SFTP läuft über OpenSSH (`/usr/bin/sftp`) und funktioniert unabhängig vom
-    curl-Build; optional mit SSH-Schlüsseldatei und strikter Host-Key-Prüfung
-    (`ftp.strictHostKeyChecking`, Standard `accept-new`).
-- **Multi-Window:** Datei → Neues Fenster (⌥⌘N) bzw. In neuem Fenster öffnen…
-  (⇧⌥⌘O) startet eine unabhängige Instanz; Zusatzfenster überschreiben weder
-  Session noch Recovery-Snapshot der Hauptinstanz.
+  Gruvbox Dark, Tokyo Night) + custom `.theme` files, font
+  and font size (9–32 pt, default 15) for all syntax styles, caret line, UI in
+  German/English.
+- **Printing:** printing with syntax colors and line numbers plus print preview
+  (File → Print Preview…) with real page breaks (paper size, margins, page
+  numbers, multi-page view).
+- **Sessions:** automatic session, named sessions, crash recovery, external
+  changes, auto-save, `.bak`, trim trailing.
+- **Tools menu:** MD5/SHA-1/SHA-256/SHA-512 (selection, document, file), URL
+  and Base64 encode/decode, ASCII ↔ HEX, IPv4 (integer/hex), IPv6
+  (expanded/compressed) and HEX ↔ RGB.
+- **Tools:** debugger (DAP: `lldb-dap`, `debugpy`), task runner (`tasks.json`),
+  syntax checks with squiggles, spell check, macros, function list, projects,
+  folder as workspace, document map, clipboard history, character panel.
+- **Integrations under “Tools”:**
+  - **Git (above FTP):** Show Git Panel (⌥⌘G) with status/branch, Refresh,
+    Stage/Unstage Active File, Stage/Unstage All, Commit…, Clone Repository….
+    The current branch appears in the window title.
+  - **FTP/FTPS:** settings, upload/download of the current file, connection test
+    via `/usr/bin/curl`. Passwords live in
+    `~/Library/Application Support/NppMac/ftp-credentials.json` (permissions 0600).
+    SFTP uses OpenSSH (`/usr/bin/sftp`) and works independently of the curl
+    build; an SSH key file and strict host-key checking can be configured
+    optionally (`ftp.strictHostKeyChecking`, default `accept-new`).
+- **Multi-window:** File → New Window (⌥⌘N) or Open in New Window… (⇧⌥⌘O)
+  starts an independent instance; additional windows never overwrite the
+  primary's session or recovery snapshot.
 
-## Shortcuts (Auswahl)
+## Shortcuts (Selection)
 
-| Kürzel | Aktion |
+| Shortcut | Action |
 |---|---|
-| ⌘N / ⌥⌘N | Neue Datei / Neues Fenster |
-| ⌘O / ⌥⌘O / ⇧⌥⌘O | Öffnen links / rechts / in neuem Fenster |
-| ⌘S / ⇧⌘S | Speichern / Speichern unter |
-| ⌘F / ⌘G / ⇧⌘G | Suchen / weitersuchen / rückwärts |
-| ⌘P / ⇧⌘O | Gehe zu Datei / Symbol |
-| ⌘R / ⇧⌘R / ⌥⌘R | Datei ausführen / Task / letzten Task |
-| ⌥⌘↑ / ⌥⌘↓ | Cursor darüber / darunter |
-| ⇧⌘D / ⌥⌘A | Nächster Treffer / alle Treffer auswählen |
-| ⌃⇥ / ⌃⇧⇥ | Nächster / vorheriger Tab |
-| ⇧⌘T | Geschlossenen Tab wiederöffnen |
-| F4 / F5 / F9 / F10 / F11 | Debugger: Start / Continue / Breakpoint / Step Over / Step Into |
+| ⌘N / ⌥⌘N | New file / New window |
+| ⌘O / ⌥⌘O / ⇧⌥⌘O | Open left / right / in new window |
+| ⌘S / ⇧⌘S | Save / Save As |
+| ⌘F / ⌘G / ⇧⌘G | Find / find next / find previous |
+| ⌘P / ⇧⌘O | Go to file / symbol |
+| ⌘R / ⇧⌘R / ⌥⌘R | Run file / task / last task |
+| ⌥⌘↑ / ⌥⌘↓ | Add cursor above / below |
+| ⇧⌘D / ⌥⌘A | Next occurrence / select all occurrences |
+| ⌃⇥ / ⌃⇧⇥ | Next / previous tab |
+| ⇧⌘T | Reopen closed tab |
+| F4 / F5 / F9 / F10 / F11 | Debugger: start / continue / breakpoint / step over / step into |
 
-Alle weiteren Kürzel: Einstellungen → Tastenkürzel-Zuordnung.
+All other shortcuts: Settings → Shortcut Mapper.
 
-## Datenverzeichnis
+## Data Directory
 
 `~/Library/Application Support/NppMac/`
 
-- `tasks.json` – globale Tasks, `themes/` – eigene Themes, `sessions/` – benannte
-  Sessions, `recovery/` – Crash-Snapshot, `ftp-credentials.json` – FTP-Passwörter.
+- `tasks.json` – global tasks, `themes/` – custom themes, `sessions/` – named
+  sessions, `recovery/` – crash snapshot, `ftp-credentials.json` – FTP passwords.
 
 ## Tests
 
-Alle Tests auf einmal:
+Run the whole suite:
 
 ```sh
 ./scripts/test.sh
-RUN_GUI_TESTS=1 ./scripts/test.sh   # inkl. GUI-Smoke-Test
+RUN_GUI_TESTS=1 ./scripts/test.sh   # includes GUI smoke test
 ```
 
-Oder einzeln über Kommandozeilenschalter, z. B.:
+Or individual headless switches, e.g.:
 
 ```sh
 B="./build/Notepad++.app/Contents/MacOS/Notepad++"
@@ -205,41 +198,40 @@ $B --updatetest
 $B --guitest "$(pwd)/testdata/sample.cpp" "$(pwd)/testdata/hello.py"
 ```
 
-Alle Testschalter stehen am Ende von `app/main.mm` in `main()`; Details in
-[docs/de/TESTS.md](docs/de/TESTS.md). `scripts/test.sh` führt aktuell 75
-Headless-Tests aus (einschließlich Git-, FTP-, SFTP- und Debugger-Tests; der
-GUI-Smoke-Test läuft nur mit `RUN_GUI_TESTS=1`).
+All test switches are listed at the end of `app/main.mm` in `main()` and in
+[docs/en/TESTS.md](docs/en/TESTS.md). `scripts/test.sh` currently runs 75
+headless tests (including Git, FTP, SFTP and debugger tests; the GUI smoke test
+runs only with `RUN_GUI_TESTS=1`).
 
-## Sicherheit und Robustheit
+## Security and Robustness
 
-- **Update-Prüfung:** nur HTTPS für Feed und Paket, Manifest mit Pflicht-`sha256`,
-  Paket wird vor der Anzeige verifiziert und bei Abweichung gelöscht.
-- **XML:** UDL-Import und XML-Syntaxprüfung lösen keine externen Entities/DTDs
-  auf; `DOCTYPE`/`ENTITY` werden beim UDL-Import abgelehnt.
-- **Shell:** Variablen im Run-Dialog werden kontextabhängig shell-escaped;
-  Auto-Tasks (C/C++/Rust/Java) übergeben Pfade als Positionsparameter statt sie
-  in den Shell-Befehl einzusetzen. Task- und FTP/SFTP-Aufrufe nutzen keine
-  interaktive Shell.
-- **Tab-Transfer:** Fenster-Registry und Transfer-Payloads sind per Instanz-Token
-  authentifiziert; akzeptiert werden nur private `0600`-Dateien im
-  Transfer-Verzeichnis mit gültigem JSON-Schema.
-- **Dateirechte:** FTP-Zugangsdaten, Transfer-Payloads, Fenster-Registry und
-  Recovery-Snapshots werden direkt mit `0600` geschrieben; die zugehörigen
-  Verzeichnisse werden mit `0700` angelegt.
-- **Eingabevalidierung:** Recovery-Manifest (`buffer`, `side`, `encoding`),
-  Session-Daten aus `NSUserDefaults` und DAP-Antworten werden typgeprüft, bevor
-  sie verwendet werden.
-- **SFTP:** optional strikte Host-Key-Prüfung (`ftp.strictHostKeyChecking`);
-  Standard ist `accept-new` (TOFU).
+- **Update check:** HTTPS only for feed and package, mandatory `sha256` in the
+  manifest; the package is verified before it is shown and deleted on mismatch.
+- **XML:** UDL import and XML syntax checking never resolve external
+  entities/DTDs; `DOCTYPE`/`ENTITY` is rejected during UDL import.
+- **Shell:** Run dialog variables are shell-escaped according to quoting context;
+  auto tasks (C/C++/Rust/Java) pass paths as positional parameters instead of
+  interpolating them into the shell command. Task and FTP/SFTP invocations do
+  not use an interactive shell.
+- **Tab transfer:** window registry and transfer payloads are authenticated by a
+  per-instance token; only private `0600` files inside the transfer directory
+  with a valid JSON schema are accepted.
+- **File permissions:** FTP credentials, transfer payloads, window registry and
+  recovery snapshots are written directly with `0600`; their directories are
+  created with `0700`.
+- **Input validation:** recovery manifest (`buffer`, `side`, `encoding`), session
+  data from `NSUserDefaults` and DAP responses are type-checked before use.
+- **SFTP:** optional strict host-key checking (`ftp.strictHostKeyChecking`);
+  default is `accept-new` (TOFU).
 
-## Bekannte Grenzen
+## Known Limitations
 
-- Kein Plugin-System (Vorgabe).
-- 72 statt ~80+ Lexer von Notepad++; Keywordsätze decken die wichtigsten
-  Sprachen ab, nicht jede Sprachvariante vollständig.
-- Nur zwei Editorbereiche.
-- Debugger ohne Go/dlv, Exception-Breakpoints, Thread-/Registeransicht.
-- Update-Prüfung lädt das Paket nur herunter (kein automatisches Selbst-Ersetzen);
-  Notarization benötigt eigene Developer-ID-Zugangsdaten.
-- Automatisierter GUI-Smoke-Test deckt Fenster, Compare, Split und Druckvorschau
-  ab; übrige Dialoge/Mausgesten bleiben manuell geprüft.
+- No plugin system (by design).
+- 72 lexers instead of Notepad++'s ~80+; keyword sets cover the main languages,
+  not every language variant completely.
+- Two editor panes only.
+- Debugger lacks Go/dlv, exception breakpoints, threads/registers.
+- Update check downloads the package only (no automatic self-replacement);
+  notarization requires your own Developer ID credentials.
+- The automated GUI smoke test covers window, compare, split, and print preview;
+  other dialogs/mouse gestures remain manually verified.
