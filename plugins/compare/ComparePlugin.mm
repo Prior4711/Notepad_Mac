@@ -807,6 +807,16 @@ extern "C" void setInfo(NppData data) { g_data = data; }
 
 extern "C" NppFuncItem *getFuncs(void) { return g_funcs; }
 
+// Shows two texts (typically current buffer vs. git HEAD blob) in the
+// Meld-style window; used by the host's Git > Diff vs. HEAD action.
+extern "C" void CompareShowTexts(const char *labelA, const char *textA,
+                                 const char *labelB, const char *textB) {
+  if (!labelA || !textA || !labelB || !textB) return;
+  std::vector<DiffRow> rows = BuildPairRows(
+      labelA, SplitLinesText(textA), labelB, SplitLinesText(textB), "", "");
+  ShowDiffRows(rows, @"Compare — 2 files");
+}
+
 // Buffer-filling entry points for the host test (plain unified diff text).
 extern "C" int CompareFormatTwoFiles(const char *a, const char *b, char *buf, int cap) {
   if (!a || !b) return 0;

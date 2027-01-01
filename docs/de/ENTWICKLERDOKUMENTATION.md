@@ -78,9 +78,11 @@ Weitere zentrale Felder:
 
 ### Ein-Bereich-Modell
 Standardmäßig ist der rechte Bereich leer und `rightPane.hidden == YES`
-(`shouldShowRightPane` prüft `rightEditors.count > 0`). Beim Öffnen wählt
-`nextOpenGoesToLeftWithPreferred:` den Bereich: erste Datei links, zweite
-rechts, danach die explizit gewünschte Seite. `updatePaneVisibility` blendet den
+(`shouldShowRightPane` prüft `rightEditors.count > 0`). Beim Öffnen legt
+`openPaths:` jede Datei als Tab in den gewünschten Bereich — kein
+automatischer Split in den anderen Bereich und kein automatischer
+Vergleich (der Legacy-Helfer `nextOpenGoesToLeftWithPreferred:` bleibt nur
+für explizite Bereichsentscheidungen/Tests erhalten). `updatePaneVisibility` blendet den
 rechten Bereich ein/aus und layoutet den Split. Die früheren eingebauten
 Werkzeuge→Compare-Funktionen sind ins mitgelieferte Compare-Plugin
 migriert (**Plugins → Compare Open Files** vergleicht live Editor-Puffer

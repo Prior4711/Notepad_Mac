@@ -15,8 +15,8 @@ The app is built as a local bundle and started directly:
 
 - **No arguments:** restores the last session, otherwise opens an empty editor.
 - **One file:** a single editor pane using the full width.
-- **Two files:** first file on the left, second on the right; Compare starts
-  automatically.
+- **Two files:** both open as tabs in the editor; comparing them is the
+  Compare plugin's job (**Plugins → Compare Open Files**, see §6).
 - More files: **File → Open…** (⌘O, several files open as tabs in the
   editor), or drag and drop onto the window.
 - **New Window** (⌥⌘N) starts an independent app instance; **Open in New

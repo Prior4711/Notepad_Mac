@@ -77,8 +77,10 @@ Other central fields:
 ### Single-Pane Model
 By default the right pane is empty and `rightPane.hidden == YES`
 (`shouldShowRightPane` checks `rightEditors.count > 0`). When opening files,
-`nextOpenGoesToLeftWithPreferred:` selects the pane: first file left, second
-right, afterwards the explicitly requested side. `updatePaneVisibility`
+`openPaths:` puts every file as a tab into the requested pane — no
+automatic split into the other pane and no automatic comparison (the
+legacy `nextOpenGoesToLeftWithPreferred:` placement helper is retained
+only for explicit pane decisions/tests). `updatePaneVisibility`
 shows/hides the right pane and lays out the split. The former built-in
 Tools → Compare functions migrated to the bundled Compare plugin
 (**Plugins → Compare Open Files** compares live editor buffers via

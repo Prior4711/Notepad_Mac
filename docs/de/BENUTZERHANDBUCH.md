@@ -17,8 +17,8 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 - **Ohne Argument:** letzte Sitzung wird wiederhergestellt, sonst ein leerer
   Editor.
 - **Mit einer Datei:** ein Editorbereich über die volle Breite.
-- **Mit zwei Dateien:** erste Datei links, zweite rechts, der Vergleich startet
-  automatisch.
+- **Mit zwei Dateien:** beide öffnen als Tabs im Editor; ihr Vergleich ist
+  Aufgabe des Compare-Plugins (**Plugins → Compare Open Files**, siehe §6).
 - Weitere Dateien: **Datei → Öffnen…** (⌘O, mehrere Dateien öffnen als Tabs
   im Editor) oder Drag & Drop auf das Fenster.
 - **Neues Fenster** (⌥⌘N) öffnet eine eigenständige Instanz; **In neuem Fenster

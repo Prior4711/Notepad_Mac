@@ -83,7 +83,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--comparetest <A> <B>` | Diff-Engine und Markierungen |
 | `--diffoverviewtest` | Diff Overview Geometrie/Farben/Hit-Testing |
 | `--livecomparetest` | Live-Aktualisierung beim Tippen, Timer, Clear |
-| `--twopanetest` | Ein-Bereich-Standard, zweite Datei rechts, gleiche Datei zusätzlich rechts öffnen (ohne Duplikat im selben Bereich), Zuklappen, Sessions |
+| `--twopanetest` | Ein-Bereich-Standard, geöffnete Dateien werden Tabs im gewünschten Bereich (kein Auto-Split, kein Auto-Compare), gleiche Datei auf ausdrücklichen Wunsch zusätzlich rechts öffnen (ohne Duplikat im selben Bereich), Zuklappen, Sessions |
 | `--swapviewstest` | Ansichten tauschen, Einzelansicht-No-op |
 | `--phase2btest` | Compare-Validierung (intern, ins Plugin migriert), Git-Branch-Cache, untracked Diff |
 | `--paritytest` | Lexer-Ausbau, UDL-Erweiterung, horizontaler Split, Druckvorschau, Tab-Reorder, erweiterte Suche |

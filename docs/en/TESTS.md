@@ -82,7 +82,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--comparetest <A> <B>` | Diff engine and markers |
 | `--diffoverviewtest` | Diff overview geometry/colors/hit-testing |
 | `--livecomparetest` | Live update while typing, timer, clear |
-| `--twopanetest` | Single-pane default, second file right, same file additionally on the right (no duplicate in the same pane), collapse, sessions |
+| `--twopanetest` | Single-pane default, opened files become tabs in the requested pane (no auto-split, no auto-compare), same file additionally on the right on explicit request (no duplicate in the same pane), collapse, sessions |
 | `--swapviewstest` | Swap views, single-pane no-op |
 | `--phase2btest` | Compare validation (internal, migrated to plugin), Git branch cache, untracked diff |
 | `--paritytest` | Lexer expansion, UDL expansion, horizontal split, print preview, tab reorder, extended search |

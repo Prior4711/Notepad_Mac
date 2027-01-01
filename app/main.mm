@@ -8223,10 +8223,9 @@ static intptr_t PluginSendMessageTrampoline(void *handle, unsigned int message,
   return StringOfView(ed).empty();
 }
 
-// Chooses the pane for the next file that gets opened. The first file always
-// opens in the left pane; as soon as the left pane holds a document, the next
-// file opens in the right pane so both can be compared. Once both panes have
-// documents, the explicitly requested side is honoured.
+// Legacy pane-placement helper (first file left, next right, then the
+// requested side). openPaths: no longer uses it: batches open as tabs in
+// the requested pane only. Retained for explicit pane decisions and tests.
 - (BOOL)nextOpenGoesToLeftWithPreferred:(BOOL)preferLeft {
   if (self.leftEditors.count == 0 || [self paneHasOnlyPristinePlaceholder:YES]) return YES;
   if (self.rightEditors.count == 0 || [self paneHasOnlyPristinePlaceholder:NO]) return NO;
@@ -8331,13 +8330,13 @@ static intptr_t PluginSendMessageTrampoline(void *handle, unsigned int message,
   for (NSString *path in paths) {
     if (path.length == 0) continue;
     if ([self focusEditorForPath:path inPaneLeft:left]) continue;
-    // First file -> left pane; second file -> right pane; after that the
-    // explicitly requested side (left for Open/Recent/drop, right for Open Right).
-    BOOL paneLeft = [self nextOpenGoesToLeftWithPreferred:left];
-    [self openPath:path inPane:paneLeft];
+    // Every file in the batch opens as a tab in the requested pane. Opening
+    // several files never splits into the other pane and never starts a
+    // comparison by itself: comparing is the Compare plugin's job
+    // (Plugins > Compare Open Files).
+    [self openPath:path inPane:left];
   }
   [self updatePaneVisibility];
-  [self autoCompareIfPossible];
   [self saveSession];
   [self updateStatusBar];
 }
@@ -8833,6 +8832,27 @@ static NSArray<NSString *> *NewInstanceArguments(NSArray<NSString *> *paths) {
     if (!text) text = [[NSString alloc] initWithData:blob encoding:NSISOLatin1StringEncoding];
   }
   if (!text) text = @"";
+  // Comparing is the Compare plugin's job now: show HEAD vs. the live
+  // buffer in its Meld-style window when the bundled plugin is loaded.
+  // Fall back to the legacy in-editor comparison only when the plugin is
+  // unavailable (e.g. headless tests that never loaded plugins).
+  for (NSDictionary *plugin in self.loadedPlugins) {
+    if (![plugin[@"path"] hasSuffix:@"Compare.dylib"]) continue;
+    void *pluginHandle = [plugin[@"handle"] pointerValue];
+    auto showTexts = pluginHandle ? (void (*)(const char *, const char *, const char *,
+                                                const char *))dlsym(pluginHandle,
+                                                                    "CompareShowTexts")
+                                  : nullptr;
+    if (showTexts) {
+      NSString *headLabel = [NSString stringWithFormat:@"%@ (%@)", path,
+                                                       inHead ? @"HEAD" : L(@"new file")];
+      std::string currentText = StringOfView(ed);
+      showTexts(path.UTF8String, currentText.c_str(), headLabel.UTF8String,
+                text.UTF8String);
+      [self updateStatusBar];
+      return;
+    }
+  }
   BOOL left = [self.leftEditors containsObject:ed];
   NSTabView *tv = left ? self.rightTabView : self.leftTabView;
   NSMutableArray *eds = left ? self.rightEditors : self.leftEditors;
@@ -20048,26 +20068,28 @@ static int RunTwoPaneOpenTest(void) {
                    StringOfView(d.leftEditors[0]) == "// file 1\nint v1 = 1;\n" &&
                    d.rightEditors.count == 0 && d.rightEditor == nil &&
                    d.rightPane.hidden && !d.compareActive && singlePaneOk(d);
-    // Second file: opens in the right pane, split appears, compare runs.
+    // Second file: opens as another tab in the left pane; no split and no
+    // automatic comparison (comparing is the Compare plugin's job).
     [d openPaths:@[ paths[1] ] primaryPaneLeft:YES];
-    BOOL secondOk = d.leftEditors.count == 1 && d.rightEditors.count == 1 &&
-                    d.rightTabView.numberOfTabViewItems == 1 &&
-                    [d.rightPaths[0] isEqualToString:paths[1]] &&
-                    StringOfView(d.rightEditors[0]) == "// file 2\nint v2 = 2;\n" &&
-                    d.rightEditor == d.rightEditors[0] && !d.rightPane.hidden &&
-                    d.shouldShowRightPane && d.compareActive && splitOk(d);
-    // A third file becomes a tab in the left pane while the right pane stays open.
+    BOOL secondOk = d.leftEditors.count == 2 && d.rightEditors.count == 0 &&
+                    d.leftTabView.numberOfTabViewItems == 2 &&
+                    [d.leftPaths[1] isEqualToString:paths[1]] &&
+                    StringOfView(d.leftEditors[1]) == "// file 2\nint v2 = 2;\n" &&
+                    d.leftEditor == d.leftEditors[1] && d.rightEditor == nil &&
+                    d.rightPane.hidden && !d.shouldShowRightPane && !d.compareActive &&
+                    singlePaneOk(d);
+    // A third file also becomes a tab in the left pane; right pane stays hidden.
     [d openPaths:@[ paths[2] ] primaryPaneLeft:YES];
-    BOOL thirdOk = d.leftEditors.count == 2 && d.rightEditors.count == 1 &&
-                   d.leftTabView.numberOfTabViewItems == 2 &&
-                   [d.leftPaths[1] isEqualToString:paths[2]] &&
-                   d.leftTabView.selectedTabViewItem.view == d.leftEditors[1] &&
-                   d.leftEditor == d.leftEditors[1] && !d.rightPane.hidden &&
-                   d.compareActive;
+    BOOL thirdOk = d.leftEditors.count == 3 && d.rightEditors.count == 0 &&
+                   d.leftTabView.numberOfTabViewItems == 3 &&
+                   [d.leftPaths[2] isEqualToString:paths[2]] &&
+                   d.leftTabView.selectedTabViewItem.view == d.leftEditors[2] &&
+                   d.leftEditor == d.leftEditors[2] && d.rightPane.hidden &&
+                   !d.compareActive;
     // Re-opening a file that is already open just focuses its tab (no duplicate).
     [d openPaths:@[ paths[0] ] primaryPaneLeft:YES];
-    BOOL existingOk = d.leftEditors.count == 2 && d.rightEditors.count == 1 &&
-                      d.leftEditor == d.leftEditors[0] && d.compareActive;
+    BOOL existingOk = d.leftEditors.count == 3 && d.rightEditors.count == 0 &&
+                      d.leftEditor == d.leftEditors[0] && !d.compareActive;
     // Explicitly opening an already-left-open file in the right pane creates a
     // second tab there; repeating that focuses the right tab without duplicates.
     AppDelegate *dr = makeDelegate(YES);
@@ -20078,22 +20100,27 @@ static int RunTwoPaneOpenTest(void) {
                             [dr.rightPaths[0] isEqualToString:paths[0]] &&
                             dr.rightEditor == dr.rightEditors[0] &&
                             dr.rightTabView.selectedTabViewItem.view == dr.rightEditors[0] &&
-                            dr.compareActive;
+                            !dr.compareActive;
     [dr openPaths:@[ paths[0] ] primaryPaneLeft:NO];
     [dr openPaths:@[ paths[0] ] primaryPaneLeft:YES];
     rightDuplicateOk = rightDuplicateOk && dr.leftEditors.count == 1 &&
                        dr.rightEditors.count == 1 && dr.leftEditor == dr.leftEditors[0] &&
                        dr.rightEditor == dr.rightEditors[0];
     // Closing the last right-pane tab collapses the right pane again.
-    [d removeEditor:d.rightEditors[0] fromPaneLeft:NO];
-    BOOL collapseOk = d.rightEditors.count == 0 && d.rightTabView.numberOfTabViewItems == 0 &&
-                      d.rightEditor == nil && d.rightPane.hidden && !d.compareActive &&
-                      d.leftEditors.count == 2 && singlePaneOk(d);
-    // Opening another file brings the right pane back and compares again.
+    [dr removeEditor:dr.rightEditors[0] fromPaneLeft:NO];
+    BOOL collapseOk = dr.rightEditors.count == 0 && dr.rightTabView.numberOfTabViewItems == 0 &&
+                      dr.rightEditor == nil && dr.rightPane.hidden && !dr.compareActive &&
+                      dr.leftEditors.count == 1 && singlePaneOk(dr);
+    // Opening another file adds a left tab; the right pane stays hidden and
+    // no comparison starts automatically.
     [d openPaths:@[ paths[3] ] primaryPaneLeft:YES];
-    BOOL reopenOk = d.rightEditors.count == 1 && !d.rightPane.hidden &&
-                    [d.rightPaths[0] isEqualToString:paths[3]] && d.compareActive && splitOk(d);
-    // Placement rules: first always left, next right, then the preferred side.
+    BOOL reopenOk = d.rightEditors.count == 0 && d.rightPane.hidden &&
+                    [d.leftPaths[3] isEqualToString:paths[3]] && !d.compareActive &&
+                    singlePaneOk(d);
+    // Legacy placement helper: first always left, next right, then the
+    // preferred side. openPaths: no longer uses it (both files land as
+    // left tabs), so after the second open the right pane is still empty
+    // and the helper still answers NO for both preferences.
     AppDelegate *dp = makeDelegate(YES);
     BOOL distOk = [dp nextOpenGoesToLeftWithPreferred:NO] &&
                   [dp nextOpenGoesToLeftWithPreferred:YES];
@@ -20101,7 +20128,8 @@ static int RunTwoPaneOpenTest(void) {
     distOk = distOk && ![dp nextOpenGoesToLeftWithPreferred:YES] &&
              ![dp nextOpenGoesToLeftWithPreferred:NO];
     [dp openPaths:@[ paths[1] ] primaryPaneLeft:YES];
-    distOk = distOk && [dp nextOpenGoesToLeftWithPreferred:YES] &&
+    distOk = distOk && dp.leftEditors.count == 2 && dp.rightEditors.count == 0 &&
+             ![dp nextOpenGoesToLeftWithPreferred:YES] &&
              ![dp nextOpenGoesToLeftWithPreferred:NO];
     // Restoring a left-only session shows one pane (no right placeholder).
     NSArray<NSString *> *sessionKeys = @[@"session.leftPaths", @"session.leftEncodings",
@@ -24010,13 +24038,16 @@ static int RunPhase2BTest(void) {
     [d openPaths:@[ tracked ] primaryPaneLeft:YES];
     BOOL stillDisabled = ![d validateMenuItem:cmpItem];
     [d openPaths:@[ fresh ] primaryPaneLeft:YES];
-    BOOL enabledCompare = [d validateMenuItem:cmpItem] && [d validateMenuItem:nextItem] &&
-                          [d validateMenuItem:prevItem] && d.compareActive;
-    [d removeEditor:d.rightEditors[0] fromPaneLeft:NO];
+    // Opening a second file adds a left tab only: no split, no automatic
+    // comparison (comparing is the Compare plugin's job now).
+    BOOL noAutoCompare = ![d validateMenuItem:cmpItem] && ![d validateMenuItem:nextItem] &&
+                         ![d validateMenuItem:prevItem] && !d.compareActive &&
+                         d.rightEditors.count == 0 && d.leftEditors.count == 2;
+    [d removeEditor:d.leftEditors[1] fromPaneLeft:YES];
     BOOL disabledAfterCollapse = ![d validateMenuItem:cmpItem] &&
                                  ![d validateMenuItem:nextItem] &&
                                  ![d validateMenuItem:prevItem] && !d.compareActive;
-    BOOL buttonsOk = disabledSingle && stillDisabled && enabledCompare && disabledAfterCollapse;
+    BOOL buttonsOk = disabledSingle && stillDisabled && noAutoCompare && disabledAfterCollapse;
     // Branch cache: first lookup fills it, refresh picks up a branch switch.
     NSString *b1 = [d gitBranchForRoot:root refresh:YES];
     BOOL branch1Ok = expectedBranch.length > 0 && [b1 isEqualToString:expectedBranch];
@@ -25085,25 +25116,27 @@ static int RunGuiSmokeTest(NSString *file1, NSString *file2) {
     BOOL toolbarOk = d.editorToolbar != nil && d.zoomButton != nil &&
                      [d.zoomButton.title isEqualToString:@"100%"];
     for (NSString *a in requiredActions) toolbarOk = toolbarOk && [toolbarActions containsObject:a];
-    // Two files on the command line: left + right pane visible, compare active.
-    BOOL windowOk = d.window != nil && d.window.isVisible && d.leftEditors.count == 1 &&
-                    d.rightEditors.count == 1 &&
+    // Two files on the command line: both open as tabs in the left pane,
+    // right pane hidden, and no automatic comparison (the Compare
+    // plugin's job now).
+    BOOL windowOk = d.window != nil && d.window.isVisible && d.leftEditors.count == 2 &&
+                    d.rightEditors.count == 0 &&
                     [d.leftPaths[0] isEqualToString:file1] &&
-                    [d.rightPaths[0] isEqualToString:file2] &&
-                    !d.rightPane.hidden && d.compareActive && cmpItem != nil &&
-                    [d validateMenuItem:cmpItem] && nextItem != nil &&
-                    [d validateMenuItem:nextItem];
-    // Closing the last right tab collapses the pane and disables Compare.
-    [d removeEditor:d.rightEditors[0] fromPaneLeft:NO];
-    BOOL collapseOk = d.rightEditors.count == 0 && d.rightPane.hidden &&
-                      !d.compareActive && cmpItem != nil && ![d validateMenuItem:cmpItem] &&
-                      nextItem != nil && ![d validateMenuItem:nextItem];
-    // Open second file again -> right pane appears, compare starts, menu enabled.
+                    [d.leftPaths[1] isEqualToString:file2] &&
+                    d.rightPane.hidden && !d.compareActive && cmpItem != nil &&
+                    nextItem != nil;
+    // Removing the second tab leaves a single editor; still no comparison.
+    [d removeEditor:d.leftEditors[1] fromPaneLeft:YES];
+    BOOL collapseOk = d.leftEditors.count == 1 && d.rightEditors.count == 0 &&
+                      d.rightPane.hidden && !d.compareActive && cmpItem != nil &&
+                      ![d validateMenuItem:cmpItem] && nextItem != nil &&
+                      ![d validateMenuItem:nextItem];
+    // Re-opening the second file adds another left tab; no auto compare.
     [d openPaths:@[ file2 ] primaryPaneLeft:YES];
     [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.15]];
-    BOOL compareOk = d.rightEditors.count == 1 && !d.rightPane.hidden &&
-                     d.compareActive && cmpItem != nil && [d validateMenuItem:cmpItem] &&
-                     nextItem != nil && [d validateMenuItem:nextItem];
+    BOOL compareOk = d.leftEditors.count == 2 && d.rightEditors.count == 0 &&
+                     d.rightPane.hidden && !d.compareActive && cmpItem != nil &&
+                     ![d validateMenuItem:cmpItem];
     // Toggle horizontal split via the menu action, then back.
     [d toggleHorizontalSplit:nil];
     BOOL hsplitOk = !d.editorSplit.vertical;
