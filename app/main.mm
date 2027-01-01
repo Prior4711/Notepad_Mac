@@ -22794,6 +22794,76 @@ static int RunDiffOverviewTest(void) {
   }
 }
 
+static int RunComparePluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *base = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:@"nppmac-compare-plugin-test"];
+    [fm removeItemAtPath:base error:nil];
+    [fm createDirectoryAtPath:base withIntermediateDirectories:YES attributes:nil error:nil];
+    NSString *pathA = [base stringByAppendingPathComponent:@"a.txt"];
+    NSString *pathB = [base stringByAppendingPathComponent:@"b.txt"];
+    NSString *pathC = [base stringByAppendingPathComponent:@"c.txt"];
+    [@"apple\nbanana\ncherry\n" writeToFile:pathA atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [@"apple\nBanana\ncherry\ndate\n" writeToFile:pathB atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    [@"apple\nbanana\nCHERRY\n" writeToFile:pathC atomically:YES encoding:NSUTF8StringEncoding error:nil];
+
+    AppDelegate *d = [[AppDelegate alloc] init];
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSDictionary *comparePlugin = nil;
+    BOOL funcsOk = NO;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"Compare.dylib"]) {
+        comparePlugin = plugin;
+        BOOL hasFiles = NO, hasOpen = NO;
+        for (NSDictionary *f in plugin[@"funcs"]) {
+          if ([f[@"name"] isEqualToString:@"Compare Files..."]) hasFiles = YES;
+          if ([f[@"name"] isEqualToString:@"Compare Open Files"]) hasOpen = YES;
+        }
+        funcsOk = hasFiles && hasOpen;
+      }
+    }
+    void *handle = comparePlugin ? [comparePlugin[@"handle"] pointerValue] : NULL;
+    auto formatTwo = handle ? (int (*)(const char *, const char *, char *, int))dlsym(handle, "CompareFormatTwoFiles") : nullptr;
+    auto formatMany = handle ? (int (*)(const char *const *, int, char *, int))dlsym(handle, "CompareFormatFiles") : nullptr;
+    char buffer[16384] = {};
+    int need = (formatTwo && formatMany)
+                   ? formatTwo(pathA.UTF8String, pathB.UTF8String, buffer, (int)sizeof(buffer))
+                   : 0;
+    std::string two = need > 0 ? buffer : "";
+    BOOL twoOk = need > 0 && need < (int)sizeof(buffer) &&
+                 two.find("-banana\n") != std::string::npos &&
+                 two.find("+Banana\n") != std::string::npos &&
+                 two.find("+date\n") != std::string::npos &&
+                 two.find("@@ -1,3 +1,4 @@") != std::string::npos;
+    const char *manyPaths[] = {pathA.UTF8String, pathB.UTF8String, pathC.UTF8String};
+    char manyBuffer[32768] = {};
+    int manyNeed = formatMany ? formatMany(manyPaths, 3, manyBuffer, (int)sizeof(manyBuffer)) : 0;
+    std::string many = manyNeed > 0 ? manyBuffer : "";
+    BOOL manyOk = manyNeed > 0 &&
+                  many.find("+Banana") != std::string::npos &&
+                  many.find("-cherry\n") != std::string::npos &&
+                  many.find("+CHERRY\n") != std::string::npos &&
+                  many.find("=== ") != std::string::npos;
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    [fm removeItemAtPath:base error:nil];
+    BOOL ok = comparePlugin != nil && funcsOk && twoOk && manyOk;
+    std::printf("COMPAREPLUGINTEST loaded=%d funcs=%d two=%d many=%d ok=%d\n",
+                comparePlugin ? 1 : 0, funcsOk ? 1 : 0, twoOk ? 1 : 0,
+                manyOk ? 1 : 0, ok ? 1 : 0);
+    if (!ok)
+      std::fprintf(stderr, "COMPAREPLUGINTEST two:\n%s\nmany:\n%s\n",
+                   two.c_str(), many.c_str());
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPrettyXmlPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25288,6 +25358,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--compareplugintest"]) {
+      return RunComparePluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--fiftest"]) {
       if (args.count < 4) { std::fprintf(stderr, "usage: --fiftest <root> <scratch>\n"); return 2; }

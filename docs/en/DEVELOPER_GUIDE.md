@@ -163,7 +163,15 @@ at runtime and checks load/invoke/notify end-to-end. The bundled Pretty XML
 plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`) pretty-prints or compacts
 the current document with a small quote-aware XML tokenizer/tree renderer
 (read/replace via SCI_GETTEXT/SCI_SETTEXT); `--prettyxmltest` loads the
-built bundle and checks the exact formatted output.
+built bundle and checks the exact formatted output. The bundled Compare
+plugin (`plugins/compare/ComparePlugin.mm`, ObjC++ against Cocoa) mirrors
+this: it computes line diffs (prefix/suffix trim + LCS backtrack with a
+positional fallback for very large middles) into unified-diff hunks with
+3 lines of context, renders them with per-line background colors in a
+scrollable `NSTextView` window, and also exports
+`CompareFormatTwoFiles`/`CompareFormatFiles` buffer entry points;
+`--compareplugintest` checks registration plus the exact core output for
+two- and three-file comparisons.
 
 ### FTP/FTPS/SFTP
 - **FTP/FTPS:** transfers use `/usr/bin/curl` (`RunProcessAsync`).

@@ -122,6 +122,11 @@ mkdir -p "$APP/Contents/PlugIns"
   -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
   "$ROOT/plugins/prettyxml/PrettyXMLPlugin.cpp" \
   -o "$APP/Contents/PlugIns/PrettyXML.dylib"
+"$CXX" -std=c++17 -O2 -fobjc-arc -dynamiclib \
+  -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
+  "$ROOT/plugins/compare/ComparePlugin.mm" \
+  -framework Cocoa \
+  -o "$APP/Contents/PlugIns/Compare.dylib"
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 
 echo "BUILT $APP"

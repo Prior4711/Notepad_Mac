@@ -243,7 +243,11 @@ erscheinen im **Plugins**-Menü, Editor-Ereignisse gehen an `beNotified`.
 Windows-DLL-Plugins laufen unter macOS nicht und müssen neu gebaut werden.
 Ein lauffähiges Beispiel (**Plugins → Hello**) liegt der App bei, ebenso
 **Pretty XML** (**Plugins → Pretty XML** rückt das aktuelle XML-Dokument
-ein; **Compact XML** entfernt die Einrückung wieder). Plugins
+ein; **Compact XML** entfernt die Einrückung wieder). Das mitgelieferte
+**Compare**-Plugin (**Plugins → Compare Files…** oder **Compare Open
+Files**) zeigt einen farbigen, scrollbareren Unified-Diff in einem eigenen
+Fenster (gelöschte Zeilen rot, hinzugefügte grün); bei mehr als zwei Dateien
+wird jede gegen die erste verglichen. Plugins
 sind vertrauenswürdiger nativer Code und laufen mit den Rechten der App.
 
 ## 10. Makros

@@ -234,8 +234,11 @@ appear in the **Plugins** menu; editor events are forwarded to `beNotified`.
 Windows DLL plugins cannot run on macOS and must be rebuilt. A working
 example (**Plugins → Hello**) is bundled with the app, as is **Pretty XML**
 (**Plugins → Pretty XML** indents the current XML document; **Compact XML**
-removes the indentation). Plugins are trusted
-native code and run with the app's permissions.
+removes the indentation). The bundled **Compare** plugin
+(**Plugins → Compare Files…** or **Compare Open Files**) shows a colored,
+scrollable unified diff in its own window (deleted lines red, added lines
+green); with more than two files each is compared against the first.
+Plugins are trusted native code and run with the app's permissions.
 
 ## 10. Macros
 

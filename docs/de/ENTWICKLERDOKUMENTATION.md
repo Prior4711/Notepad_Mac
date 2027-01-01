@@ -166,7 +166,15 @@ Das mitgelieferte Pretty-XML-Plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`)
 formatiert oder kompaktiert das aktuelle Dokument mit einem kleinen,
 quote-sensitiven XML-Tokenizer/Tree-Renderer (Lesen/Ersetzen per
 SCI_GETTEXT/SCI_SETTEXT); `--prettyxmltest` lädt das gebaute Bundle und
-prüft die exakte Ausgabe.
+prüft die exakte Ausgabe. Das mitgelieferte Compare-Plugin
+(`plugins/compare/ComparePlugin.mm`, ObjC++ gegen Cocoa) spiegelt das: Es
+berechnet Zeilen-Diffs (Präfix/Suffix-Trim + LCS-Backtracking mit
+Positions-Fallback für sehr große Mittelstücke) als Unified-Diff-Hunks mit
+3 Kontextzeilen, rendert sie mit Hintergrundfarben pro Zeile in einem
+scrollbaren `NSTextView`-Fenster und exportiert außerdem die
+Buffer-Entry-Points `CompareFormatTwoFiles`/`CompareFormatFiles`;
+`--compareplugintest` prüft Registrierung plus exakte Kernausgabe für
+Vergleiche mit zwei und drei Dateien.
 
 ### FTP/FTPS/SFTP
 - **FTP/FTPS:** Übertragung über `/usr/bin/curl` (`RunProcessAsync`).
