@@ -141,6 +141,28 @@ File, Stage/Unstage All, Commit… und Clone Repository…;
 auf die aktive Datei (Unstage nutzt `git reset HEAD -- <pfad>`, ohne HEAD
 `git rm --cached`).
 
+### Plugins
+Native Mach-O-Bundles (`.dylib`) nach der ABI in `app/NppPlugin.h`
+(`setInfo`, `getFuncs` mit NULL-`_pFunc`-Terminator, optionales
+`beNotified`) werden in `Contents/PlugIns` des Bundles und in
+`~/Library/Application Support/NppMac/plugins` gesucht, beim Start (und über
+**Plugins → Plugins neu laden**) per `dlopen` geladen und bei Beendigung/
+`dealloc` per `dlclose` entladen. `loadPluginAtPath:` löst die Entry-Points
+auf und ruft `setInfo` mit `NppData` (AppDelegate als `nppHandle`,
+linker/rechter Editor als Scintilla-Handles, `PluginSendMessageTrampoline`
+als `sendMessage`). `pluginSendMessage:msg:w:l:` routet SCI_*-Nachrichten an
+die adressierte `ScintillaView` und beantwortet NPPM_*-Host-Nachrichten
+(`NPPM_GETCURRENTSCINTILLA`, `NPPM_GETNBOPENFILES`, `NPPM_GETFILENAME`,
+`NPPM_GETOPENFILENAMES`); Editor-Notifications gehen über
+`notifyPlugins:` aus `handleMacroNotification:` weiter, plus synthetisches
+`NPPN_FILEOPENED` beim Erstellen eines Datei-Editors. Registrierte
+Funktionen erscheinen im **Plugins**-Menü (`menuWillOpen:`) und laufen auf
+dem Main-Thread. Windows-DLL-Plugins laufen nicht — keine Win32-Emulation;
+die ABI spiegelt die originalen Plugin-Formen für neu gebaute Bundles. Das
+Beispiel-Plugin in `plugins/example/HelloPlugin.cpp` wird von `build.sh`
+nach `Contents/PlugIns/Hello.dylib` gebaut. `--plugintest` kompiliert ein
+Wegwerf-Plugin zur Laufzeit und prüft Laden/Aufruf/Notification durchgängig.
+
 ### FTP/FTPS/SFTP
 - **FTP/FTPS:** Übertragung über `/usr/bin/curl` (`RunProcessAsync`).
 - **SFTP:** echte Implementierung über OpenSSH `/usr/bin/sftp` (unabhängig vom

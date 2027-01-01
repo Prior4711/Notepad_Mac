@@ -30,6 +30,10 @@ stored outside the repository in the application support directory.
   `0700`.
 - Recovery manifests, session data from `NSUserDefaults`, and DAP responses are
   type-checked and normalized before use.
+- Plugins are native code loaded with `dlopen` from the app's
+  `Contents/PlugIns` folder and the user's `NppMac/plugins` folder only.
+  By design they run with the app's full privileges (like Notepad++ plugins
+  on Windows); only install plugins from trusted sources.
 
 Details and test switches are documented in `docs/en/DEVELOPER_GUIDE.md` and
 `docs/en/TESTS.md` (German: `docs/de/`).

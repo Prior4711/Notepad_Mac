@@ -139,6 +139,28 @@ Stage/Unstage All, Commit… and Clone Repository…; `ensureGitPanel`/
 `gitStageCurrent:`/`gitUnstageCurrent:` operate on the active file (unstage uses
 `git reset HEAD -- <path>`, or `git rm --cached` before the first commit).
 
+### Plugins
+Native Mach-O bundles (`.dylib`) implementing the ABI in `app/NppPlugin.h`
+(`setInfo`, `getFuncs` with NULL-`_pFunc` termination, optional
+`beNotified`) are discovered in the bundle's `Contents/PlugIns` directory
+and in `~/Library/Application Support/NppMac/plugins`, loaded with
+`dlopen` at launch (and on **Plugins → Reload Plugins**), and unloaded with
+`dlclose` on termination/dealloc. `loadPluginAtPath:` resolves the entry
+points and calls `setInfo` with `NppData` (AppDelegate as `nppHandle`,
+left/right editors as scintilla handles, `PluginSendMessageTrampoline` as
+`sendMessage`). `pluginSendMessage:msg:w:l:` routes SCI_* messages to the
+addressed `ScintillaView` and answers NPPM_* host messages
+(`NPPM_GETCURRENTSCINTILLA`, `NPPM_GETNBOPENFILES`, `NPPM_GETFILENAME`,
+`NPPM_GETOPENFILENAMES`); editor notifications are forwarded via
+`notifyPlugins:` from `handleMacroNotification:`, plus synthetic
+`NPPN_FILEOPENED` when a file editor is created. Registered functions
+appear in the **Plugins** menu (`menuWillOpen:`) and are invoked on the
+main thread. Windows DLL plugins cannot run — there is no Win32 emulation;
+the ABI mirrors the original plugin shapes for rebuilt bundles. The example
+plugin in `plugins/example/HelloPlugin.cpp` is compiled by `build.sh` into
+`Contents/PlugIns/Hello.dylib`. `--plugintest` compiles a throwaway plugin
+at runtime and checks load/invoke/notify end-to-end.
+
 ### FTP/FTPS/SFTP
 - **FTP/FTPS:** transfers use `/usr/bin/curl` (`RunProcessAsync`).
 - **SFTP:** real implementation via OpenSSH `/usr/bin/sftp` (independent of the

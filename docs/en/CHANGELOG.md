@@ -2,6 +2,7 @@
 
 ## Phase 4 – Version 0.4.0 (current)
 - Version 0.4.0 in `Info.plist` (`CFBundleVersion` 4).
+- Native plugin system: Mach-O `.dylib` bundles implementing the Notepad++-style ABI in `app/NppPlugin.h` (`setInfo`/`getFuncs`/`beNotified`, `sendMessage` for SCI_*/NPPM_*) are loaded from `Contents/PlugIns` and `~/Library/Application Support/NppMac/plugins`, registered under the new **Plugins** menu and notified of editor events; bundled example plugin (**Plugins → Hello**). Windows DLL plugins must be rebuilt — no Win32 emulation. `--plugintest` covers load/invoke/notify end-to-end.
 - CI fix: `scripts/build.sh` creates `src/lexilla/bin` before building Lexilla; in fresh checkouts (GitHub Actions) the gitignored directory was missing and the link step failed with `lipo: ... No such file or directory`.
 - Help menu aligned with Notepad++: **Project Home Page**, **Check for Updates…** and **What's New** (order checked by `--menutest`, `help=1`); “About Notepad” remains only in the application menu, the separate keyboard-shortcuts overview entry was removed from Help, shortcut assignment remains under Settings → Shortcut Mapper.
 - App icon integrated: `assets/icons/notepad.png` is converted by `sips`/`iconutil` to `AppIcon.icns` during the build, bundled under `Contents/Resources`, registered via `CFBundleIconFile` in `Info.plist`, and set as the Dock icon at runtime (`--menutest` checks `icon=1`).

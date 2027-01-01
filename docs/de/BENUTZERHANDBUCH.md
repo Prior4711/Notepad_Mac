@@ -232,6 +232,18 @@ Das Git-Untermenü liegt unter **Werkzeuge** oberhalb von **FTP**:
   **Datum/Uhrzeit**, **Pfad in Zwischenablage**, **Im Terminal öffnen**,
   **Im Finder zeigen**.
 
+### Plugins (Plugins-Menü)
+Native Plugins sind Mach-O-Bundles (`.dylib`) mit der Notepad++-API aus
+`app/NppPlugin.h` (`setInfo`, `getFuncs`, `beNotified` sowie Host-Aufrufe per
+`sendMessage` für SCI_*- und NPPM_*-Nachrichten). Sie gehören in
+`~/Library/Application Support/NppMac/plugins` (**Plugins → Plugins-Ordner
+öffnen…**) oder in den Ordner `Contents/PlugIns` des App-Bundles; danach
+**Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen
+erscheinen im **Plugins**-Menü, Editor-Ereignisse gehen an `beNotified`.
+Windows-DLL-Plugins laufen unter macOS nicht und müssen neu gebaut werden.
+Ein lauffähiges Beispiel (**Plugins → Hello**) liegt der App bei. Plugins
+sind vertrauenswürdiger nativer Code und laufen mit den Rechten der App.
+
 ## 10. Makros
 
 - **Makro → Aufnahme starten/stoppen**, **Letztes Makro abspielen**, **Makro
@@ -312,7 +324,8 @@ Eine vollständige Übersicht steht in [SHORTCUTS.md](SHORTCUTS.md) sowie unter
 
 ## 15. Bekannte Grenzen
 
-- Kein Plugin-System (Vorgabe).
+- Plugins: nur native macOS-Bundles nach `app/NppPlugin.h`; originale
+  Windows-DLL-Plugins müssen neu gebaut werden (keine Windows-API-Emulation).
 - 72 Lexer statt ~80+; Keywordsätze decken die wichtigsten Sprachen ab, nicht
   jede Sprachvariante vollständig.
 - Nur zwei Editorbereiche.

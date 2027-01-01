@@ -1,7 +1,8 @@
 // Notepad++ macOS port — Phase 2b (feature-complete functional clone).
 // Per-pane document tabs + split view, plain & regex find/replace,
 // EOL conversion, built-in two-file compare with line- and
-// character-level highlighting. No plugin system, by design.
+// character-level highlighting. Native (Mach-O) plugin system with a
+// Notepad++-compatible plugin API (see app/NppPlugin.h).
 // Headless tests: --selftest, --comparetest, --findtest, --regextest.
 #import <Cocoa/Cocoa.h>
 #import <CoreGraphics/CoreGraphics.h>
@@ -11,7 +12,9 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <arpa/inet.h>
+#include <dlfcn.h>
 #import "ScintillaView.h"
+#import "NppPlugin.h"
 #import "Scintilla.h"
 #import "SciLexer.h"
 #import "ILexer.h"
@@ -418,6 +421,10 @@ static NSString *L(NSString *english) {
       @"Invalid input" : @"Ungültige Eingabe",
       @"Could not read file." : @"Datei konnte nicht gelesen werden.",
       @"Macro" : @"Makro",
+      @"Plugins" : @"Plugins",
+      @"(No plugins loaded)" : @"(Keine Plugins geladen)",
+      @"Open Plugins Folder..." : @"Plugins-Ordner öffnen...",
+      @"Reload Plugins" : @"Plugins neu laden",
       @"Start/Stop Recording" : @"Aufnahme starten/stoppen",
       @"Playback Last Macro" : @"Letztes Makro abspielen",
       @"Save Macro As..." : @"Makro speichern unter...",
@@ -7401,6 +7408,17 @@ static NSString *TabTransferDirectory(void) {
                                                   error:nil];
   return dir;
 }
+
+// ---- Plugin system (native Mach-O bundles, Notepad++-compatible API) -------
+static NSString *gPluginsDirOverride = nil;
+static NSString *PluginsDirectory(void) {
+  NSString *dir = gPluginsDirOverride ?: NppSupportSubdirectory(@"plugins");
+  [[NSFileManager defaultManager] createDirectoryAtPath:dir
+                             withIntermediateDirectories:YES
+                                              attributes:@{NSFilePosixPermissions : @(0700)}
+                                                   error:nil];
+  return dir;
+}
 static NSDictionary *ReadTransferPayload(NSString *path) {
   if (path.length == 0) return nil;
   NSData *d = [NSData dataWithContentsOfFile:path];
@@ -7787,6 +7805,15 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
 @property(nonatomic, strong) NSButton *udlFoldCommentsCheck;
 @property(nonatomic, strong) NSTextField *udlStatusLabel;
 @property(nonatomic, strong) ScintillaView *macroTargetEditor;
+@property(nonatomic, strong) NSMenu *pluginsMenu;
+@property(nonatomic, strong) NSMutableArray<NSDictionary *> *loadedPlugins;
+- (void)loadPlugins;
+- (void)unloadAllPlugins;
+- (sptr_t)pluginSendMessage:(void *)handle
+                        msg:(unsigned int)msg
+                          w:(uptr_t)w
+                          l:(sptr_t)l;
+- (void)notifyPlugins:(SCNotification *)notification;
 - (void)handleMacroNotification:(SCNotification *)notification fromEditor:(ScintillaView *)editor;
 - (void)beginMacroRecordingOnEditor:(ScintillaView *)editor;
 - (void)endMacroRecording;
@@ -7801,6 +7828,22 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
   }
 }
 @end
+
+// Entry point handed to plugins via NppData.sendMessage. The handle passed
+// by a plugin may be the AppDelegate (nppHandle) or a ScintillaView
+// (scintilla handles from setInfo); routing happens in pluginSendMessage:.
+// The active delegate is tracked here because a bare editor handle does
+// not lead back to its AppDelegate. One plugin host per process.
+static __weak AppDelegate *gActivePluginDelegate = nil;
+static intptr_t PluginSendMessageTrampoline(void *handle, unsigned int message,
+                                            uintptr_t wParam, intptr_t lParam) {
+  AppDelegate *delegate = gActivePluginDelegate;
+  if (!delegate) return 0;
+  return (intptr_t)[delegate pluginSendMessage:handle
+                                            msg:message
+                                              w:(uptr_t)wParam
+                                              l:(sptr_t)lParam];
+}
 
 @implementation AppDelegate
 
@@ -8075,6 +8118,13 @@ static NSArray<NSDictionary *> *ParseLaunchJsonData(NSData *data, NSString *work
              name:NSViewBoundsDidChangeNotification
            object:editor.scrollView.contentView];
   [self updatePaneVisibility];
+  if (path.length) {
+    SCNotification opened = {};
+    opened.nmhdr.code = NPPN_FILEOPENED;
+    opened.nmhdr.hwndFrom = (__bridge void *)editor;
+    opened.text = path.UTF8String;
+    [self notifyPlugins:&opened];
+  }
   return editor;
 }
 
@@ -11753,6 +11803,38 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
     }
     return;
   }
+  if (menu == self.pluginsMenu) {
+    [menu removeAllItems];
+    BOOL anyFuncs = NO;
+    for (NSDictionary *plugin in self.loadedPlugins) {
+      for (NSDictionary *f in plugin[@"funcs"]) {
+        NSMenuItem *it = [self menuItemWithTitle:f[@"name"]
+                                          action:@selector(pluginFunctionChosen:)
+                                 keyEquivalent:@""
+                                        target:self];
+        it.representedObject = @{@"path" : plugin[@"path"], @"funcName" : f[@"name"]};
+        [menu addItem:it];
+        anyFuncs = YES;
+      }
+    }
+    if (!anyFuncs) {
+      NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:L(@"(No plugins loaded)")
+                                                    action:NULL
+                                           keyEquivalent:@""];
+      none.enabled = NO;
+      [menu addItem:none];
+    }
+    [menu addItem:[NSMenuItem separatorItem]];
+    [menu addItem:[self menuItemWithTitle:@"Open Plugins Folder..."
+                                   action:@selector(openPluginsFolder:)
+                          keyEquivalent:@""
+                                 target:self]];
+    [menu addItem:[self menuItemWithTitle:@"Reload Plugins"
+                                   action:@selector(reloadPlugins:)
+                          keyEquivalent:@""
+                                 target:self]];
+    return;
+  }
   if (menu == self.languageMenu) {
     NSString *cur = [self languageKeyForEditor:[self focusedEditor]];
     for (NSMenuItem *item in menu.itemArray) {
@@ -12401,6 +12483,8 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
 
 - (void)handleMacroNotification:(SCNotification *)notification
                      fromEditor:(ScintillaView *)editor {
+  // Plugins observe editor events first (beNotified), then the host acts.
+  [self notifyPlugins:notification];
   // Replicate ScintillaView's internal margin-click folding (a delegate
   // replaces that handling in ScintillaView).
   if (notification->nmhdr.code == SCN_MARGINCLICK && editor) {
@@ -12491,6 +12575,178 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
     }
   }
   _recordedSteps.push_back(std::move(step));
+}
+
+// ---------------- Plugin host (see app/NppPlugin.h) --------------------------
+// Plugins are trusted native code loaded with dlopen from the plugins
+// folders only; they run on the main thread like the rest of the UI.
+
+- (sptr_t)pluginSendMessage:(void *)handle msg:(unsigned int)msg w:(uptr_t)w l:(sptr_t)l {
+  if (msg >= NPPM_BASE && msg < NPPM_BASE + 1000) {
+    switch (msg) {
+      case NPPM_GETCURRENTSCINTILLA: {
+        BOOL right = ![self focusedPaneIsLeft];
+        if (l) *(int *)l = right ? 1 : 0;
+        ScintillaView *ed = right ? self.rightEditor : self.leftEditor;
+        return (sptr_t)(__bridge void *)ed;
+      }
+      case NPPM_GETNBOPENFILES:
+        return (sptr_t)(self.leftEditors.count + self.rightEditors.count);
+      case NPPM_GETFILENAME: {
+        NSMutableArray<ScintillaView *> *all =
+            [NSMutableArray arrayWithArray:self.leftEditors ?: @[]];
+        [all addObjectsFromArray:self.rightEditors ?: @[]];
+        ScintillaView *ed = (w == 0) ? [self focusedEditor]
+                                     : (w < all.count ? all[(NSUInteger)w] : nil);
+        NSString *path = ed ? [self pathOfEditor:ed] : nil;
+        const char *s = path.UTF8String ?: "";
+        size_t need = strlen(s);
+        if (l) memcpy((char *)(uintptr_t)l, s, need + 1);
+        return (sptr_t)need;
+      }
+      case NPPM_GETOPENFILENAMES: {
+        NSMutableArray<NSString *> *paths = [NSMutableArray array];
+        for (ScintillaView *ed in self.leftEditors ?: @[])
+          if ([self pathOfEditor:ed]) [paths addObject:[self pathOfEditor:ed]];
+        for (ScintillaView *ed in self.rightEditors ?: @[])
+          if ([self pathOfEditor:ed]) [paths addObject:[self pathOfEditor:ed]];
+        NSUInteger cap = w ? (NSUInteger)w : paths.count;
+        NSUInteger n = MIN(cap, paths.count);
+        if (l) {
+          char **arr = (char **)(uintptr_t)l;
+          for (NSUInteger i = 0; i < n; i++) arr[i] = strdup(paths[i].UTF8String);
+        }
+        return (sptr_t)n;
+      }
+      default:
+        return 0;
+    }
+  }
+  ScintillaView *ed = nil;
+  if (self.leftEditor && handle == (__bridge void *)self.leftEditor) {
+    ed = self.leftEditor;
+  } else if (self.rightEditor && handle == (__bridge void *)self.rightEditor) {
+    ed = self.rightEditor;
+  } else if (handle == NULL || handle == (__bridge void *)self) {
+    ed = [self focusedEditor];
+  } else {
+    id asView = (__bridge id)handle;
+    ed = [asView isKindOfClass:[ScintillaView class]] ? (ScintillaView *)asView
+                                                      : [self focusedEditor];
+  }
+  return ed ? [ed message:msg wParam:w lParam:l] : 0;
+}
+
+- (void)notifyPlugins:(SCNotification *)notification {
+  if (!notification || self.loadedPlugins.count == 0) return;
+  for (NSDictionary *plugin in [self.loadedPlugins copy]) {
+    id notifyValue = plugin[@"notify"];
+    void *ptr = [notifyValue isKindOfClass:[NSValue class]] ? [notifyValue pointerValue] : NULL;
+    if (ptr) ((void (*)(NppNotification *))ptr)((NppNotification *)notification);
+  }
+}
+
+- (NSArray<NSString *> *)pluginSearchDirectories {
+  NSMutableArray<NSString *> *dirs = [NSMutableArray array];
+  if (gPluginsDirOverride) {
+    [dirs addObject:gPluginsDirOverride];
+  } else {
+    NSString *bundlePlugins = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    if ([[NSFileManager defaultManager] fileExistsAtPath:bundlePlugins])
+      [dirs addObject:bundlePlugins];
+    [dirs addObject:PluginsDirectory()];
+  }
+  return dirs;
+}
+
+- (BOOL)loadPluginAtPath:(NSString *)path {
+  void *handle = dlopen(path.UTF8String, RTLD_NOW | RTLD_LOCAL);
+  if (!handle) {
+    NSLog(@"NppMac: plugin %@ failed to load: %s", path, dlerror() ?: "?");
+    return NO;
+  }
+  auto setInfo = (void (*)(NppData))dlsym(handle, "setInfo");
+  auto getFuncs = (NppFuncItem * (*)(void))dlsym(handle, "getFuncs");
+  if (!setInfo || !getFuncs) {
+    NSLog(@"NppMac: plugin %@ lacks setInfo/getFuncs", path);
+    dlclose(handle);
+    return NO;
+  }
+  NppData data = {};
+  data.nppHandle = (__bridge void *)self;
+  data.scintillaMainHandle = (__bridge void *)self.leftEditor;
+  data.scintillaSecondHandle = (__bridge void *)self.rightEditor;
+  data.sendMessage = PluginSendMessageTrampoline;
+  setInfo(data);
+  NSMutableArray<NSDictionary *> *funcs = [NSMutableArray array];
+  NppFuncItem *items = getFuncs();
+  for (int i = 0; i < 128 && items && items[i]._pFunc; i++) {
+    NSString *name = [[NSString alloc] initWithCString:items[i]._funcName
+                                                 encoding:NSUTF8StringEncoding]
+                     ?: [[NSString alloc] initWithCString:items[i]._funcName
+                                                  encoding:NSISOLatin1StringEncoding] ?: @"";
+    [funcs addObject:@{
+      @"name" : name,
+      @"func" : [NSValue valueWithPointer:(void *)items[i]._pFunc]
+    }];
+  }
+  void *notifyPtr = dlsym(handle, "beNotified");
+  NSDictionary *plugin = @{
+    @"path" : path,
+    @"handle" : [NSValue valueWithPointer:handle],
+    @"funcs" : funcs,
+    @"notify" : notifyPtr ? [NSValue valueWithPointer:notifyPtr] : (id)NSNull.null
+  };
+  if (!self.loadedPlugins) self.loadedPlugins = [NSMutableArray array];
+  [self.loadedPlugins addObject:plugin];
+  return YES;
+}
+
+- (void)loadPlugins {
+  [self unloadAllPlugins];
+  gActivePluginDelegate = self;
+  NSFileManager *fm = [NSFileManager defaultManager];
+  for (NSString *dir in [self pluginSearchDirectories]) {
+    NSArray<NSString *> *names = [fm contentsOfDirectoryAtPath:dir error:nil];
+    for (NSString *file in [names sortedArrayUsingSelector:@selector(compare:)]) {
+      if (![file.pathExtension isEqualToString:@"dylib"]) continue;
+      [self loadPluginAtPath:[dir stringByAppendingPathComponent:file]];
+    }
+  }
+}
+
+- (void)unloadAllPlugins {
+  for (NSDictionary *plugin in [self.loadedPlugins reverseObjectEnumerator]) {
+    void *handle = [plugin[@"handle"] pointerValue];
+    if (handle) dlclose(handle);
+  }
+  [self.loadedPlugins removeAllObjects];
+  if (gActivePluginDelegate == self) gActivePluginDelegate = nil;
+}
+
+- (void)pluginFunctionChosen:(id)sender {
+  NSDictionary *info = [(NSMenuItem *)sender representedObject];
+  if (![info isKindOfClass:[NSDictionary class]]) return;
+  for (NSDictionary *plugin in self.loadedPlugins) {
+    if (![plugin[@"path"] isEqualToString:info[@"path"]]) continue;
+    for (NSDictionary *f in plugin[@"funcs"]) {
+      if ([f[@"name"] isEqualToString:info[@"funcName"]]) {
+        void *ptr = [f[@"func"] pointerValue];
+        if (ptr) ((void (*)(void *))ptr)(NULL);
+        return;
+      }
+    }
+  }
+}
+
+- (void)openPluginsFolder:(id)sender {
+  NSString *dir = PluginsDirectory();
+  [[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:dir isDirectory:YES]];
+}
+
+- (void)reloadPlugins:(id)sender {
+  [self loadPlugins];
 }
 
 - (void)beginMacroRecordingOnEditor:(ScintillaView *)editor {
@@ -19009,6 +19265,12 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   macroItem.submenu = self.macroMenu;
   [mainMenu addItem:macroItem];
 
+  NSMenuItem *pluginsItem = [[NSMenuItem alloc] initWithTitle:L(@"Plugins") action:NULL keyEquivalent:@""];
+  self.pluginsMenu = [[NSMenu alloc] init];
+  self.pluginsMenu.delegate = self;
+  pluginsItem.submenu = self.pluginsMenu;
+  [mainMenu addItem:pluginsItem];
+
   NSMenuItem *runItem = [[NSMenuItem alloc] initWithTitle:L(@"Run") action:NULL keyEquivalent:@""];
   NSMenu *runMenu = [[NSMenu alloc] init];
   [runMenu addItem:[self menuItemWithTitle:@"Spawn Task..."
@@ -19484,6 +19746,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   [self updateStatusBar];
   if (transferPayload.length) [self openTransferPayloadAtPath:transferPayload];
   [self registerWindowInstance];
+  [self loadPlugins];
   // Offer crash recovery once the window is up (primary instance only).
   if (!secondary)
     dispatch_async(dispatch_get_main_queue(), ^{ [self checkRecoveryOnLaunch]; });
@@ -19511,10 +19774,12 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   // Transient delegates (tests) must not leave a live local event monitor
   // behind; the handler itself only holds a weak reference back to us.
   [self removeTabDragMonitor];
+  [self unloadAllPlugins];
 }
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
   [self removeTabDragMonitor];
+  [self unloadAllPlugins];
   [self.clipboardTimer invalidate];
   self.clipboardTimer = nil;
   [self.autoSaveTimer invalidate];
@@ -22529,6 +22794,109 @@ static int RunDiffOverviewTest(void) {
   }
 }
 
+static int RunPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *base = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:@"nppmac-plugin-test"];
+    [fm removeItemAtPath:base error:nil];
+    [fm createDirectoryAtPath:base withIntermediateDirectories:YES attributes:nil error:nil];
+    NSString *root = [[[NSBundle mainBundle] bundlePath] stringByDeletingLastPathComponent];
+    root = [root stringByDeletingLastPathComponent];
+    NSString *helloOut = [base stringByAppendingPathComponent:@"hello.txt"];
+    NSString *notifyOut = [base stringByAppendingPathComponent:@"notify.txt"];
+    static const char *kPluginSource = R"CPP(
+#include "NppPlugin.h"
+#include <cstdio>
+static NppData g_data = {};
+static void Hello(void *) {
+  char buffer[1024] = {};
+  g_data.sendMessage(g_data.scintillaMainHandle, NPPM_GETFILENAME, 0,
+                     reinterpret_cast<intptr_t>(buffer));
+  if (FILE *f = std::fopen("__HELLO_OUT__", "w")) {
+    std::fprintf(f, "%s", buffer);
+    std::fclose(f);
+  }
+}
+static NppFuncItem g_funcs[] = {{"Hello", 0, nullptr, Hello}, {"", 0, nullptr, nullptr}};
+extern "C" void setInfo(NppData data) { g_data = data; }
+extern "C" NppFuncItem *getFuncs(void) { return g_funcs; }
+extern "C" void beNotified(NppNotification *n) {
+  if (n->nmhdr.code == NPP_SCN_MODIFIED) {
+    if (FILE *f = std::fopen("__NOTIFY_OUT__", "w")) {
+      std::fprintf(f, "modified");
+      std::fclose(f);
+    }
+  }
+}
+)CPP";
+    NSString *code = [[NSString stringWithUTF8String:kPluginSource]
+        stringByReplacingOccurrencesOfString:@"__HELLO_OUT__" withString:helloOut];
+    code = [code stringByReplacingOccurrencesOfString:@"__NOTIFY_OUT__" withString:notifyOut];
+    NSString *srcPath = [base stringByAppendingPathComponent:@"TestPlugin.cpp"];
+    NSString *libPath = [base stringByAppendingPathComponent:@"TestPlugin.dylib"];
+    [code writeToFile:srcPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    NSData *compileOut = nil;
+    int cst = RunProcessCapture(@"/usr/bin/clang++",
+                                @[ @"-std=c++17", @"-dynamiclib",
+                                   [NSString stringWithFormat:@"-I%@",
+                                                              [root stringByAppendingPathComponent:@"app"]],
+                                   srcPath, @"-o", libPath ],
+                                nil, &compileOut);
+    BOOL compiled = cst == 0 && [fm fileExistsAtPath:libPath];
+    if (!compiled)
+      std::fprintf(stderr, "PLUGINTEST compile failed: %s\n",
+                   compileOut ? [[NSString alloc] initWithData:compileOut
+                                                       encoding:NSUTF8StringEncoding].UTF8String
+                              : "?");
+    NSString *savedOverride = gPluginsDirOverride;
+    gPluginsDirOverride = base;
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:[root stringByAppendingPathComponent:@"testdata/hello.py"]
+                                   initialText:nil
+                                         label:@"hello.py"];
+    d.leftEditor = ed;
+    [d loadPlugins];
+    BOOL loadedOk = d.loadedPlugins.count == 1 &&
+                    [d.loadedPlugins[0][@"funcs"] count] == 1 &&
+                    [d.loadedPlugins[0][@"funcs"][0][@"name"] isEqualToString:@"Hello"];
+    BOOL invokedOk = NO, notifiedOk = NO;
+    if (loadedOk) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : d.loadedPlugins[0][@"path"],
+                                  @"funcName" : @"Hello"};
+      [d pluginFunctionChosen:item];
+      NSString *helloText = [NSString stringWithContentsOfFile:helloOut
+                                                      encoding:NSUTF8StringEncoding
+                                                         error:nil];
+      invokedOk = helloText != nil && [helloText containsString:@"hello.py"];
+      [d.leftEditor message:SCI_REPLACESEL wParam:0 lParam:(sptr_t)"X"];
+      notifiedOk = [fm fileExistsAtPath:notifyOut];
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    [fm removeItemAtPath:base error:nil];
+    BOOL ok = compiled && loadedOk && invokedOk && notifiedOk;
+    std::printf("PLUGINTEST compiled=%d loaded=%d invoked=%d notified=%d ok=%d\n",
+                compiled ? 1 : 0, loadedOk ? 1 : 0, invokedOk ? 1 : 0,
+                notifiedOk ? 1 : 0, ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunMenuToolsTest(void) {
   @autoreleasepool {
     NSApplication *app = [NSApplication sharedApplication];
@@ -24846,6 +25214,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--menutest"]) {
       return RunMenuToolsTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--plugintest"]) {
+      return RunPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--fiftest"]) {
       if (args.count < 4) { std::fprintf(stderr, "usage: --fiftest <root> <scratch>\n"); return 2; }

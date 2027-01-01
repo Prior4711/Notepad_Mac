@@ -134,6 +134,10 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
 - **Tools-Menü:** MD5/SHA-1/SHA-256/SHA-512 (Auswahl, Dokument, Datei), URL- und
   Base64-Kodierung/Dekodierung, ASCII ↔ HEX, IPv4 (Integer/HEX), IPv6
   (Lang-/Kurzform) und HEX ↔ RGB.
+- **Plugins:** natives Plugin-System mit Notepad++-kompatibler API
+  (`setInfo`/`getFuncs`/`beNotified`, `sendMessage` für SCI_*/NPPM_*;
+  `.dylib`-Bundles in den Plugins-Ordner legen, Verwaltung im **Plugins**-Menü).
+  Windows-DLL-Plugins müssen für macOS neu gebaut werden.
 - **Werkzeuge:** Debugger (DAP: `lldb-dap`, `debugpy`), Task-Runner (`tasks.json`),
   Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,
   Funktionsliste, Projekte, Ordner als Workspace, Dokumentkarte,

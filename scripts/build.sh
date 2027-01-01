@@ -111,6 +111,13 @@ cp "$ROOT/app/Info.plist" "$APP/Contents/Info.plist"
 if [[ -f "$ICNS" ]]; then
   cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
 fi
+# Bundled example plugin (Plugins > Hello) so the plugin system can be
+# tried out of the box; user plugins live in the plugins folder instead.
+mkdir -p "$APP/Contents/PlugIns"
+"$CXX" -std=c++17 -O2 -dynamiclib \
+  -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
+  "$ROOT/plugins/example/HelloPlugin.cpp" \
+  -o "$APP/Contents/PlugIns/Hello.dylib"
 codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
 
 echo "BUILT $APP"
