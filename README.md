@@ -154,7 +154,7 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
 | Shortcut | Action |
 |---|---|
 | ⌘N / ⌥⌘N | New file / New window |
-| ⌘O / ⌥⌘O / ⇧⌥⌘O | Open left / right / in new window |
+| ⌘O / ⇧⌥⌘O | Open… / Open in new window |
 | ⌘S / ⇧⌘S | Save / Save As |
 | ⌘F / ⌘G / ⇧⌘G | Find / find next / find previous |
 | ⌘P / ⇧⌘O | Go to file / symbol |

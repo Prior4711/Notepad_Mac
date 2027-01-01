@@ -9,8 +9,7 @@ overview lists the most important ones.
 |---|---|
 | ⌘N | New file |
 | ⌥⌘N | New window (new instance) |
-| ⌘O | Open (left) |
-| ⌥⌘O | Open right |
+| ⌘O | Open… (multiple files as tabs) |
 | ⇧⌥⌘O | Open in new window… |
 | ⌘S | Save |
 | ⇧⌘S | Save As… |

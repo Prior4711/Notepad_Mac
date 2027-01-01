@@ -79,10 +79,13 @@ By default the right pane is empty and `rightPane.hidden == YES`
 (`shouldShowRightPane` checks `rightEditors.count > 0`). When opening files,
 `nextOpenGoesToLeftWithPreferred:` selects the pane: first file left, second
 right, afterwards the explicitly requested side. `updatePaneVisibility`
-shows/hides the right pane and lays out the split. The compare functions live
-only under Tools → Compare; `validateMenuItem:` (conforming to
-`NSMenuItemValidation`) enables Compare Left / Right only when both panes hold a
-document and diff navigation only when differences exist. Sessions containing
+shows/hides the right pane and lays out the split. The former built-in
+Tools → Compare functions migrated to the bundled Compare plugin
+(**Plugins → Compare Open Files** compares live editor buffers via
+`NPPM_GETEDITORTEXT`/`NPPM_GETEDITORNAME`, with Ignore Case/Whitespace/
+Empty Lines toggles in the plugin); the internal compare state and its
+`validateMenuItem:` logic remain for compatibility but are no longer
+attached to the Tools menu. Sessions containing
 only right-pane files are migrated to the left via
 `NormalizeSessionDictionary`.
 

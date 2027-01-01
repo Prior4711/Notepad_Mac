@@ -243,8 +243,10 @@ struct Op {
   int bIndex;
 };
 
-std::vector<Op> ComputeOps(const std::vector<std::string> &a,
-                           const std::vector<std::string> &b) {
+std::vector<Op> ComputeOpsKeyed(const std::vector<std::string> &a,
+                                const std::vector<std::string> &b,
+                                const std::vector<std::string> &ka,
+                                const std::vector<std::string> &kb) {
   std::vector<Op> ops;
   int ai = 0, bi = 0;
   auto emitEq = [&](const std::string *t) { ops.push_back({0, t, ai, bi}); ai++; bi++; };
@@ -253,14 +255,16 @@ std::vector<Op> ComputeOps(const std::vector<std::string> &a,
 
   const size_t na = a.size(), nb = b.size();
   size_t pre = 0;
-  while (pre < na && pre < nb && a[pre] == b[pre]) pre++;
+  while (pre < na && pre < nb && ka[pre] == kb[pre]) pre++;
   size_t suf = 0;
-  while (suf < na - pre && suf < nb - pre && a[na - 1 - suf] == b[nb - 1 - suf]) suf++;
+  while (suf < na - pre && suf < nb - pre && ka[na - 1 - suf] == kb[nb - 1 - suf]) suf++;
   for (size_t i = 0; i < pre; i++) emitEq(&a[i]);
 
   const size_t ma = na - pre - suf, mb = nb - pre - suf;
   const std::string *midA = ma ? &a[pre] : nullptr;
   const std::string *midB = mb ? &b[pre] : nullptr;
+  const std::string *midKeyA = ma ? &ka[pre] : nullptr;
+  const std::string *midKeyB = mb ? &kb[pre] : nullptr;
   const long long cells = (long long)ma * (long long)mb;
   if (cells <= 4000000) {
     // LCS length table over the differing middle section, then backtrack.
@@ -268,13 +272,13 @@ std::vector<Op> ComputeOps(const std::vector<std::string> &a,
     auto cell = [&](size_t i, size_t j) -> int & { return dp[i * (mb + 1) + j]; };
     for (size_t i = ma; i-- > 0;) {
       for (size_t j = mb; j-- > 0;) {
-        cell(i, j) = (midA[i] == midB[j]) ? cell(i + 1, j + 1) + 1
-                                          : std::max(cell(i + 1, j), cell(i, j + 1));
+        cell(i, j) = (midKeyA[i] == midKeyB[j]) ? cell(i + 1, j + 1) + 1
+                                                : std::max(cell(i + 1, j), cell(i, j + 1));
       }
     }
     size_t i = 0, j = 0;
     while (i < ma && j < mb) {
-      if (midA[i] == midB[j]) {
+      if (midKeyA[i] == midKeyB[j]) {
         emitEq(&midA[i]);
         i++;
         j++;
@@ -293,7 +297,7 @@ std::vector<Op> ComputeOps(const std::vector<std::string> &a,
     size_t m = std::max(ma, mb);
     for (size_t k = 0; k < m; k++) {
       if (k < ma && k < mb) {
-        if (midA[k] == midB[k]) {
+        if (midKeyA[k] == midKeyB[k]) {
           emitEq(&midA[k]);
         } else {
           emitDel(&midA[k]);
@@ -308,6 +312,11 @@ std::vector<Op> ComputeOps(const std::vector<std::string> &a,
   }
   for (size_t i = 0; i < suf; i++) emitEq(&a[na - suf + i]);
   return ops;
+}
+
+std::vector<Op> ComputeOps(const std::vector<std::string> &a,
+                           const std::vector<std::string> &b) {
+  return ComputeOpsKeyed(a, b, a, b);
 }
 
 std::string FormatTwoTexts(const std::string &labelA, const std::vector<std::string> &a,
@@ -395,10 +404,58 @@ struct DiffRow {
   int kind;
 };
 
-std::vector<DiffRow> BuildRows(const std::vector<std::string> &a,
-                               const std::vector<std::string> &b) {
+// Compare options migrated from the former built-in Tools > Compare menu;
+// toggled from the Plugins menu (checkmarked entries there).
+bool g_ignoreCase = false;
+bool g_ignoreWhitespace = false;
+bool g_ignoreEmptyLines = false;
+
+std::string NormalizeKey(const std::string &line) {
+  std::string key = line;
+  if (g_ignoreWhitespace) {
+    std::string collapsed;
+    bool inWs = true;  // also trims leading whitespace
+    for (char c : key) {
+      if (c == ' ' || c == '\t' || c == '\r') {
+        inWs = true;
+      } else {
+        if (inWs && !collapsed.empty()) collapsed += ' ';
+        collapsed += c;
+        inWs = false;
+      }
+    }
+    key = collapsed;
+  }
+  if (g_ignoreCase) {
+    for (char &c : key) c = (char)std::tolower((unsigned char)c);
+  }
+  return key;
+}
+
+std::vector<DiffRow> BuildRows(const std::vector<std::string> &aIn,
+                               const std::vector<std::string> &bIn) {
+  std::vector<std::string> a = aIn, b = bIn;
+  if (g_ignoreEmptyLines) {
+    auto nonBlank = [](const std::vector<std::string> &in) {
+      std::vector<std::string> out;
+      for (const std::string &line : in) {
+        bool blank = true;
+        for (char c : line)
+          if (c != ' ' && c != '\t' && c != '\r') blank = false;
+        if (!blank) out.push_back(line);
+      }
+      return out;
+    };
+    a = nonBlank(a);
+    b = nonBlank(b);
+  }
+  std::vector<std::string> ka, kb;
+  ka.reserve(a.size());
+  kb.reserve(b.size());
+  for (const std::string &line : a) ka.push_back(NormalizeKey(line));
+  for (const std::string &line : b) kb.push_back(NormalizeKey(line));
   std::vector<DiffRow> rows;
-  std::vector<Op> ops = ComputeOps(a, b);
+  std::vector<Op> ops = ComputeOpsKeyed(a, b, ka, kb);
   std::vector<const std::string *> dels, ins;
   auto flush = [&]() {
     size_t m = std::max(dels.size(), ins.size());
@@ -663,30 +720,86 @@ void CompareFilesCmd(void *) {
   ShowDiff(paths);
 }
 
+std::string QueryEditorText(unsigned int msg, intptr_t index) {
+  if (!g_data.sendMessage) return "";
+  intptr_t need = g_data.sendMessage(g_data.nppHandle, msg, (uintptr_t)index, 0);
+  if (need <= 0) return "";
+  std::string buffer((size_t)need + 1, '\0');
+  intptr_t got = g_data.sendMessage(g_data.nppHandle, msg, (uintptr_t)index,
+                                    reinterpret_cast<intptr_t>(buffer.data()));
+  if (got < 0) got = 0;
+  if (got > need) got = need;
+  return buffer.substr(0, (size_t)got);
+}
+
+// Compares the live editor buffers (not the files on disk), so unsaved
+// changes and untitled documents are included. With exactly two files
+// open this is the same Meld-style result as Compare Files...
 void CompareOpenFilesCmd(void *) {
   if (!g_data.sendMessage) return;
-  char *arr[128] = {};
-  intptr_t n = g_data.sendMessage(g_data.nppHandle, NPPM_GETOPENFILENAMES, 128,
-                                  reinterpret_cast<intptr_t>(arr));
-  std::vector<std::string> paths;
-  for (intptr_t i = 0; i < n && i < 128; i++) {
-    if (arr[i]) paths.emplace_back(arr[i]);
-    std::free(arr[i]);
-  }
-  if (paths.size() < 2) {
+  intptr_t count = g_data.sendMessage(g_data.nppHandle, NPPM_GETNBOPENFILES, 0, 0);
+  if (count < 2) {
     ShowMessage(@"Compare Open Files",
-                @"Open at least two files in the editor first (saved files "
-                @"are compared), or use Compare Files... to pick files.");
+                @"Open at least two files in the editor first, or use "
+                @"Compare Files... to pick files.");
     return;
   }
-  ShowDiff(paths);
+  std::vector<DiffRow> rows;
+  std::string firstLabel;
+  std::vector<std::string> firstLines;
+  for (intptr_t i = 0; i < count; i++) {
+    std::string label = QueryEditorText(NPPM_GETEDITORNAME, i);
+    if (label.empty()) label = "File " + std::to_string(i + 1);
+    std::vector<std::string> lines =
+        SplitLinesText(QueryEditorText(NPPM_GETEDITORTEXT, i));
+    if (i == 0) {
+      firstLabel = label;
+      firstLines = lines;
+      continue;
+    }
+    if (!rows.empty()) rows.push_back({"", "", "", 5});
+    std::vector<DiffRow> pair =
+        BuildPairRows(firstLabel, firstLines, label, lines, "", "");
+    rows.insert(rows.end(), pair.begin(), pair.end());
+  }
+  ShowDiffRows(rows, [NSString stringWithFormat:@"Compare — %lld files",
+                                                (long long)count]);
 }
+
+void NoopFunc(void *);
+void ToggleIgnoreCase(void *);
+void ToggleIgnoreWhitespace(void *);
+void ToggleIgnoreEmptyLines(void *);
 
 NppFuncItem g_funcs[] = {
     {"Compare Files...", 0, nullptr, CompareFilesCmd},
     {"Compare Open Files", 0, nullptr, CompareOpenFilesCmd},
+    {"", 0, nullptr, NoopFunc},
+    {"Ignore Case", 0, nullptr, ToggleIgnoreCase},
+    {"Ignore Whitespace", 0, nullptr, ToggleIgnoreWhitespace},
+    {"Ignore Empty Lines", 0, nullptr, ToggleIgnoreEmptyLines},
     {"", 0, nullptr, nullptr},
 };
+
+void NoopFunc(void *) {}
+
+void RefreshToggleName(int idx, bool on, const char *name) {
+  std::snprintf(g_funcs[idx]._funcName, sizeof(g_funcs[idx]._funcName), "%s%s",
+                on ? "✓ " : "", name);
+}
+
+void ToggleIgnoreCase(void *) {
+  g_ignoreCase = !g_ignoreCase;
+  RefreshToggleName(3, g_ignoreCase, "Ignore Case");
+}
+void ToggleIgnoreWhitespace(void *) {
+  g_ignoreWhitespace = !g_ignoreWhitespace;
+  RefreshToggleName(4, g_ignoreWhitespace, "Ignore Whitespace");
+}
+void ToggleIgnoreEmptyLines(void *) {
+  g_ignoreEmptyLines = !g_ignoreEmptyLines;
+  RefreshToggleName(5, g_ignoreEmptyLines, "Ignore Empty Lines");
+}
 
 }  // namespace
 

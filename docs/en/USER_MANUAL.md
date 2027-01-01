@@ -17,8 +17,8 @@ The app is built as a local bundle and started directly:
 - **One file:** a single editor pane using the full width.
 - **Two files:** first file on the left, second on the right; Compare starts
   automatically.
-- More files: **File → Open** (⌘O), **Open Right** (⌥⌘O), or drag and drop onto
-  the window.
+- More files: **File → Open…** (⌘O, several files open as tabs in the
+  editor), or drag and drop onto the window.
 - **New Window** (⌥⌘N) starts an independent app instance; **Open in New
   Window…** (⇧⌥⌘O) opens the selected files in a new instance.
 
@@ -26,13 +26,14 @@ The app is built as a local bundle and started directly:
 
 - **Menu bar:** application menu (About Notepad++, **Settings**, Quit),
   File, Edit, Search, View, Encoding, Language, Go, Run, Tools (including
-  **Git** above FTP and **Compare**), Macro, Window, Help (Project Home Page,
+  **Git** above FTP), Macro, Plugins, Window, Help (Project Home Page,
   Check for Updates…, What's New).
 - **Icon toolbar under the title bar:** New, Open, Save, Save All | Undo, Redo,
   Cut, Copy, Paste | Find, Replace | Zoom Out, zoom level (100%, click to reset),
   Zoom In, AA (Preferences). Tooltips show each action. Find/Replace is also
   available as a panel under **Search → Find…** (⌘F) and **Search → Replace…**
-  (⌥⌘F); compare actions live under **Tools → Compare**.
+  (⌥⌘F); comparing files lives in the **Compare plugin** under
+  **Plugins → Compare Open Files**.
 - **Tabs:** one tab strip per pane; drag horizontally to reorder. Dragging into the
   other pane moves the tab there (right half opens a collapsed right pane), and
   dropping onto another Notepad++ window transfers the tab with its unsaved
@@ -94,21 +95,20 @@ The app is built as a local bundle and started directly:
 
 ## 6. Compare
 
-- Opening a second file shows the right pane and starts the comparison.
-- Markers: added (green), removed (red), changed (yellow), moved (orange);
-  character-level diff inside changed lines.
-- **Tools → Compare:** Compare Left / Right, Clear Compare, Next Difference,
-  Previous Difference, Synchronized Scrolling, Diff Overview, and options for
-  case, whitespace, empty lines, and moved lines. Compare entries are enabled
-  only when both panes contain a document; diff navigation additionally
-  requires existing differences.
-- **Live:** edits update markers and Diff Overview after about 0.25 s without
-  moving the caret or scroll position.
-- Tab switches, closing tabs, and **View → Swap Views** keep the comparison
-  active. Closing the last right-pane tab collapses the right pane.
-- **Diff Overview:** narrow strip on the right with an overview; clicking jumps
-  to a difference, scrolling moves both editors; **Synchronized Scrolling** can
-  be toggled.
+Comparing files lives in the bundled **Compare plugin** (see §9, Plugins);
+the former built-in **Tools → Compare** menu was removed. With the plugin:
+
+- **Plugins → Compare Open Files** compares the currently open editor
+  buffers (unsaved changes included) in the Meld-style three-column view:
+  file 1 left, change markers in the middle gutter, file 2 right, with
+  synchronized scrolling and intra-line highlighting. Exactly two open
+  files produce a single pair view; more files are each compared against
+  the first.
+- **Plugins → Compare Files…** picks two or more files from disk in the
+  compare dialog (see §9).
+- Options migrated from the old menu are toggles in the **Plugins** menu:
+  **Ignore Case**, **Ignore Whitespace**, and **Ignore Empty Lines**
+  (checkmarked when active; they affect the next comparison).
 
 ## 7. Views
 
@@ -305,7 +305,7 @@ A complete list is available in [SHORTCUTS.md](SHORTCUTS.md) and under
 | Shortcut | Action |
 |---|---|
 | ⌘N / ⌥⌘N | New file / New window |
-| ⌘O / ⌥⌘O / ⇧⌥⌘O | Open / Open right / Open in new window |
+| ⌘O / ⇧⌥⌘O | Open… / Open in new window |
 | ⌘S / ⇧⌘S | Save / Save As |
 | ⌘W | Close tab |
 | ⌘Z / ⇧⌘Z | Undo / Redo |

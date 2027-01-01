@@ -9,8 +9,7 @@ werden. Diese Übersicht nennt die wichtigsten.
 |---|---|
 | ⌘N | Neue Datei |
 | ⌥⌘N | Neues Fenster (neue Instanz) |
-| ⌘O | Öffnen (links) |
-| ⌥⌘O | Rechts öffnen |
+| ⌘O | Öffnen… (mehrere Dateien als Tabs) |
 | ⇧⌥⌘O | In neuem Fenster öffnen… |
 | ⌘S | Speichern |
 | ⇧⌘S | Speichern unter… |

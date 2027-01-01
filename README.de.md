@@ -161,7 +161,7 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
 | Kürzel | Aktion |
 |---|---|
 | ⌘N / ⌥⌘N | Neue Datei / Neues Fenster |
-| ⌘O / ⌥⌘O / ⇧⌥⌘O | Öffnen links / rechts / in neuem Fenster |
+| ⌘O / ⇧⌥⌘O | Öffnen… / in neuem Fenster öffnen |
 | ⌘S / ⇧⌘S | Speichern / Speichern unter |
 | ⌘F / ⌘G / ⇧⌘G | Suchen / weitersuchen / rückwärts |
 | ⌘P / ⇧⌘O | Gehe zu Datei / Symbol |

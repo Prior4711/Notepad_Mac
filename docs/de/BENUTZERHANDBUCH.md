@@ -19,8 +19,8 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 - **Mit einer Datei:** ein Editorbereich über die volle Breite.
 - **Mit zwei Dateien:** erste Datei links, zweite rechts, der Vergleich startet
   automatisch.
-- Weitere Dateien: **Datei → Öffnen** (⌘O), **Öffnen rechts** (⌥⌘O) oder Drag &
-  Drop auf das Fenster.
+- Weitere Dateien: **Datei → Öffnen…** (⌘O, mehrere Dateien öffnen als Tabs
+  im Editor) oder Drag & Drop auf das Fenster.
 - **Neues Fenster** (⌥⌘N) öffnet eine eigenständige Instanz; **In neuem Fenster
   öffnen…** (⇧⌥⌘O) startet die gewählten Dateien in einer neuen Instanz.
 
@@ -28,15 +28,15 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 - **Menüleiste:** App-Menü (Über Notepad++, **Einstellungen**, Beenden),
   Datei, Bearbeiten, Suchen, Ansicht, Kodierung, Sprache, Gehe zu, Ausführen,
-  Werkzeuge (mit **Git** oberhalb von FTP und **Compare**), Makro, Fenster, Hilfe
+  Werkzeuge (mit **Git** oberhalb von FTP), Makro, Plugins, Fenster, Hilfe
   (Projekt-Homepage, Nach Updates suchen…, Neuerungen).
 - **Icon-Leiste unter der Titelleiste:** Neu, Öffnen, Speichern, Alle speichern |
   Rückgängig, Wiederherstellen, Ausschneiden, Kopieren, Einfügen | Suchen,
   Ersetzen | Zoom out, Zoomstufe (100 %, Klick setzt zurück), Zoom in, AA
   (Einstellungen). Tooltips zeigen die jeweilige Aktion.
   Suchen/Ersetzen ist zusätzlich als Panel unter **Suchen → Suchen…** (⌘F) bzw.
-  **Suchen → Ersetzen…** (⌥⌘F) erreichbar, die Compare-Funktionen unter
-  **Werkzeuge → Compare**.
+  **Suchen → Ersetzen…** (⌥⌘F) erreichbar; das Vergleichen von Dateien
+  lebt im **Compare**-Plugin unter **Plugins → Compare Open Files**.
 - **Tabs:** ein Tab-Streifen pro Bereich; Tabs per Drag horizontal umsortieren.
   Ziehen in den anderen Bereich verschiebt das Tab dorthin (bei zugeklapptem
   rechten Bereich in die rechte Fensterhälfte), Ziehen auf ein anderes
@@ -99,21 +99,22 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
 
 ## 6. Vergleich (Compare)
 
-- Zweite Datei öffnen → rechter Bereich erscheint, Vergleich startet.
-- Markierungen: hinzugefügt (grün), entfernt (rot), geändert (gelb),
-  verschoben (orange); Zeichen-Diff innerhalb geänderter Zeilen.
-- **Werkzeuge → Compare:** Compare Left / Right, Clear Compare, Next
-  Difference, Previous Difference, Synchronized Scrolling, Diff Overview sowie
-  Optionen für Groß/Klein, Leerzeichen, leere Zeilen und verschobene Zeilen.
-  Die Compare-Einträge sind nur aktiv, wenn beide Bereiche ein Dokument
-  enthalten; die Diff-Navigation zusätzlich nur, wenn Unterschiede vorhanden sind.
-- **Live:** Änderungen beim Tippen aktualisieren Markierungen und Diff Overview
-  nach ca. 0,25 s, ohne Cursor/Scroll zu verschieben.
-- Tab-Wechsel, Tab-Schließen und **Ansicht → Ansichten tauschen** behalten den
-  Vergleich bei. Wird der letzte rechte Tab geschlossen, klappt der Bereich ein.
-- **Diff Overview:** schmale Leiste rechts mit Übersicht, Klick springt zum
-  Unterschied, Scrollen verschiebt beide Editoren; **Synchrones Scrollen** ist
-  zuschaltbar.
+Das Vergleichen von Dateien lebt im mitgelieferten **Compare**-Plugin
+(siehe §9, Plugins); das frühere eingebaute Menü **Werkzeuge → Compare**
+wurde entfernt. Mit dem Plugin:
+
+- **Plugins → Compare Open Files** vergleicht die aktuell geöffneten
+  Editor-Puffer (inkl. ungespeicherter Änderungen) in der Meld-artigen
+  Drei-Spalten-Ansicht: Datei 1 links, Änderungsmarker in der mittleren
+  Spalte, Datei 2 rechts, mit synchronisiertem Scrollen und
+  Inline-Hervorhebung. Genau zwei geöffnete Dateien ergeben eine
+  Paaransicht; mehr Dateien werden je gegen die erste verglichen.
+- **Plugins → Compare Files…** wählt zwei oder mehr Dateien von der Platte
+  im Compare-Dialog (siehe §9).
+- Die aus dem alten Menü migrierten Optionen sind Schalter im
+  **Plugins**-Menü: **Ignore Case**, **Ignore Whitespace** und
+  **Ignore Empty Lines** (mit Häkchen markiert, wenn aktiv; sie wirken auf
+  den nächsten Vergleich).
 
 ## 7. Ansichten
 
@@ -317,7 +318,7 @@ Eine vollständige Übersicht steht in [SHORTCUTS.md](SHORTCUTS.md) sowie unter
 | Kürzel | Aktion |
 |---|---|
 | ⌘N / ⌥⌘N | Neue Datei / Neues Fenster |
-| ⌘O / ⌥⌘O / ⇧⌥⌘O | Öffnen / rechts öffnen / in neuem Fenster öffnen |
+| ⌘O / ⇧⌥⌘O | Öffnen… / in neuem Fenster öffnen |
 | ⌘S / ⇧⌘S | Speichern / Speichern unter |
 | ⌘W | Tab schließen |
 | ⌘Z / ⇧⌘Z | Undo / Redo |

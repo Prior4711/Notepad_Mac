@@ -72,6 +72,8 @@ typedef struct {
 #define NPPM_GETNBOPENFILES (NPPM_BASE + 2)       // returns the total number of open editors
 #define NPPM_GETFILENAME (NPPM_BASE + 3)          // wParam: 0 = focused editor, else combined index; lParam: char buffer; returns byte length needed (excluding NUL)
 #define NPPM_GETOPENFILENAMES (NPPM_BASE + 4)     // wParam: max entries; lParam: char** array receiving strdup'd paths (plugin frees with free()); returns count filled
+#define NPPM_GETEDITORTEXT (NPPM_BASE + 5)        // wParam: combined editor index (left tabs, then right tabs); lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL)
+#define NPPM_GETEDITORNAME (NPPM_BASE + 6)        // wParam: combined editor index; lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL); empty when untitled
 
 typedef intptr_t (*NppSendMessageProc)(void *handle, unsigned int message,
                                        uintptr_t wParam, intptr_t lParam);

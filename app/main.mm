@@ -322,8 +322,7 @@ static NSString *L(NSString *english) {
       @"SFTP file names must not contain line breaks." : @"SFTP-Dateinamen dürfen keine Zeilenumbrüche enthalten.",
       // File
       @"File" : @"Datei",
-      @"Open Left..." : @"Links öffnen...",
-      @"Open Right..." : @"Rechts öffnen...",
+      @"Open..." : @"Öffnen...",
       @"New Window" : @"Neues Fenster",
       @"Open in New Window..." : @"In neuem Fenster öffnen...",
       @"Could not open a new window." : @"Neues Fenster konnte nicht geöffnet werden.",
@@ -11807,12 +11806,30 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
     [menu removeAllItems];
     BOOL anyFuncs = NO;
     for (NSDictionary *plugin in self.loadedPlugins) {
+      id itemsValue = plugin[@"itemsPtr"];
+      void *itemsPtr = [itemsValue isKindOfClass:[NSValue class]] ? [itemsValue pointerValue] : NULL;
       for (NSDictionary *f in plugin[@"funcs"]) {
-        NSMenuItem *it = [self menuItemWithTitle:f[@"name"]
+        int funcIndex = [f[@"index"] intValue];
+        NSString *name = f[@"name"];
+        if (itemsPtr) {
+          // Read the live name so plugin-side toggles (e.g. checkmarked
+          // compare options) are reflected on the next menu open.
+          const char *liveName = ((NppFuncItem *)itemsPtr)[funcIndex]._funcName;
+          NSString *live = [NSString stringWithUTF8String:liveName ?: ""];
+          if (live) name = live;
+        }
+        if (!name.length) {
+          // Empty-named plugin function = separator in the Plugins menu.
+          [menu addItem:[NSMenuItem separatorItem]];
+          continue;
+        }
+        NSMenuItem *it = [self menuItemWithTitle:name
                                           action:@selector(pluginFunctionChosen:)
                                  keyEquivalent:@""
                                         target:self];
-        it.representedObject = @{@"path" : plugin[@"path"], @"funcName" : f[@"name"]};
+        it.representedObject = @{@"path" : plugin[@"path"],
+                                  @"funcName" : name,
+                                  @"index" : @(funcIndex)};
         [menu addItem:it];
         anyFuncs = YES;
       }
@@ -12618,6 +12635,22 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
         }
         return (sptr_t)n;
       }
+      case NPPM_GETEDITORTEXT:
+      case NPPM_GETEDITORNAME: {
+        NSMutableArray<ScintillaView *> *all =
+            [NSMutableArray arrayWithArray:self.leftEditors ?: @[]];
+        [all addObjectsFromArray:self.rightEditors ?: @[]];
+        if (w >= all.count) return 0;
+        std::string text;
+        if (msg == NPPM_GETEDITORTEXT) {
+          text = StringOfView(all[(NSUInteger)w]);
+        } else {
+          NSString *path = [self pathOfEditor:all[(NSUInteger)w]];
+          text = path.UTF8String ?: "";
+        }
+        if (l) memcpy((char *)(uintptr_t)l, text.data(), text.size() + 1);
+        return (sptr_t)text.size();
+      }
       default:
         return 0;
     }
@@ -12688,6 +12721,7 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
                                                   encoding:NSISOLatin1StringEncoding] ?: @"";
     [funcs addObject:@{
       @"name" : name,
+      @"index" : @(i),
       @"func" : [NSValue valueWithPointer:(void *)items[i]._pFunc]
     }];
   }
@@ -12696,6 +12730,7 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
     @"path" : path,
     @"handle" : [NSValue valueWithPointer:handle],
     @"funcs" : funcs,
+    @"itemsPtr" : items ? [NSValue valueWithPointer:(void *)items] : (id)NSNull.null,
     @"notify" : notifyPtr ? [NSValue valueWithPointer:notifyPtr] : (id)NSNull.null
   };
   if (!self.loadedPlugins) self.loadedPlugins = [NSMutableArray array];
@@ -12731,7 +12766,11 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   for (NSDictionary *plugin in self.loadedPlugins) {
     if (![plugin[@"path"] isEqualToString:info[@"path"]]) continue;
     for (NSDictionary *f in plugin[@"funcs"]) {
-      if ([f[@"name"] isEqualToString:info[@"funcName"]]) {
+      BOOL byIndex = info[@"index"] != nil &&
+                     [f[@"index"] intValue] == [info[@"index"] intValue];
+      BOOL byName = info[@"index"] == nil &&
+                    [f[@"name"] isEqualToString:info[@"funcName"]];
+      if (byIndex || byName) {
         void *ptr = [f[@"func"] pointerValue];
         if (ptr) ((void (*)(void *))ptr)(NULL);
         return;
@@ -13636,8 +13675,7 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   add(@"Undo", @"undo:", @"z", c);
   add(@"Redo", @"redo:", @"z", cs);
   add(@"Select All", @"selectAll:", @"a", c);
-  add(@"Open Left...", @"openLeft:", @"o", c);
-  add(@"Open Right...", @"openRight:", @"o", co);
+  add(@"Open...", @"openLeft:", @"o", c);
   add(@"New Window", @"newWindow:", @"n", co);
   add(@"Open in New Window...", @"openInNewWindow:", @"o", co | cs);
   add(@"Close Tab", @"closeFocusedTab:", @"w", c);
@@ -13653,11 +13691,8 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   add(@"Convert EOL: Unix (LF)", @"convertEolUnix:", @"", 0);
   add(@"Convert EOL: Windows (CRLF)", @"convertEolWindows:", @"", 0);
   add(@"Convert EOL: Mac (CR)", @"convertEolMac:", @"", 0);
-  add(@"Compare Left / Right", @"runCompare:", @"", 0);
-  add(@"Clear Compare", @"clearCompare:", @"", 0);
-  add(@"Next Difference", @"nextDiff:", @"", 0);
-  add(@"Previous Difference", @"previousDiff:", @"", 0);
-  add(@"Synchronized Scrolling", @"toggleSyncScroll:", @"", 0);
+  // Compare moved to the bundled Compare plugin (Plugins menu); the former
+  // Tools > Compare actions are no longer registered as host shortcuts.
   add(@"View: Function List", @"toggleFunctionList:", @"", 0);
   add(@"View: Clipboard History", @"toggleClipboardHistory:", @"", 0);
   add(@"View: Character Panel", @"showCharacterPanel:", @"", 0);
@@ -18499,10 +18534,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   NSMenuItem *fileItem = [[NSMenuItem alloc] initWithTitle:L(@"File") action:NULL keyEquivalent:@""];
   NSMenu *fileMenu = [[NSMenu alloc] init];
   [fileMenu addItem:[self menuItemWithTitle:@"New" action:@selector(newFile:) keyEquivalent:@"n" target:self]];
-  [fileMenu addItem:[self menuItemWithTitle:@"Open Left..." action:@selector(openLeft:) keyEquivalent:@"o" target:self]];
-  NSMenuItem *openRightItem = [self menuItemWithTitle:@"Open Right..." action:@selector(openRight:) keyEquivalent:@"o" target:self];
-  openRightItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
-  [fileMenu addItem:openRightItem];
+  [fileMenu addItem:[self menuItemWithTitle:@"Open..." action:@selector(openLeft:) keyEquivalent:@"o" target:self]];
   NSMenuItem *newWindowItem = [self menuItemWithTitle:@"New Window" action:@selector(newWindow:) keyEquivalent:@"n" target:self];
   newWindowItem.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagOption;
   [fileMenu addItem:newWindowItem];
@@ -19370,9 +19402,9 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   windowItem.submenu = self.windowMenu;
   [mainMenu addItem:windowItem];
 
-  // Compare lives under Tools (together with Git and FTP).
-  [toolsMenu addItem:[NSMenuItem separatorItem]];
-  [toolsMenu addItem:cmpItem];
+  // Compare migrated to the bundled Compare plugin (Plugins menu); the
+  // legacy compare menu object above is kept only for internal validation
+  // and tests and is no longer attached to Tools.
 
   NSMenuItem *helpItem = [[NSMenuItem alloc] initWithTitle:L(@"Help") action:NULL keyEquivalent:@""];
   NSMenu *helpMenu = [[NSMenu alloc] init];
@@ -19442,7 +19474,7 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
     x += 12;
   };
   add(@"doc.badge.plus", @"New", @"New", @selector(newFile:), self);
-  add(@"folder", @"Open", @"Open Left...", @selector(openLeft:), self);
+  add(@"folder", @"Open", @"Open...", @selector(openLeft:), self);
   add(@"square.and.arrow.down", @"Save", @"Save", @selector(saveFocused:), self);
   add(@"square.and.arrow.down.on.square", @"Save All", @"Save All",
       @selector(saveAllFiles:), self);
@@ -22618,7 +22650,7 @@ static int RunLocaleTest(void) {
     BOOL enMenu = [enTitles containsObject:@"File"] && [enTitles containsObject:@"Tools"] &&
                   [enTitles containsObject:@"Run"] && ![enTitles containsObject:@"Settings"] &&
                   ![enTitles containsObject:@"Compare"] &&
-                  [submenuTitles(@"Tools") containsObject:@"Compare"] &&
+                  ![submenuTitles(@"Tools") containsObject:@"Compare"] &&
                   enAppTitles.count >= 2 && [enAppTitles[0] isEqualToString:@"About Notepad++"] &&
                   [enAppTitles[1] isEqualToString:@"Settings"];
     [Prefs() setObject:@"de" forKey:@"ui.language"];
@@ -22636,7 +22668,7 @@ static int RunLocaleTest(void) {
                   [deTitles containsObject:@"Kodierung"] && [deTitles containsObject:@"Sprache"] &&
                   ![deTitles containsObject:@"Einstellungen"] && ![deTitles containsObject:@"Vergleichen"] &&
                   [deTitles containsObject:@"Werkzeuge"] &&
-                  [submenuTitles(@"Werkzeuge") containsObject:@"Vergleichen"] &&
+                  ![submenuTitles(@"Werkzeuge") containsObject:@"Vergleichen"] &&
                   [deTitles containsObject:@"Makro"] && [deTitles containsObject:@"Ausführen"] &&
                   ![deTitles containsObject:@"File"] &&
                   deAppTitles.count >= 2 && [deAppTitles[0] isEqualToString:@"Über Notepad++"] &&
@@ -23102,7 +23134,7 @@ static int RunMenuToolsTest(void) {
     BOOL toolsMenuOk = NO;
     for (NSMenuItem *m in NSApp.mainMenu.itemArray) {
       if (![m.title isEqualToString:@"Tools"] || !m.submenu) continue;
-      BOOL gitOk = NO, ftpOk = NO, compareOk = NO, gitOrderOk = NO;
+      BOOL gitOk = NO, ftpOk = NO, compareOk = YES, gitOrderOk = NO;
       BOOL hashSubOk = NO, ipv4SubOk = NO, ipv6SubOk = NO, colorSubOk = NO;
       NSArray<NSString *> *tt = [m.submenu.itemArray valueForKey:@"title"];
       NSUInteger gitIdx = [tt indexOfObject:@"Git"];
@@ -23140,13 +23172,10 @@ static int RunMenuToolsTest(void) {
           NSArray<NSString *> *ct = [sub.submenu.itemArray valueForKey:@"title"];
           colorSubOk = [ct containsObject:@"HEX → RGB"] && [ct containsObject:@"RGB → HEX"];
         }
-        if ([sub.title isEqualToString:@"Compare"] && sub.submenu) {
-          NSArray<NSString *> *ct = [sub.submenu.itemArray valueForKey:@"title"];
-          compareOk = [ct containsObject:@"Compare Left / Right"] &&
-                      [ct containsObject:@"Clear Compare"] &&
-                      [ct containsObject:@"Diff Overview"] &&
-                      [ct containsObject:@"Ignore Case"] &&
-                      [ct containsObject:@"Detect Moved Lines"];
+        if ([sub.title isEqualToString:@"Compare"]) {
+          // Built-in compare migrated to the Compare plugin: it must not
+          // appear under Tools anymore.
+          compareOk = NO;
         }
         if ([sub.title isEqualToString:@"Git"] && sub.submenu) {
           NSArray<NSString *> *gt = [sub.submenu.itemArray valueForKey:@"title"];

@@ -85,7 +85,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--livecomparetest` | Live-Aktualisierung beim Tippen, Timer, Clear |
 | `--twopanetest` | Ein-Bereich-Standard, zweite Datei rechts, gleiche Datei zusätzlich rechts öffnen (ohne Duplikat im selben Bereich), Zuklappen, Sessions |
 | `--swapviewstest` | Ansichten tauschen, Einzelansicht-No-op |
-| `--phase2btest` | Compare-Menüvalidierung (Werkzeuge → Compare), Git-Branch-Cache, untracked Diff |
+| `--phase2btest` | Compare-Validierung (intern, ins Plugin migriert), Git-Branch-Cache, untracked Diff |
 | `--paritytest` | Lexer-Ausbau, UDL-Erweiterung, horizontaler Split, Druckvorschau, Tab-Reorder, erweiterte Suche |
 | `--themetest <in>` | 12 integrierte Themes (Paletten, Dark/Light-Flags, Anwendung), Cursorzeilenfarbe, Lexer-Farben, eigene `.theme`-Dateien |
 | `--lexercolortest` | Lexer-Farbzuordnung |
