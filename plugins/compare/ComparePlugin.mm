@@ -249,17 +249,52 @@ void ShowDiff(const std::vector<std::string> &paths) {
   [NSApp activateIgnoringOtherApps:YES];
 }
 
+void ShowMessage(NSString *title, NSString *info) {
+  NSAlert *alert = [[NSAlert alloc] init];
+  alert.messageText = title;
+  alert.informativeText = info;
+  [alert addButtonWithTitle:@"OK"];
+  [alert runModal];
+}
+
+std::string CurrentFilePath() {
+  if (!g_data.sendMessage) return "";
+  char buffer[4096] = {};
+  g_data.sendMessage(g_data.nppHandle, NPPM_GETFILENAME, 0,
+                     reinterpret_cast<intptr_t>(buffer));
+  return buffer;
+}
+
 void CompareFilesCmd(void *) {
   NSOpenPanel *panel = [NSOpenPanel openPanel];
   panel.canChooseFiles = YES;
   panel.canChooseDirectories = NO;
   panel.allowsMultipleSelection = YES;
   panel.title = @"Choose files to compare";
+  panel.message = @"Select two or more files (Cmd-click for multiple). "
+                  @"A single file is compared against the current file.";
   if ([panel runModal] != NSModalResponseOK) return;
   std::vector<std::string> paths;
   for (NSURL *url in panel.URLs) paths.push_back(url.path.UTF8String ?: "");
+  if (paths.size() == 1) {
+    // One selected file: compare it against the file in the active editor.
+    std::string current = CurrentFilePath();
+    if (!current.empty()) {
+      std::vector<std::string> pair{current, paths[0]};
+      ShowDiff(pair);
+      return;
+    }
+    ShowMessage(@"Compare Files",
+                @"Select at least two files (Cmd-click for multiple), or open "
+                @"a file in the editor and select one file to compare it "
+                @"against the current file.");
+    return;
+  }
   if (paths.size() < 2) {
-    NSBeep();
+    ShowMessage(@"Compare Files",
+                @"Select at least two files (Cmd-click for multiple), or open "
+                @"a file in the editor and select one file to compare it "
+                @"against the current file.");
     return;
   }
   ShowDiff(paths);
@@ -276,7 +311,9 @@ void CompareOpenFilesCmd(void *) {
     std::free(arr[i]);
   }
   if (paths.size() < 2) {
-    NSBeep();
+    ShowMessage(@"Compare Open Files",
+                @"Open at least two files in the editor first (saved files "
+                @"are compared), or use Compare Files... to pick files.");
     return;
   }
   ShowDiff(paths);
