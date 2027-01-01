@@ -239,7 +239,10 @@ removes the indentation). The bundled **Compare** plugin
 (**Plugins → Compare Files…** or **Compare Open Files**) shows a colored,
 scrollable unified diff in its own window (deleted lines red, added lines
 green); with more than two files each is compared against the first.
-Selecting a single file compares it against the file in the active editor.
+**Compare Files…** opens a dialog with an explicit file list: **Add
+Files…** picks files, **Remove** deletes listed entries, and **Compare**
+enables from two files. A single listed file is compared against the file
+in the active editor.
 Plugins are trusted native code and run with the app's permissions.
 
 ## 10. Macros

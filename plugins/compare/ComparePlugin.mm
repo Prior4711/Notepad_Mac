@@ -2,7 +2,8 @@
 // shows a colored, scrollable unified diff in its own window.
 //
 // Menu commands:
-//   Compare Files...   - pick two or more files in a file dialog
+//   Compare Files...   - pick two or more files in the compare dialog
+//                        (explicit file list with Add Files.../Remove)
 //   Compare Open Files - compare all files currently open in the editor
 //
 // For more than two files, each additional file is diffed against the
@@ -15,26 +16,153 @@
 #include "../../app/NppPlugin.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
 
+// Modal dialog listing the files to compare. Unlike a bare NSOpenPanel
+// multi-select (Cmd-click), the selection is explicit and visible:
+// files are added with "Add Files...", removed row by row, and Compare
+// only enables once at least two files are listed. Listing exactly one
+// file compares it against the active editor's buffer (handled by the
+// caller); cancelling returns nil.
+@interface NppCompareDialog : NSObject <NSTableViewDataSource, NSTableViewDelegate>
+@property(nonatomic, strong) NSPanel *panel;
+@property(nonatomic, strong) NSTableView *table;
+@property(nonatomic, strong) NSButton *removeButton;
+@property(nonatomic, strong) NSButton *compareButton;
+@property(nonatomic, strong) NSMutableArray<NSString *> *paths;
+- (NSArray<NSString *> *)run;
+@end
+
+@implementation NppCompareDialog
+
+- (instancetype)init {
+  self = [super init];
+  if (!self) return nil;
+  _paths = [NSMutableArray array];
+  NSRect rect = NSMakeRect(0, 0, 560, 380);
+  _panel = [[NSPanel alloc] initWithContentRect:rect
+                                      styleMask:(NSWindowStyleMaskTitled |
+                                                 NSWindowStyleMaskClosable |
+                                                 NSWindowStyleMaskResizable)
+                                        backing:NSBackingStoreBuffered
+                                          defer:NO];
+  _panel.title = @"Compare Files";
+  _panel.releasedWhenClosed = NO;
+  NSTextField *label = [NSTextField labelWithString:@"Files to compare (at least two):"];
+  label.frame = NSMakeRect(16, 348, 528, 17);
+  label.autoresizingMask = NSViewMinYMargin | NSViewWidthSizable;
+  [_panel.contentView addSubview:label];
+
+  NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(16, 64, 528, 272)];
+  scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+  scroll.hasVerticalScroller = YES;
+  scroll.borderType = NSBezelBorder;
+  _table = [[NSTableView alloc] initWithFrame:scroll.bounds];
+  _table.headerView = nil;
+  _table.rowHeight = 22;
+  _table.allowsMultipleSelection = YES;
+  _table.dataSource = self;
+  _table.delegate = self;
+  NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"File"];
+  column.width = 500;
+  NSTextFieldCell *cell = [[NSTextFieldCell alloc] init];
+  cell.lineBreakMode = NSLineBreakByTruncatingMiddle;
+  column.dataCell = cell;
+  [_table addTableColumn:column];
+  scroll.documentView = _table;
+  [_panel.contentView addSubview:scroll];
+
+  auto makeButton = [&](NSString *title, SEL action, NSRect frame, NSUInteger mask) {
+    NSButton *button = [NSButton buttonWithTitle:title target:self action:action];
+    button.frame = frame;
+    button.autoresizingMask = mask;
+    button.bezelStyle = NSBezelStyleRounded;
+    [_panel.contentView addSubview:button];
+    return button;
+  };
+  makeButton(@"Add Files...", @selector(addFiles:), NSMakeRect(16, 20, 110, 28),
+             NSViewMinYMargin);
+  _removeButton = makeButton(@"Remove", @selector(removeSelected:), NSMakeRect(134, 20, 90, 28),
+                             NSViewMinYMargin);
+  makeButton(@"Cancel", @selector(cancel:), NSMakeRect(336, 20, 100, 28),
+             NSViewMinYMargin | NSViewMinXMargin);
+  _compareButton = makeButton(@"Compare", @selector(compare:), NSMakeRect(444, 20, 100, 28),
+                              NSViewMinYMargin | NSViewMinXMargin);
+  _compareButton.keyEquivalent = @"\r";
+  [self updateButtons];
+  return self;
+}
+
+- (void)updateButtons {
+  _compareButton.enabled = _paths.count >= 2;
+  _removeButton.enabled = _table.selectedRowIndexes.count > 0;
+}
+
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
+  return (NSInteger)_paths.count;
+}
+
+- (id)tableView:(NSTableView *)tableView
+    objectValueForTableColumn:(NSTableColumn *)tableColumn
+                          row:(NSInteger)row {
+  return _paths[(NSUInteger)row];
+}
+
+- (void)tableViewSelectionDidChange:(NSNotification *)notification {
+  [self updateButtons];
+}
+
+- (void)addFiles:(id)sender {
+  NSOpenPanel *panel = [NSOpenPanel openPanel];
+  panel.canChooseFiles = YES;
+  panel.canChooseDirectories = NO;
+  panel.allowsMultipleSelection = YES;
+  panel.title = @"Add files to compare";
+  panel.message = @"Cmd-click to select several files at once.";
+  if ([panel runModal] != NSModalResponseOK) return;
+  for (NSURL *url in panel.URLs) {
+    if (url.path.length && ![_paths containsObject:url.path])
+      [_paths addObject:url.path];
+  }
+  [_table reloadData];
+  [self updateButtons];
+}
+
+- (void)removeSelected:(id)sender {
+  NSIndexSet *selected = _table.selectedRowIndexes;
+  if (!selected.count) return;
+  [_paths removeObjectsAtIndexes:selected];
+  [_table reloadData];
+  [self updateButtons];
+}
+
+- (void)compare:(id)sender {
+  if (_paths.count >= 2) [NSApp stopModalWithCode:1];
+}
+
+- (void)cancel:(id)sender {
+  [NSApp stopModalWithCode:0];
+}
+
+- (NSArray<NSString *> *)run {
+  NSInteger code = [NSApp runModalForWindow:_panel];
+  NSArray<NSString *> *result = (code == 1) ? [_paths copy] : nil;
+  [_panel close];
+  return result;
+}
+
+@end
+
 namespace {
 
 NppData g_data = {};
 
-std::vector<std::string> ReadLines(const std::string &path, bool *ok) {
-  *ok = false;
-  FILE *f = std::fopen(path.c_str(), "rb");
-  if (!f) return {};
-  std::string data;
-  char chunk[8192];
-  size_t got;
-  while ((got = std::fread(chunk, 1, sizeof(chunk), f)) > 0) data.append(chunk, got);
-  std::fclose(f);
-  *ok = true;
+std::vector<std::string> SplitLinesText(const std::string &data) {
   std::vector<std::string> lines;
   size_t start = 0;
   while (start < data.size()) {
@@ -46,6 +174,21 @@ std::vector<std::string> ReadLines(const std::string &path, bool *ok) {
     start = nl + 1;
   }
   return lines;
+}
+
+std::vector<std::string> ReadLines(const std::string &path, std::string *error) {
+  *error = "";
+  FILE *f = std::fopen(path.c_str(), "rb");
+  if (!f) {
+    *error = std::strerror(errno);
+    return {};
+  }
+  std::string data;
+  char chunk[8192];
+  size_t got;
+  while ((got = std::fread(chunk, 1, sizeof(chunk), f)) > 0) data.append(chunk, got);
+  std::fclose(f);
+  return SplitLinesText(data);
 }
 
 struct Op {
@@ -122,12 +265,13 @@ std::vector<Op> ComputeOps(const std::vector<std::string> &a,
   return ops;
 }
 
-std::string FormatTwo(const std::string &pathA, const std::string &pathB) {
-  std::string out = "--- " + pathA + "\n+++ " + pathB + "\n";
-  bool okA = false, okB = false;
-  std::vector<std::string> a = ReadLines(pathA, &okA);
-  std::vector<std::string> b = ReadLines(pathB, &okB);
-  if (!okA || !okB) return out + "(could not read file)\n";
+std::string FormatTwoTexts(const std::string &labelA, const std::vector<std::string> &a,
+                           const std::string &labelB, const std::vector<std::string> &b,
+                           const std::string &errA, const std::string &errB) {
+  std::string out = "--- " + labelA + "\n+++ " + labelB + "\n";
+  if (!errA.empty()) out += "(could not read " + labelA + ": " + errA + ")\n";
+  if (!errB.empty()) out += "(could not read " + labelB + ": " + errB + ")\n";
+  if (!errA.empty() || !errB.empty()) return out;
   std::vector<Op> ops = ComputeOps(a, b);
   std::vector<int> changes;
   for (int i = 0; i < (int)ops.size(); i++)
@@ -168,6 +312,13 @@ std::string FormatTwo(const std::string &pathA, const std::string &pathB) {
   return out;
 }
 
+std::string FormatTwo(const std::string &pathA, const std::string &pathB) {
+  std::string errA, errB;
+  std::vector<std::string> a = ReadLines(pathA, &errA);
+  std::vector<std::string> b = ReadLines(pathB, &errB);
+  return FormatTwoTexts(pathA, a, pathB, b, errA, errB);
+}
+
 std::string FormatFiles(const std::vector<std::string> &paths) {
   if (paths.size() < 2) return "";
   std::string out = FormatTwo(paths[0], paths[1]);
@@ -191,8 +342,7 @@ int CopyOut(const std::string &result, char *buf, int cap) {
 NSPanel *g_panel = nil;
 NSTextView *g_textView = nil;
 
-void ShowDiff(const std::vector<std::string> &paths) {
-  std::string plain = FormatFiles(paths);
+void ShowDiffText(const std::string &plain, NSString *title) {
   if (plain.empty()) return;
   NSMutableAttributedString *attr = [[NSMutableAttributedString alloc] init];
   NSFont *font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightRegular];
@@ -242,11 +392,16 @@ void ShowDiff(const std::vector<std::string> &paths) {
     scroll.documentView = g_textView;
     [g_panel.contentView addSubview:scroll];
   }
-  g_panel.title = [NSString stringWithFormat:@"Compare — %lu files",
-                                             (unsigned long)paths.size()];
+  g_panel.title = title;
   [g_textView.textStorage setAttributedString:attr];
   [g_panel makeKeyAndOrderFront:nil];
   [NSApp activateIgnoringOtherApps:YES];
+}
+
+void ShowDiff(const std::vector<std::string> &paths) {
+  ShowDiffText(FormatFiles(paths),
+               [NSString stringWithFormat:@"Compare — %lu files",
+                                          (unsigned long)paths.size()]);
 }
 
 void ShowMessage(NSString *title, NSString *info) {
@@ -265,36 +420,46 @@ std::string CurrentFilePath() {
   return buffer;
 }
 
+// Lines of the main editor buffer itself (SCI_GETLENGTH=2006, SCI_GETTEXT=2182),
+// so a single-file comparison also works for untitled, modified, or
+// already-deleted backing files.
+std::vector<std::string> CurrentEditorLines() {
+  if (!g_data.sendMessage || !g_data.scintillaMainHandle) return {};
+  intptr_t len = g_data.sendMessage(g_data.scintillaMainHandle, 2006, 0, 0);
+  if (len <= 0) return {};
+  std::string buffer((size_t)len + 1, '\0');
+  intptr_t got = g_data.sendMessage(g_data.scintillaMainHandle, 2182,
+                                    (uintptr_t)len + 1,
+                                    reinterpret_cast<intptr_t>(buffer.data()));
+  if (got < 0) got = 0;
+  if (got > len) got = len;
+  return SplitLinesText(buffer.substr(0, (size_t)got));
+}
+
 void CompareFilesCmd(void *) {
-  NSOpenPanel *panel = [NSOpenPanel openPanel];
-  panel.canChooseFiles = YES;
-  panel.canChooseDirectories = NO;
-  panel.allowsMultipleSelection = YES;
-  panel.title = @"Choose files to compare";
-  panel.message = @"Select two or more files (Cmd-click for multiple). "
-                  @"A single file is compared against the current file.";
-  if ([panel runModal] != NSModalResponseOK) return;
+  NppCompareDialog *dialog = [[NppCompareDialog alloc] init];
+  NSArray<NSString *> *chosen = [dialog run];
+  if (!chosen.count) return;
   std::vector<std::string> paths;
-  for (NSURL *url in panel.URLs) paths.push_back(url.path.UTF8String ?: "");
+  for (NSString *p in chosen) paths.push_back(p.UTF8String ?: "");
   if (paths.size() == 1) {
-    // One selected file: compare it against the file in the active editor.
-    std::string current = CurrentFilePath();
-    if (!current.empty()) {
-      std::vector<std::string> pair{current, paths[0]};
-      ShowDiff(pair);
+    // One selected file: compare it against the active editor's buffer
+    // (works even if its backing file was moved/deleted or is unsaved).
+    std::string currentPath = CurrentFilePath();
+    std::vector<std::string> currentLines = CurrentEditorLines();
+    if (!currentLines.empty() || !currentPath.empty()) {
+      std::string errB;
+      std::vector<std::string> selected = ReadLines(paths[0], &errB);
+      std::string plain = FormatTwoTexts(
+          currentPath.empty() ? "current editor" : currentPath, currentLines,
+          paths[0], selected, "", errB);
+      ShowDiffText(plain, @"Compare — 2 files");
       return;
     }
     ShowMessage(@"Compare Files",
-                @"Select at least two files (Cmd-click for multiple), or open "
-                @"a file in the editor and select one file to compare it "
-                @"against the current file.");
-    return;
-  }
-  if (paths.size() < 2) {
-    ShowMessage(@"Compare Files",
-                @"Select at least two files (Cmd-click for multiple), or open "
-                @"a file in the editor and select one file to compare it "
-                @"against the current file.");
+                @"Add at least two files with \"Add Files...\", or add "
+                @"exactly one file to compare it against the current "
+                @"editor file. Open a file in the editor first if needed.");
     return;
   }
   ShowDiff(paths);

@@ -248,8 +248,11 @@ ein; **Compact XML** entfernt die Einrückung wieder). Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare Files…** oder **Compare Open
 Files**) zeigt einen farbigen, scrollbareren Unified-Diff in einem eigenen
 Fenster (gelöschte Zeilen rot, hinzugefügte grün); bei mehr als zwei Dateien
-wird jede gegen die erste verglichen. Eine einzelne gewählte Datei wird
-gegen die Datei im aktiven Editor verglichen. Plugins
+wird jede gegen die erste verglichen. **Compare Files…** öffnet einen
+Dialog mit expliziter Dateiliste: **Add Files…** wählt Dateien aus,
+**Remove** entfernt Einträge, und **Compare** wird ab zwei Dateien aktiv.
+Eine einzelne gelistete Datei wird gegen die aktuelle Editor-Datei
+verglichen. Plugins
 sind vertrauenswürdiger nativer Code und laufen mit den Rechten der App.
 
 ## 10. Makros

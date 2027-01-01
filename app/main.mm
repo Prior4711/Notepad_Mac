@@ -22850,13 +22850,22 @@ static int RunComparePluginTest(void) {
                   many.find("-cherry\n") != std::string::npos &&
                   many.find("+CHERRY\n") != std::string::npos &&
                   many.find("=== ") != std::string::npos;
+    NSString *missing = [base stringByAppendingPathComponent:@"does-not-exist.txt"];
+    char missBuffer[8192] = {};
+    int missNeed = formatTwo ? formatTwo(pathA.UTF8String, missing.UTF8String, missBuffer,
+                                         (int)sizeof(missBuffer))
+                             : 0;
+    std::string miss = missNeed > 0 ? missBuffer : "";
+    BOOL missOk = missNeed > 0 &&
+                  miss.find("(could not read " + std::string(missing.UTF8String) + ": ") !=
+                      std::string::npos;
     [d unloadAllPlugins];
     gPluginsDirOverride = savedOverride;
     [fm removeItemAtPath:base error:nil];
-    BOOL ok = comparePlugin != nil && funcsOk && twoOk && manyOk;
-    std::printf("COMPAREPLUGINTEST loaded=%d funcs=%d two=%d many=%d ok=%d\n",
+    BOOL ok = comparePlugin != nil && funcsOk && twoOk && manyOk && missOk;
+    std::printf("COMPAREPLUGINTEST loaded=%d funcs=%d two=%d many=%d miss=%d ok=%d\n",
                 comparePlugin ? 1 : 0, funcsOk ? 1 : 0, twoOk ? 1 : 0,
-                manyOk ? 1 : 0, ok ? 1 : 0);
+                manyOk ? 1 : 0, missOk ? 1 : 0, ok ? 1 : 0);
     if (!ok)
       std::fprintf(stderr, "COMPAREPLUGINTEST two:\n%s\nmany:\n%s\n",
                    two.c_str(), many.c_str());
