@@ -238,9 +238,14 @@ can ask the host for the current file directly via `NPPM_GETCURRENTFILE`. The Co
 **Ignore Case**, **Ignore Whitespace**, and **Ignore Empty Lines** are
 functions of the Compare plugin in its submenu — not separate plugins.
 Windows DLL plugins cannot run on macOS and must be rebuilt. **Pretty XML**
-is bundled with the app (
-(**Plugins → PrettyXML → Pretty XML** indents the current XML document;
-**Plugins → PrettyXML → Compact XML** removes the indentation). The bundled **Compare** plugin
+is bundled with the app (**Plugins → PrettyXML → Pretty XML** indents the
+current XML document; **Plugins → PrettyXML → Compact XML** removes the
+indentation). **JSON Tools** (**Plugins → JSONTools → Format JSON** /
+**Minify JSON** / **Sort Keys & Format** / **Validate JSON**) formats,
+minifies, key-sorts, and validates JSON in the selection (or whole
+document); validation errors are reported with line:column and the
+offending character is selected. Number/string tokens are preserved
+verbatim. The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added

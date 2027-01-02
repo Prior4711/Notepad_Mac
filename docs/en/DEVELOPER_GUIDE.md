@@ -179,7 +179,7 @@ at runtime and checks load/invoke/notify end-to-end. The bundled Pretty XML
 plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`) pretty-prints or compacts
 the current document with a small quote-aware XML tokenizer/tree renderer
 (read/replace via SCI_GETTEXT/SCI_SETTEXT); `--prettyxmltest` loads the
-built bundle and checks the exact formatted output. The bundled Compare
+built bundle and checks the exact formatted output. The bundled JSON Tools plugin (`plugins/json/JSONToolsPlugin.mm`, ObjC++ for its result panel) parses strictly per RFC 8259 into a DOM that keeps number/string tokens verbatim, then renders Format (2-space)/Minify/Sort-Keys; it operates on the selection when present, else the document, and Validate reports `line:column` and selects the offending character. `--jsontooltest` loads the built bundle and checks exact outputs plus untouched text on validation. The bundled Compare
 plugin (`plugins/compare/ComparePlugin.mm`, ObjC++ against Cocoa) mirrors
 this: it computes line diffs (prefix/suffix trim + LCS backtrack with a
 positional fallback for very large middles) into unified-diff hunks with

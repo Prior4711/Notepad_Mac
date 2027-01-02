@@ -23032,6 +23032,92 @@ static int RunPrettyXmlPluginTest(void) {
   }
 }
 
+static int RunJsonToolsPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    const char *messy = "{\"b\":1,\"a\":[true,null,2.5],\"c\":{}}";
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:[NSString stringWithUTF8String:messy]
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *jsonPath = nil;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"JSONTools.dylib"]) jsonPath = plugin[@"path"];
+    }
+    auto invokeJson = [&](NSString *funcName) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : jsonPath ?: @"", @"funcName" : funcName};
+      [d pluginFunctionChosen:item];
+    };
+    invokeJson(@"Format JSON");
+    std::string pretty = StringOfView(ed);
+    const std::string expectedPretty =
+        "{\n"
+        "  \"b\": 1,\n"
+        "  \"a\": [\n"
+        "    true,\n"
+        "    null,\n"
+        "    2.5\n"
+        "  ],\n"
+        "  \"c\": {}\n"
+        "}\n";
+    BOOL formatOk = pretty == expectedPretty;
+    invokeJson(@"Minify JSON");
+    std::string compact = StringOfView(ed);
+    BOOL minifyOk = compact == messy;
+    invokeJson(@"Sort Keys & Format");
+    std::string sorted = StringOfView(ed);
+    const std::string expectedSorted =
+        "{\n"
+        "  \"a\": [\n"
+        "    true,\n"
+        "    null,\n"
+        "    2.5\n"
+        "  ],\n"
+        "  \"b\": 1,\n"
+        "  \"c\": {}\n"
+        "}\n";
+    BOOL sortOk = sorted == expectedSorted;
+    // Invalid JSON: Validate must leave the text untouched.
+    [ed message:SCI_SETTEXT wParam:0 lParam:(sptr_t)"{\"a\": }"];
+    invokeJson(@"Validate JSON");
+    BOOL invalidOk = StringOfView(ed) == "{\"a\": }";
+    // Valid JSON validates (non-modal panel) and leaves the text untouched.
+    [ed message:SCI_SETTEXT wParam:0 lParam:(sptr_t)"{\"x\": [1, 2]}"];
+    invokeJson(@"Validate JSON");
+    BOOL validOk = StringOfView(ed) == "{\"x\": [1, 2]}";
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = jsonPath.length > 0 && formatOk && minifyOk && sortOk && invalidOk && validOk;
+    std::printf("JSONTOOLSTEST loaded=%d format=%d minify=%d sort=%d valid=%d invalid=%d ok=%d\n",
+                jsonPath.length ? 1 : 0, formatOk ? 1 : 0, minifyOk ? 1 : 0,
+                sortOk ? 1 : 0, validOk ? 1 : 0, invalidOk ? 1 : 0, ok ? 1 : 0);
+    if (!ok)
+      std::fprintf(stderr,
+                   "JSONTOOLSTEST format result:\n%s\nminify result:\n%s\nsort result:\n%s\n",
+                   pretty.c_str(), compact.c_str(), sorted.c_str());
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25500,6 +25586,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--jsontooltest"]) {
+      return RunJsonToolsPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--compareplugintest"]) {
       return RunComparePluginTest();

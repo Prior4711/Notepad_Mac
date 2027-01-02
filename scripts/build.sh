@@ -119,6 +119,11 @@ mkdir -p "$APP/Contents/PlugIns"
   -o "$APP/Contents/PlugIns/PrettyXML.dylib"
 "$CXX" -std=c++17 -O2 -fobjc-arc -dynamiclib \
   -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
+  "$ROOT/plugins/json/JSONToolsPlugin.mm" \
+  -framework Cocoa \
+  -o "$APP/Contents/PlugIns/JSONTools.dylib"
+"$CXX" -std=c++17 -O2 -fobjc-arc -dynamiclib \
+  -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
   "$ROOT/plugins/compare/ComparePlugin.mm" \
   -framework Cocoa \
   -o "$APP/Contents/PlugIns/Compare.dylib"

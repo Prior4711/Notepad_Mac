@@ -31,7 +31,7 @@ check() {
 
 # Tests without arguments.
 for t in \
-  --menutest --plugintest --prettyxmltest --compareplugintest --localetest --shortcuttest --twopanetest --livecomparetest \
+  --menutest --plugintest --prettyxmltest --jsontooltest --compareplugintest --localetest --shortcuttest --twopanetest --livecomparetest \
   --fonttest --multiwindowtest --swapviewstest --recoverytest --namedsessiontest \
   --closesidestest --sessiontest --recenttest --filetest --editopstest \
   --linoptest --commenttest --indenttest --autoclosetest --tagclosetest \
