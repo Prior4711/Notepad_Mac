@@ -146,6 +146,10 @@ mkdir -p "$APP/Contents/PlugIns"
   "$ROOT/plugins/color/ColorPickerPlugin.mm" \
   -framework Cocoa \
   -o "$APP/Contents/PlugIns/ColorPicker.dylib"
+"$CXX" -std=c++17 -O2 -dynamiclib \
+  -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
+  "$ROOT/plugins/texttools/TextToolsPlugin.cpp" \
+  -o "$APP/Contents/PlugIns/TextTools.dylib"
 "$CXX" -std=c++17 -O2 -fobjc-arc -dynamiclib \
   -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
   "$ROOT/plugins/compare/ComparePlugin.mm" \

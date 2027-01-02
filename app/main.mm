@@ -23513,6 +23513,105 @@ static int RunColorPickerPluginTest(void) {
   }
 }
 
+static int RunTextToolsPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@"x\nx\ny\n"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *ttPath = nil;
+    void *ttHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"TextTools.dylib"]) {
+        ttPath = plugin[@"path"];
+        ttHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto dedupFn = (char *(*)(const char *))dlsym(ttHandle, "TextRemoveDuplicateLines");
+    auto joinFn = (char *(*)(const char *))dlsym(ttHandle, "TextJoinLines");
+    auto wrapFn = (char *(*)(const char *, long long))dlsym(ttHandle, "TextWrapLines");
+    auto slugFn = (char *(*)(const char *))dlsym(ttHandle, "TextSlugify");
+    auto snakeFn = (char *(*)(const char *))dlsym(ttHandle, "TextToSnakeCase");
+    auto camelFn = (char *(*)(const char *))dlsym(ttHandle, "TextToCamelCase");
+    auto pascalFn = (char *(*)(const char *))dlsym(ttHandle, "TextToPascalCase");
+    auto call1 = [&](char *(*fn)(const char *), const char *in) {
+      if (!fn) return std::string();
+      char *raw = fn(in);
+      std::string out = raw ? raw : "";
+      if (raw) free(raw);
+      return out;
+    };
+    BOOL coreOk = NO;
+    if (dedupFn && joinFn && wrapFn && slugFn && snakeFn && camelFn && pascalFn) {
+      char *rawW = wrapFn("the quick brown fox jumps\n\nnext para here\n", 10);
+      std::string wrapped = rawW ? rawW : "";
+      if (rawW) free(rawW);
+      coreOk =
+          call1(dedupFn, "a\nb\na\nc\nb\n") == "a\nb\nc\n" &&
+          call1(joinFn, " one \n two\n\nthree \n") == "one two three\n" &&
+          wrapped == "the quick\nbrown fox\njumps\n\nnext para\nhere\n" &&
+          call1(slugFn, "Héllo Wörld! Größe & Übung") ==
+              "hello-woerld-groesse-uebung" &&
+          call1(snakeFn, "myURLValue_now") == "my_url_value_now" &&
+          call1(camelFn, "myURLValue_now") == "myUrlValueNow" &&
+          call1(pascalFn, "my_url_value") == "MyUrlValue";
+    }
+    auto invokeTT = [&](NSString *funcName) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : ttPath ?: @"", @"funcName" : funcName};
+      [d pluginFunctionChosen:item];
+    };
+    invokeTT(@"Remove Duplicate Lines");
+    BOOL dedupOk = StringOfView(ed) == "x\ny\n";
+    [ed message:SCI_SETTEXT wParam:0 lParam:(sptr_t)"Héllo Wörld"];
+    invokeTT(@"Slugify");
+    BOOL slugOk = StringOfView(ed) == "hello-woerld";
+    if (!coreOk) {
+      char *rawW2 = wrapFn ? wrapFn("the quick brown fox jumps\n\nnext para here\n", 10) : nullptr;
+      std::string wrappedDbg = rawW2 ? rawW2 : "";
+      if (rawW2) free(rawW2);
+      std::fprintf(stderr, "TEXTTOOLSTEST dedup=[%s] join=[%s] wrap10=[%s]\n",
+                   call1(dedupFn, "a\nb\na\nc\nb\n").c_str(),
+                   call1(joinFn, " one \n two\n\nthree \n").c_str(),
+                   wrappedDbg.c_str());
+      std::fprintf(stderr, "TEXTTOOLSTEST slug=[%s] snake=[%s] camel=[%s] pascal=[%s]\n",
+                   call1(slugFn, "Héllo Wörld! Größe & Übung").c_str(),
+                   call1(snakeFn, "myURLValue_now").c_str(),
+                   call1(camelFn, "myURLValue_now").c_str(),
+                   call1(pascalFn, "my_url_value").c_str());
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = ttPath.length > 0 && coreOk && dedupOk && slugOk;
+    std::printf("TEXTTOOLSTEST loaded=%d core=%d dedup=%d slug=%d ok=%d\n",
+                ttPath.length ? 1 : 0, coreOk ? 1 : 0, dedupOk ? 1 : 0,
+                slugOk ? 1 : 0, ok ? 1 : 0);
+    if (!ok)
+      std::fprintf(stderr, "TEXTTOOLSTEST editor result:\n%s\n",
+                   StringOfView(ed).c_str());
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25981,6 +26080,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--texttoolstest"]) {
+      return RunTextToolsPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--colorpickertest"]) {
       return RunColorPickerPluginTest();

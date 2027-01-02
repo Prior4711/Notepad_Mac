@@ -265,7 +265,12 @@ Save / Save As… write back to disk (modified files are marked `*`). **Color Pi
 macOS color panel and inserts the picked color into the editor as hex
 (#RRGGBB, with alpha as #RRGGBBAA), replacing the previously inserted
 value while dragging; the preview lists every hex/rgb()/hsl() color in the
-document with a swatch, and clicking a row jumps to the occurrence. The bundled **Compare** plugin
+document with a swatch, and clicking a row jumps to the occurrence. **Text Tools**
+(**Plugins → TextTools → …**) are small helpers for the selection (or whole
+document): Remove Duplicate Lines (first occurrence wins), Join Lines
+(single spaces, blank lines dropped), Wrap Lines (80) word-wraps paragraphs,
+Slugify (transliterates accents such as ä→ae, ß→ss; collapses to a
+`-`-separated slug), and snake_case / camelCase / PascalCase converters. The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added
