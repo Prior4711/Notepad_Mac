@@ -139,7 +139,7 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
   `.dylib`-Bundles in den Plugins-Ordner legen; die Funktionen jedes Plugins
   erscheinen gruppiert unter **Plugins → <Plugin>** — etwa die Compare-Schalter
   **Ignore Case**/**Ignore Whitespace**/**Ignore Empty Lines** unter
-  **Plugins → Compare**; mitgelieferte Plugins: Compare, PrettyXML, JSONTools, MarkdownPreview, CsvViewer, SqlFormatter, HexViewer, ColorPicker, TextTools, TodoScanner, HtmlPreview, Generators, RegexTester, ImagePreview).
+  **Plugins → Compare**; mitgelieferte Plugins: Compare, PrettyXML, JSONTools, MarkdownPreview, CsvViewer, SqlFormatter, HexViewer, ColorPicker, TextTools, TodoScanner, HtmlPreview, Generators, RegexTester, ImagePreview, Outline).
   Windows-DLL-Plugins müssen für macOS neu gebaut werden.
 - **Werkzeuge:** Debugger (DAP: `lldb-dap`, `debugpy`), Task-Runner (`tasks.json`),
   Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,

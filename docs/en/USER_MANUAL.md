@@ -285,7 +285,10 @@ newline are available, and pattern errors are shown inline. **Image Preview**
 (**Plugins → ImagePreview → Toggle Image Preview**) shows the focused
 editor's image file in its own window (zoom Fit/50 %/100 %/200 %, scrollable)
 with a live follow of file switches and edits; **Open Image…** previews any
-file (PNG/JPEG/GIF/TIFF/WebP/SVG). **TODO Scanner**
+file (PNG/JPEG/GIF/TIFF/WebP/SVG). **Outline** (**Plugins → Outline → Toggle Outline**)
+lists the focused editor's headings (Markdown ATX/Setext outside fenced code,
+plus HTML `<h1>`–`<h6>`) with level and line; it rescans live while open and
+clicking a row jumps to the heading. **TODO Scanner**
 (**Plugins → TodoScanner → Scan for TODOs**) lists TODO/FIXME/HACK/XXX markers
 across all open editors (tag, file, line, text), rescans live while open,
 and clicking a row jumps to the occurrence. **HTML Preview**
@@ -306,7 +309,10 @@ newline are available, and pattern errors are shown inline. **Image Preview**
 (**Plugins → ImagePreview → Toggle Image Preview**) shows the focused
 editor's image file in its own window (zoom Fit/50 %/100 %/200 %, scrollable)
 with a live follow of file switches and edits; **Open Image…** previews any
-file (PNG/JPEG/GIF/TIFF/WebP/SVG). **Text Tools**
+file (PNG/JPEG/GIF/TIFF/WebP/SVG). **Outline** (**Plugins → Outline → Toggle Outline**)
+lists the focused editor's headings (Markdown ATX/Setext outside fenced code,
+plus HTML `<h1>`–`<h6>`) with level and line; it rescans live while open and
+clicking a row jumps to the heading. **Text Tools**
 (**Plugins → TextTools → …**) are small helpers for the selection (or whole
 document): Remove Duplicate Lines (first occurrence wins), Join Lines
 (single spaces, blank lines dropped), Wrap Lines (80) word-wraps paragraphs,

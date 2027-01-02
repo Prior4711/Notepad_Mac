@@ -139,6 +139,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--generatorstest` | Bundled Generators plugin: loads `Generators.dylib`, checks the exported cores (UUID v4 format/version/variant, password length+charset per options, exact lorem word count, hex length/charset), verifies Insert UUID into the editor, and toggles the window headlessly |
 | `--regexviewertest` | Bundled Regex Tester plugin: loads `RegexTester.dylib`, checks the exported `RegexTestMatches` core exactly (ranges, capture groups, case-insensitive flag, invalid pattern → NULL + `RegexLastError`), and toggles the tester window headlessly |
 | `--imagepreviewtest` | Bundled Image Preview plugin: loads `ImagePreview.dylib`, checks the exported helpers (`ImageProbe` magic-byte/extension formats, `ImageDimensions` PNG/GIF/JPEG sizes and failure case), and toggles the preview window headlessly |
+| `--outlinetest` | Bundled Outline plugin: loads `Outline.dylib`, checks the exported `OutlineScanText` core exactly (ATX, Setext, HTML headings, fenced-code exclusion, tag stripping), verifies host `NPPM_GETCURRENTEDITORINDEX`, and toggles the window headlessly |
 | `--compareplugintest` | Bundled Compare plugin: loads `Compare.dylib`, checks menu registration and the exact unified-diff core output for two files and for three files (each vs. the first) |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |

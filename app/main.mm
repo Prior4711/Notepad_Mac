@@ -12683,6 +12683,15 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
         if (l > 0) [ed message:SCI_GOTOLINE wParam:(uptr_t)(l - 1) lParam:0];
         return 1;
       }
+      case NPPM_GETCURRENTEDITORINDEX: {
+        ScintillaView *ed = [self focusedEditor];
+        if (!ed) return -1;
+        NSMutableArray<ScintillaView *> *all =
+            [NSMutableArray arrayWithArray:self.leftEditors ?: @[]];
+        [all addObjectsFromArray:self.rightEditors ?: @[]];
+        NSUInteger idx = [all indexOfObject:ed];
+        return idx == NSNotFound ? -1 : (sptr_t)idx;
+      }
       case NPPM_GETOPENFILENAMES: {
         NSMutableArray<NSString *> *paths = [NSMutableArray array];
         for (ScintillaView *ed in self.leftEditors ?: @[])
@@ -24096,6 +24105,81 @@ static int RunImagePreviewPluginTest(void) {
   }
 }
 
+static int RunOutlinePluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@"# Title\n\n## Section One\n"
+                                           @"text\n```\n# not a heading\n```\n"
+                                           @"Sub Heading\n-----------\n"
+                                           @"<h3>Html <em>Head</em></h3>\n"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *outlinePath = nil;
+    void *outlineHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"Outline.dylib"]) {
+        outlinePath = plugin[@"path"];
+        outlineHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto scan = (char *(*)(const char *))dlsym(outlineHandle, "OutlineScanText");
+    BOOL coreOk = NO;
+    if (scan) {
+      char *raw = scan("# Title\n\n## Section One\ntext\n```\n"
+                       "# not a heading\n```\nSub Heading\n-----------\n"
+                       "<h3>Html <em>Head</em></h3>\n");
+      NSString *out = raw ? [NSString stringWithUTF8String:raw] : nil;
+      if (raw) free(raw);
+      coreOk = [out isEqualToString:@"1\t1\tTitle\n"
+                                  @"3\t2\tSection One\n"
+                                  @"8\t2\tSub Heading\n"
+                                  @"10\t3\tHtml Head\n"];
+    }
+    sptr_t curIdx = [d pluginSendMessage:NULL
+                                     msg:NPPM_GETCURRENTEDITORINDEX
+                                     w:0
+                                     l:0];
+    BOOL indexOk = curIdx == 0;
+    BOOL toggleOk = NO;
+    if (outlinePath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject =
+          @{@"path" : outlinePath, @"funcName" : @"Toggle Outline"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = outlinePath.length > 0 && coreOk && indexOk && toggleOk;
+    std::printf("OUTLINETEST loaded=%d core=%d index=%d toggle=%d ok=%d\n",
+                outlinePath.length ? 1 : 0, coreOk ? 1 : 0, indexOk ? 1 : 0,
+                toggleOk ? 1 : 0, ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -26564,6 +26648,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--outlinetest"]) {
+      return RunOutlinePluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--imagepreviewtest"]) {
       return RunImagePreviewPluginTest();
