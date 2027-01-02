@@ -248,7 +248,11 @@ offending character is selected. Number/string tokens are preserved
 verbatim. **Markdown Preview** (**Plugins → MarkdownPreview → Toggle Preview**)
 shows the focused editor's Markdown rendered in its own window and updates
 live while you type (relative images resolve against the file's folder;
-raw HTML is escaped, and scroll position is not synced with the editor). The bundled **Compare** plugin
+raw HTML is escaped, and scroll position is not synced with the editor). **CSV Viewer**
+(**Plugins → CsvViewer → Toggle Table View**) shows the focused editor's CSV/TSV as a grid
+(first row = column headers) and updates live while typing; **Align Columns** pads the
+document/selection to a plain-text table. The delimiter (comma, semicolon, tab, pipe) is
+auto-detected, and quoted fields (with doubled quotes) are handled. The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added

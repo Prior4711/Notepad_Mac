@@ -256,7 +256,10 @@ Selektion (oder im ganzen Dokument); Validierungsfehler werden mit Zeile:Spalte 
 das fehlerhafte Zeichen wird markiert. Zahlen-/String-Tokens bleiben unverändert erhalten. **Markdown Preview**
 (**Plugins → MarkdownPreview → Toggle Preview**) zeigt das gerenderte Markdown des fokussierten Editors in einem eigenen Fenster
 und aktualisiert live beim Tippen (relative Bilder lösen über den Dateiordner auf; rohes HTML wird escaped, die Scrollposition
-wird nicht mit dem Editor synchronisiert).
+wird nicht mit dem Editor synchronisiert). **CSV Viewer** (**Plugins → CsvViewer → Toggle Table View**)
+zeigt die CSV/TSV-Daten des fokussierten Editors als Raster (erste Zeile = Spaltenköpfe) und aktualisiert live beim Tippen;
+**Align Columns** richtet das Dokument/die Selektion als Texttabelle aus. Der Trenner (Komma, Semikolon, Tab, Pipe) wird
+erkannt, zitierte Felder (mit verdoppelten Anführungszeichen) werden unterstützt.
 Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

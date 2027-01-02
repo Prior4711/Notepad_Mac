@@ -23201,6 +23201,79 @@ static int RunMarkdownPreviewPluginTest(void) {
   }
 }
 
+static int RunCsvViewerPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@"a,bb\nccc,d\n"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *csvPath = nil;
+    void *csvHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"CsvViewer.dylib"]) {
+        csvPath = plugin[@"path"];
+        csvHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto parse = (char *(*)(const char *))dlsym(csvHandle, "CsvPreviewText");
+    BOOL coreOk = NO;
+    if (parse) {
+      char *raw1 = parse("name;note\n\"a;b\";\"say \"\"hi\"\"\"\n");
+      NSString *semi = raw1 ? [NSString stringWithUTF8String:raw1] : nil;
+      if (raw1) free(raw1);
+      char *raw2 = parse("a,b\n1,2\n");
+      NSString *comma = raw2 ? [NSString stringWithUTF8String:raw2] : nil;
+      if (raw2) free(raw2);
+      coreOk = [semi isEqualToString:@"name\tnote\na;b\tsay \"hi\""] &&
+               [comma isEqualToString:@"a\tb\n1\t2"];
+    }
+    auto invokeCsv = [&](NSString *funcName) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : csvPath ?: @"", @"funcName" : funcName};
+      [d pluginFunctionChosen:item];
+    };
+    invokeCsv(@"Align Columns");
+    BOOL alignOk = StringOfView(ed) == "a    bb\nccc  d\n";
+    BOOL toggleOk = NO;
+    if (csvPath.length) {
+      invokeCsv(@"Toggle Table View");
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      invokeCsv(@"Toggle Table View");  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = csvPath.length > 0 && coreOk && alignOk && toggleOk;
+    std::printf("CSVVIEWERTEST loaded=%d core=%d align=%d toggle=%d ok=%d\n",
+                csvPath.length ? 1 : 0, coreOk ? 1 : 0, alignOk ? 1 : 0,
+                toggleOk ? 1 : 0, ok ? 1 : 0);
+    if (!ok)
+      std::fprintf(stderr, "CSVVIEWERTEST aligned result:\n%s\n",
+                   StringOfView(ed).c_str());
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25669,6 +25742,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--csvviewertest"]) {
+      return RunCsvViewerPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--markdownpreviewtest"]) {
       return RunMarkdownPreviewPluginTest();

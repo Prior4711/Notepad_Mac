@@ -130,6 +130,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--prettyxmltest` | Mitgeliefertes Pretty-XML-Plugin: lädt `PrettyXML.dylib` aus dem App-Bundle, führt Pretty XML und Compact XML auf unordentlichem XML aus und vergleicht die exakte Ausgabe |
 | `--jsontooltest` | Mitgeliefertes JSON-Tools-Plugin: lädt `JSONTools.dylib`, prüft die exakte Ausgabe von Format/Minify/Sort Keys und dass Validate gültiges und ungültiges JSON unverändert lässt |
 | `--markdownpreviewtest` | Mitgeliefertes Markdown-Preview-Plugin: lädt `MarkdownPreview.dylib`, prüft die exportierte `MdPreviewHtml`-Konvertierung (Überschriften, Hervorhebung, Listen, Tabelle, Fenced Code, Zitat, Trennlinie; HTML escaped) und öffnet/schließt das Vorschaufenster kopflos |
+| `--csvviewertest` | Mitgeliefertes CSV-Viewer-Plugin: lädt `CsvViewer.dylib`, prüft den exportierten Parser `CsvPreviewText` (Semikolon-Erkennung, zitierte Felder/verdoppelte Quotes, Komma) und die exakte Align-Columns-Ausgabe und schaltet das Rasterfenster kopflos um |
 | `--compareplugintest` | Mitgeliefertes Compare-Plugin: lädt `Compare.dylib`, prüft die Menüregistrierung und die exakte Unified-Diff-Kernausgabe für zwei und für drei Dateien (jeweils gegen die erste) |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
