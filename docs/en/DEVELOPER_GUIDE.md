@@ -166,9 +166,8 @@ Compare plugin's `✓ Ignore Case` show correctly), renders an empty-named
 function as a separator inside the submenu, and invokes functions on the
 main thread. Menu paths are therefore
 **Plugins → <plugin> → <function>**, e.g. **Plugins → Compare → Ignore Case**. Windows DLL plugins cannot run — there is no Win32 emulation;
-the ABI mirrors the original plugin shapes for rebuilt bundles. The example
-plugin in `plugins/example/HelloPlugin.mm` is compiled by `build.sh` into
-`Contents/PlugIns/Hello.dylib`. `--plugintest` compiles a throwaway plugin
+the ABI mirrors the original plugin shapes for rebuilt bundles.
+`--plugintest` compiles a throwaway plugin
 at runtime and checks load/invoke/notify end-to-end. The bundled Pretty XML
 plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`) pretty-prints or compacts
 the current document with a small quote-aware XML tokenizer/tree renderer

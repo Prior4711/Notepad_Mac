@@ -168,9 +168,7 @@ Bundle-Datei ohne `.dylib` (`Compare.dylib` → **Compare**,
 eine Funktion mit leerem Namen als Trenner im Untermenü und ruft Funktionen
 auf dem Main-Thread auf. Menüpfade sind also
 **Plugins → <Plugin> → <Funktion>**, z. B. **Plugins → Compare → Ignore Case**. Windows-DLL-Plugins laufen nicht — keine Win32-Emulation;
-die ABI spiegelt die originalen Plugin-Formen für neu gebaute Bundles. Das
-Beispiel-Plugin in `plugins/example/HelloPlugin.mm` wird von `build.sh`
-nach `Contents/PlugIns/Hello.dylib` gebaut. `--plugintest` kompiliert ein
+die ABI spiegelt die originalen Plugin-Formen für neu gebaute Bundles. `--plugintest` kompiliert ein
 Wegwerf-Plugin zur Laufzeit und prüft Laden/Aufruf/Notification durchgängig.
 Das mitgelieferte Pretty-XML-Plugin (`plugins/prettyxml/PrettyXMLPlugin.cpp`)
 formatiert oder kompaktiert das aktuelle Dokument mit einem kleinen,

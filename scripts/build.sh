@@ -111,14 +111,8 @@ cp "$ROOT/app/Info.plist" "$APP/Contents/Info.plist"
 if [[ -f "$ICNS" ]]; then
   cp "$ICNS" "$APP/Contents/Resources/AppIcon.icns"
 fi
-# Bundled example plugin (Plugins > Hello) so the plugin system can be
-# tried out of the box; user plugins live in the plugins folder instead.
+# Bundled plugins; user plugins live in the plugins folder instead.
 mkdir -p "$APP/Contents/PlugIns"
-"$CXX" -std=c++17 -O2 -fobjc-arc -dynamiclib \
-  -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
-  "$ROOT/plugins/example/HelloPlugin.mm" \
-  -framework Cocoa \
-  -o "$APP/Contents/PlugIns/Hello.dylib"
 "$CXX" -std=c++17 -O2 -dynamiclib \
   -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
   "$ROOT/plugins/prettyxml/PrettyXMLPlugin.cpp" \

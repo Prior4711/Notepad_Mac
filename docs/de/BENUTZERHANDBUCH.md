@@ -246,9 +246,7 @@ Editor-Ereignisse gehen an `beNotified`. Die Compare-Schalter
 **Ignore Case**, **Ignore Whitespace** und **Ignore Empty Lines** sind
 Funktionen des Compare-Plugins in dessen Untermenü — keine eigenen Plugins.
 Windows-DLL-Plugins laufen unter macOS nicht und müssen neu gebaut werden.
-Ein lauffähiges Beispiel (**Plugins → Hello → Hello**, zeigt einen Begrüßungsdialog
-mit dem aktuellen Dateinamen) liegt der App bei, ebenso
-**Pretty XML** (**Plugins → PrettyXML → Pretty XML** rückt das aktuelle XML-Dokument
+**Pretty XML** liegt der App bei ( (**Plugins → PrettyXML → Pretty XML** rückt das aktuelle XML-Dokument
 ein; **Plugins → PrettyXML → Compact XML** entfernt die Einrückung wieder). Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

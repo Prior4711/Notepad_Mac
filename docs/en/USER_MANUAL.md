@@ -235,9 +235,8 @@ the bundle file without its `.dylib` extension (e.g. `Compare.dylib` →
 editor events are forwarded to `beNotified`. The Compare toggles
 **Ignore Case**, **Ignore Whitespace**, and **Ignore Empty Lines** are
 functions of the Compare plugin in its submenu — not separate plugins.
-Windows DLL plugins cannot run on macOS and must be rebuilt. A working
-example (**Plugins → Hello → Hello**, shows a greeting dialog with the current
-file name) is bundled with the app, as is **Pretty XML**
+Windows DLL plugins cannot run on macOS and must be rebuilt. **Pretty XML**
+is bundled with the app (
 (**Plugins → PrettyXML → Pretty XML** indents the current XML document;
 **Plugins → PrettyXML → Compact XML** removes the indentation). The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
