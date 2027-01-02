@@ -23927,6 +23927,93 @@ static int RunGeneratorsPluginTest(void) {
   }
 }
 
+static int RunRegexTesterPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@"mail a@b and c@d!"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *rxPath = nil;
+    void *rxHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"RegexTester.dylib"]) {
+        rxPath = plugin[@"path"];
+        rxHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto matchesFn = (char *(*)(const char *, const char *, long long))
+        dlsym(rxHandle, "RegexTestMatches");
+    auto lastErrorFn = (char *(*)(void))dlsym(rxHandle, "RegexLastError");
+    BOOL coreOk = NO;
+    if (matchesFn && lastErrorFn) {
+      auto take = [](char *raw) {
+        std::string out = raw ? raw : "";
+        if (raw) free(raw);
+        return out;
+      };
+      std::string groupsOut =
+          take(matchesFn("(\\w+)@(\\w+)", "mail a@b and c@d!", 0));
+      std::string expected =
+          "5-8\ta@b\x1f" "a\x1f" "b\n"
+          "13-16\tc@d\x1f" "c\x1f" "d\n";
+      std::string ciOut = take(matchesFn("HELLO", "say hello", 1));
+      BOOL ciOk = ciOut.rfind("4-9\thello\n", 0) == 0;
+      char *badRaw = matchesFn("[", "x", 0);
+      BOOL badOk = badRaw == nullptr;
+      char *errRaw = lastErrorFn();
+      std::string err = errRaw ? errRaw : "";
+      if (errRaw) free(errRaw);
+      badOk = badOk && !err.empty();
+      // A successful call clears the error again.
+      (void)take(matchesFn("x", "x", 0));
+      char *err2Raw = lastErrorFn();
+      std::string err2 = err2Raw ? err2Raw : "";
+      if (err2Raw) free(err2Raw);
+      coreOk = groupsOut == expected && ciOk && badOk && err2.empty();
+      if (!coreOk)
+        std::fprintf(stderr, "REGEXVIEWERTEST groups=[%s] ci=[%s] err=[%s]\n",
+                     groupsOut.c_str(), ciOut.c_str(), err.c_str());
+    }
+    BOOL toggleOk = NO;
+    if (rxPath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject =
+          @{@"path" : rxPath, @"funcName" : @"Toggle Regex Tester"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = rxPath.length > 0 && coreOk && toggleOk;
+    std::printf("REGEXVIEWERTEST loaded=%d core=%d toggle=%d ok=%d\n",
+                rxPath.length ? 1 : 0, coreOk ? 1 : 0, toggleOk ? 1 : 0,
+                ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -26395,6 +26482,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--regexviewertest"]) {
+      return RunRegexTesterPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--generatorstest"]) {
       return RunGeneratorsPluginTest();

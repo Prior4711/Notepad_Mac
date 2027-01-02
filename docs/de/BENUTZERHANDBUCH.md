@@ -274,14 +274,20 @@ rendert das HTML des fokussierten Editors in einem eigenen Fenster und aktualisi
 über den Dateiordner auf; JavaScript ist in der Vorschau deaktiviert). Fragmente ohne `<html>`-Tag erhalten eine minimale Seitenschale. **Generators** (**Plugins → Generators → Toggle Generators** / **Insert UUID**)
 erzeugt Zufallswerte (System-CSPRNG via `arc4random_buf`): UUID v4, Passwörter (Länge und Optionen Großbuchstaben/Ziffern/Symbole),
 Lorem ipsum (Wortanzahl) und Zufalls-Hex — **Insert** fügt das Ergebnis an der Einfügemarke ein und ersetzt die Selektion;
-**Insert UUID** fügt sofort eine frische UUID ein. **TODO Scanner** (**Plugins → TodoScanner → Scan for TODOs**)
+**Insert UUID** fügt sofort eine frische UUID ein. **Regex Tester** (**Plugins → RegexTester → Toggle Regex Tester**)
+probiert einen regulären ICU-Ausdruck gegen den Text des fokussierten Editors aus (Selektion oder Dokument, optional mit Live-Following)
+und listet jeden Treffer mit seinen Capture-Gruppen; Schalter für Case-insensitive, Multiline `^$` und Dot-matches-Newline sind vorhanden,
+Pattern-Fehler werden direkt angezeigt. **TODO Scanner** (**Plugins → TodoScanner → Scan for TODOs**)
 listet TODO-/FIXME-/HACK-/XXX-Marker über alle offenen Editoren (Tag, Datei, Zeile, Text), scannt bei offenem Fenster live neu,
 und ein Klick auf eine Zeile springt zur Fundstelle. **HTML Preview** (**Plugins → HtmlPreview → Toggle Preview**)
 rendert das HTML des fokussierten Editors in einem eigenen Fenster und aktualisiert live beim Tippen (relative CSS/Bilder lösen
 über den Dateiordner auf; JavaScript ist in der Vorschau deaktiviert). Fragmente ohne `<html>`-Tag erhalten eine minimale Seitenschale. **Generators** (**Plugins → Generators → Toggle Generators** / **Insert UUID**)
 erzeugt Zufallswerte (System-CSPRNG via `arc4random_buf`): UUID v4, Passwörter (Länge und Optionen Großbuchstaben/Ziffern/Symbole),
 Lorem ipsum (Wortanzahl) und Zufalls-Hex — **Insert** fügt das Ergebnis an der Einfügemarke ein und ersetzt die Selektion;
-**Insert UUID** fügt sofort eine frische UUID ein. **Text Tools** (**Plugins → TextTools → …**) sind kleine Helfer für die Selektion (oder das ganze Dokument): Remove Duplicate Lines (erste Fundstelle gewinnt), Join Lines (einfache Leerzeichen, Leerzeilen entfallen), Wrap Lines (80) bricht Absätze um, Slugify (transliteriert Akzente wie ä→ae, ß→ss; verdichtet zu einem `-`-Slug) sowie die Umwandler snake_case / camelCase / PascalCase.
+**Insert UUID** fügt sofort eine frische UUID ein. **Regex Tester** (**Plugins → RegexTester → Toggle Regex Tester**)
+probiert einen regulären ICU-Ausdruck gegen den Text des fokussierten Editors aus (Selektion oder Dokument, optional mit Live-Following)
+und listet jeden Treffer mit seinen Capture-Gruppen; Schalter für Case-insensitive, Multiline `^$` und Dot-matches-Newline sind vorhanden,
+Pattern-Fehler werden direkt angezeigt. **Text Tools** (**Plugins → TextTools → …**) sind kleine Helfer für die Selektion (oder das ganze Dokument): Remove Duplicate Lines (erste Fundstelle gewinnt), Join Lines (einfache Leerzeichen, Leerzeilen entfallen), Wrap Lines (80) bricht Absätze um, Slugify (transliteriert Akzente wie ä→ae, ß→ss; verdichtet zu einem `-`-Slug) sowie die Umwandler snake_case / camelCase / PascalCase.
 Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

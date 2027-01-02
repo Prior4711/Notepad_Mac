@@ -137,6 +137,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--todoscannertest` | Bundled TODO Scanner plugin: loads `TodoScanner.dylib`, checks the exported `TodoScanText` core (tags, word boundaries, line numbers) exactly, verifies host `NPPM_GOTOEDITOR` caret placement/out-of-range, and opens the scanner window headlessly |
 | `--htmlpreviewtest` | Bundled HTML Preview plugin: loads `HtmlPreview.dylib`, checks the exported `HtmlWrapPage` core (fragment wrapping with charset/body, complete-document passthrough) and toggles the preview window headlessly |
 | `--generatorstest` | Bundled Generators plugin: loads `Generators.dylib`, checks the exported cores (UUID v4 format/version/variant, password length+charset per options, exact lorem word count, hex length/charset), verifies Insert UUID into the editor, and toggles the window headlessly |
+| `--regexviewertest` | Bundled Regex Tester plugin: loads `RegexTester.dylib`, checks the exported `RegexTestMatches` core exactly (ranges, capture groups, case-insensitive flag, invalid pattern → NULL + `RegexLastError`), and toggles the tester window headlessly |
 | `--compareplugintest` | Bundled Compare plugin: loads `Compare.dylib`, checks menu registration and the exact unified-diff core output for two files and for three files (each vs. the first) |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |

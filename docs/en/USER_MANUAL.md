@@ -276,7 +276,12 @@ Fragments without an `<html>` tag get a minimal page shell. **Generators**
 random values (system CSPRNG via `arc4random_buf`): UUID v4, passwords
 (length and uppercase/digits/symbols options), lorem ipsum (word count),
 and random hex — **Insert** places the result at the caret, replacing the
-selection; **Insert UUID** inserts a fresh UUID immediately. **TODO Scanner**
+selection; **Insert UUID** inserts a fresh UUID immediately. **Regex Tester**
+(**Plugins → RegexTester → Toggle Regex Tester**) tries an ICU regular
+expression against the focused editor's text (selection or document,
+with optional live-following) and lists each match with its capture
+groups; flags for case-insensitivity, multiline `^$`, and dot-matches-
+newline are available, and pattern errors are shown inline. **TODO Scanner**
 (**Plugins → TodoScanner → Scan for TODOs**) lists TODO/FIXME/HACK/XXX markers
 across all open editors (tag, file, line, text), rescans live while open,
 and clicking a row jumps to the occurrence. **HTML Preview**
@@ -288,7 +293,12 @@ Fragments without an `<html>` tag get a minimal page shell. **Generators**
 random values (system CSPRNG via `arc4random_buf`): UUID v4, passwords
 (length and uppercase/digits/symbols options), lorem ipsum (word count),
 and random hex — **Insert** places the result at the caret, replacing the
-selection; **Insert UUID** inserts a fresh UUID immediately. **Text Tools**
+selection; **Insert UUID** inserts a fresh UUID immediately. **Regex Tester**
+(**Plugins → RegexTester → Toggle Regex Tester**) tries an ICU regular
+expression against the focused editor's text (selection or document,
+with optional live-following) and lists each match with its capture
+groups; flags for case-insensitivity, multiline `^$`, and dot-matches-
+newline are available, and pattern errors are shown inline. **Text Tools**
 (**Plugins → TextTools → …**) are small helpers for the selection (or whole
 document): Remove Duplicate Lines (first occurrence wins), Join Lines
 (single spaces, blank lines dropped), Wrap Lines (80) word-wraps paragraphs,
