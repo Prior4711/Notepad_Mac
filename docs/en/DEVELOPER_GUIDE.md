@@ -83,7 +83,7 @@ legacy `nextOpenGoesToLeftWithPreferred:` placement helper is retained
 only for explicit pane decisions/tests). `updatePaneVisibility`
 shows/hides the right pane and lays out the split. The former built-in
 Tools → Compare functions migrated to the bundled Compare plugin
-(**Plugins → Compare Open Files** compares live editor buffers via
+(**Plugins → Compare → Compare Open Files** compares live editor buffers via
 `NPPM_GETEDITORTEXT`/`NPPM_GETEDITORNAME`, with Ignore Case/Whitespace/
 Empty Lines toggles in the plugin); the internal compare state and its
 `validateMenuItem:` logic remain for compatibility but are no longer
@@ -158,9 +158,14 @@ addressed `ScintillaView` and answers NPPM_* host messages
 (`NPPM_GETCURRENTSCINTILLA`, `NPPM_GETNBOPENFILES`, `NPPM_GETFILENAME`,
 `NPPM_GETOPENFILENAMES`); editor notifications are forwarded via
 `notifyPlugins:` from `handleMacroNotification:`, plus synthetic
-`NPPN_FILEOPENED` when a file editor is created. Registered functions appear in a per-plugin submenu under **Plugins**
-(`menuWillOpen:` groups each plugin by its bundle name) and are invoked on
-the main thread. Windows DLL plugins cannot run — there is no Win32 emulation;
+`NPPN_FILEOPENED` when a file editor is created. Registered functions appear in a per-plugin submenu under **Plugins**:
+`menuWillOpen:` titles the submenu after the bundle file without `.dylib`
+(`Compare.dylib` → **Compare**, `PrettyXML.dylib` → **PrettyXML**), reads
+the live `_funcName` on each open (so plugin-side toggles such as the
+Compare plugin's `✓ Ignore Case` show correctly), renders an empty-named
+function as a separator inside the submenu, and invokes functions on the
+main thread. Menu paths are therefore
+**Plugins → <plugin> → <function>**, e.g. **Plugins → Compare → Ignore Case**. Windows DLL plugins cannot run — there is no Win32 emulation;
 the ABI mirrors the original plugin shapes for rebuilt bundles. The example
 plugin in `plugins/example/HelloPlugin.mm` is compiled by `build.sh` into
 `Contents/PlugIns/Hello.dylib`. `--plugintest` compiles a throwaway plugin

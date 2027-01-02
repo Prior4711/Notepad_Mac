@@ -85,7 +85,7 @@ Vergleich (der Legacy-Helfer `nextOpenGoesToLeftWithPreferred:` bleibt nur
 für explizite Bereichsentscheidungen/Tests erhalten). `updatePaneVisibility` blendet den
 rechten Bereich ein/aus und layoutet den Split. Die früheren eingebauten
 Werkzeuge→Compare-Funktionen sind ins mitgelieferte Compare-Plugin
-migriert (**Plugins → Compare Open Files** vergleicht live Editor-Puffer
+migriert (**Plugins → Compare → Compare Open Files** vergleicht live Editor-Puffer
 per `NPPM_GETEDITORTEXT`/`NPPM_GETEDITORNAME`, mit Schaltern für Ignore
 Case/Whitespace/Empty Lines im Plugin); der interne Compare-Zustand und
 seine `validateMenuItem:`-Logik bleiben zur Kompatibilität erhalten, sind
@@ -161,8 +161,13 @@ die adressierte `ScintillaView` und beantwortet NPPM_*-Host-Nachrichten
 `NPPM_GETOPENFILENAMES`); Editor-Notifications gehen über
 `notifyPlugins:` aus `handleMacroNotification:` weiter, plus synthetisches
 `NPPN_FILEOPENED` beim Erstellen eines Datei-Editors. Registrierte Funktionen erscheinen in einem eigenen Untermenü pro Plugin
-unter **Plugins** (`menuWillOpen:` gruppiert nach Bundle-Name) und laufen
-auf dem Main-Thread. Windows-DLL-Plugins laufen nicht — keine Win32-Emulation;
+unter **Plugins**: `menuWillOpen:` betitelt das Untermenü nach der
+Bundle-Datei ohne `.dylib` (`Compare.dylib` → **Compare**,
+`PrettyXML.dylib` → **PrettyXML**), liest bei jedem Öffnen den Live-`_funcName`
+(so erscheinen pluginseitige Schalter wie `✓ Ignore Case` korrekt), rendert
+eine Funktion mit leerem Namen als Trenner im Untermenü und ruft Funktionen
+auf dem Main-Thread auf. Menüpfade sind also
+**Plugins → <Plugin> → <Funktion>**, z. B. **Plugins → Compare → Ignore Case**. Windows-DLL-Plugins laufen nicht — keine Win32-Emulation;
 die ABI spiegelt die originalen Plugin-Formen für neu gebaute Bundles. Das
 Beispiel-Plugin in `plugins/example/HelloPlugin.mm` wird von `build.sh`
 nach `Contents/PlugIns/Hello.dylib` gebaut. `--plugintest` kompiliert ein

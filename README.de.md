@@ -136,7 +136,10 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
   (Lang-/Kurzform) und HEX ↔ RGB.
 - **Plugins:** natives Plugin-System mit Notepad++-kompatibler API
   (`setInfo`/`getFuncs`/`beNotified`, `sendMessage` für SCI_*/NPPM_*;
-  `.dylib`-Bundles in den Plugins-Ordner legen, Verwaltung im **Plugins**-Menü).
+  `.dylib`-Bundles in den Plugins-Ordner legen; die Funktionen jedes Plugins
+  erscheinen gruppiert unter **Plugins → <Plugin>** — etwa die Compare-Schalter
+  **Ignore Case**/**Ignore Whitespace**/**Ignore Empty Lines** unter
+  **Plugins → Compare**).
   Windows-DLL-Plugins müssen für macOS neu gebaut werden.
 - **Werkzeuge:** Debugger (DAP: `lldb-dap`, `debugpy`), Task-Runner (`tasks.json`),
   Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,

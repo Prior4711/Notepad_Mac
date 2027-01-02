@@ -130,8 +130,10 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
   (expanded/compressed) and HEX ↔ RGB.
 - **Plugins:** native plugin system with a Notepad++-compatible API
   (`setInfo`/`getFuncs`/`beNotified`, `sendMessage` for SCI_*/NPPM_*;
-  drop `.dylib` bundles into the plugins folder, manage them under the
-  **Plugins** menu). Windows DLL plugins must be rebuilt for macOS.
+  drop `.dylib` bundles into the plugins folder; each plugin's functions
+  appear grouped under **Plugins → <plugin>** — e.g. the bundled Compare
+  toggles **Ignore Case**/**Ignore Whitespace**/**Ignore Empty Lines** under
+  **Plugins → Compare**). Windows DLL plugins must be rebuilt for macOS.
 - **Tools:** debugger (DAP: `lldb-dap`, `debugpy`), task runner (`tasks.json`),
   syntax checks with squiggles, spell check, macros, function list, projects,
   folder as workspace, document map, clipboard history, character panel.

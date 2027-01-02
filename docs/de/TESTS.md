@@ -126,7 +126,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--spelltest` | Rechtschreibung |
 | `--macrotest <in> <out>` | Makro aufnehmen/abspielen |
 | `--macromenutest` | Gespeicherte Makros im Menü |
-| `--plugintest` | Plugin-System durchgängig: kompiliert ein Wegwerf-Plugin (`.dylib`), lädt es über den Plugin-Host, ruft seine Menüfunktion auf (Host-Roundtrip per `NPPM_GETFILENAME`) und prüft die `beNotified`-Weiterleitung |
+| `--plugintest` | Plugin-System durchgängig: kompiliert ein Wegwerf-Plugin (`.dylib`), lädt es über den Plugin-Host, prüft das gruppierte Untermenü **Plugins → TestPlugin → Hello**, ruft seine Menüfunktion auf (Host-Roundtrip per `NPPM_GETFILENAME`) und prüft die `beNotified`-Weiterleitung |
 | `--prettyxmltest` | Mitgeliefertes Pretty-XML-Plugin: lädt `PrettyXML.dylib` aus dem App-Bundle, führt Pretty XML und Compact XML auf unordentlichem XML aus und vergleicht die exakte Ausgabe |
 | `--compareplugintest` | Mitgeliefertes Compare-Plugin: lädt `Compare.dylib`, prüft die Menüregistrierung und die exakte Unified-Diff-Kernausgabe für zwei und für drei Dateien (jeweils gegen die erste) |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |

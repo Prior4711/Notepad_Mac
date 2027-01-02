@@ -125,7 +125,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--spelltest` | Spell check |
 | `--macrotest <in> <out>` | Record/play macro |
 | `--macromenutest` | Saved macros in menu |
-| `--plugintest` | Plugin system end-to-end: compiles a throwaway `.dylib` plugin, loads it via the plugin host, invokes its menu function (host `NPPM_GETFILENAME` round-trip) and checks `beNotified` forwarding |
+| `--plugintest` | Plugin system end-to-end: compiles a throwaway `.dylib`, loads it via the plugin host, checks the grouped **Plugins → TestPlugin → Hello** submenu, invokes its menu function (host `NPPM_GETFILENAME` round-trip) and checks `beNotified` forwarding |
 | `--prettyxmltest` | Bundled Pretty XML plugin: loads `PrettyXML.dylib` from the app bundle, runs Pretty XML and Compact XML on messy XML and compares the exact output |
 | `--compareplugintest` | Bundled Compare plugin: loads `Compare.dylib`, checks menu registration and the exact unified-diff core output for two files and for three files (each vs. the first) |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |

@@ -229,13 +229,17 @@ Notepad++-style API from `app/NppPlugin.h` (`setInfo`, `getFuncs`,
 `beNotified`, and host calls via `sendMessage` for SCI_* and NPPM_*
 messages). Drop them into `~/Library/Application Support/NppMac/plugins`
 (**Plugins → Open Plugins Folder…**) or the app bundle's `Contents/PlugIns`
-folder, then use **Plugins → Reload Plugins**. Registered plugin functions appear in a submenu named after the plugin
-(e.g. **Plugins → Compare**); editor events are forwarded to `beNotified`.
+folder, then use **Plugins → Reload Plugins**. Registered plugin functions appear in a per-plugin submenu named after
+the bundle file without its `.dylib` extension (e.g. `Compare.dylib` →
+**Plugins → Compare**, `PrettyXML.dylib` → **Plugins → PrettyXML**);
+editor events are forwarded to `beNotified`. The Compare toggles
+**Ignore Case**, **Ignore Whitespace**, and **Ignore Empty Lines** are
+functions of the Compare plugin in its submenu — not separate plugins.
 Windows DLL plugins cannot run on macOS and must be rebuilt. A working
 example (**Plugins → Hello → Hello**, shows a greeting dialog with the current
 file name) is bundled with the app, as is **Pretty XML**
-(**Plugins → Pretty XML** indents the current XML document; **Compact XML**
-removes the indentation). The bundled **Compare** plugin
+(**Plugins → PrettyXML → Pretty XML** indents the current XML document;
+**Plugins → PrettyXML → Compact XML** removes the indentation). The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added

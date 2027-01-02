@@ -239,13 +239,17 @@ Native Plugins sind Mach-O-Bundles (`.dylib`) mit der Notepad++-API aus
 `sendMessage` für SCI_*- und NPPM_*-Nachrichten). Sie gehören in
 `~/Library/Application Support/NppMac/plugins` (**Plugins → Plugins-Ordner
 öffnen…**) oder in den Ordner `Contents/PlugIns` des App-Bundles; danach
-**Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen erscheinen in einem nach dem Plugin
-benennten Untermenü (z. B. **Plugins → Compare**), Editor-Ereignisse gehen an `beNotified`.
+**Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen erscheinen in einem eigenen Untermenü
+nach dem Bundle-Dateinamen ohne `.dylib`-Endung (`Compare.dylib` →
+**Plugins → Compare**, `PrettyXML.dylib` → **Plugins → PrettyXML**),
+Editor-Ereignisse gehen an `beNotified`. Die Compare-Schalter
+**Ignore Case**, **Ignore Whitespace** und **Ignore Empty Lines** sind
+Funktionen des Compare-Plugins in dessen Untermenü — keine eigenen Plugins.
 Windows-DLL-Plugins laufen unter macOS nicht und müssen neu gebaut werden.
 Ein lauffähiges Beispiel (**Plugins → Hello → Hello**, zeigt einen Begrüßungsdialog
 mit dem aktuellen Dateinamen) liegt der App bei, ebenso
-**Pretty XML** (**Plugins → Pretty XML** rückt das aktuelle XML-Dokument
-ein; **Compact XML** entfernt die Einrückung wieder). Das mitgelieferte
+**Pretty XML** (**Plugins → PrettyXML → Pretty XML** rückt das aktuelle XML-Dokument
+ein; **Plugins → PrettyXML → Compact XML** entfernt die Einrückung wieder). Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster
 (Datei 1 links, Änderungsmarker in der mittleren Spalte, Datei 2 rechts;
