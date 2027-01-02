@@ -259,7 +259,10 @@ und aktualisiert live beim Tippen (relative Bilder lösen über den Dateiordner 
 wird nicht mit dem Editor synchronisiert). **CSV Viewer** (**Plugins → CsvViewer → Toggle Table View**)
 zeigt die CSV/TSV-Daten des fokussierten Editors als Raster (erste Zeile = Spaltenköpfe) und aktualisiert live beim Tippen;
 **Align Columns** richtet das Dokument/die Selektion als Texttabelle aus. Der Trenner (Komma, Semikolon, Tab, Pipe) wird
-erkannt, zitierte Felder (mit verdoppelten Anführungszeichen) werden unterstützt.
+erkannt, zitierte Felder (mit verdoppelten Anführungszeichen) werden unterstützt. **SQL Formatter**
+(**Plugins → SqlFormatter → Format SQL** / **Uppercase Keywords**) formatiert SQL klauselweise pro Zeile
+(SELECT/FROM/WHERE/JOIN/GROUP BY/ORDER BY/AND/OR/Subqueries/CASE) mit großgeschriebenen Schlüsselwörtern,
+auf Selektion oder ganzes Dokument; Strings, zitierte Bezeichner und Kommentare bleiben unverändert.
 Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

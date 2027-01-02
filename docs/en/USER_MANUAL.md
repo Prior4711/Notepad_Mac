@@ -252,7 +252,11 @@ raw HTML is escaped, and scroll position is not synced with the editor). **CSV V
 (**Plugins → CsvViewer → Toggle Table View**) shows the focused editor's CSV/TSV as a grid
 (first row = column headers) and updates live while typing; **Align Columns** pads the
 document/selection to a plain-text table. The delimiter (comma, semicolon, tab, pipe) is
-auto-detected, and quoted fields (with doubled quotes) are handled. The bundled **Compare** plugin
+auto-detected, and quoted fields (with doubled quotes) are handled. **SQL Formatter**
+(**Plugins → SqlFormatter → Format SQL** / **Uppercase Keywords**) lays SQL out
+clause-per-line (SELECT/FROM/WHERE/JOIN/GROUP BY/ORDER BY/AND/OR/subqueries/CASE)
+with keywords uppercased, working on the selection or whole document; strings,
+quoted identifiers, and comments are left untouched. The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added

@@ -130,6 +130,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--jsontooltest` | Bundled JSON Tools plugin: loads `JSONTools.dylib`, checks exact Format/Minify/Sort-Keys output and that Validate leaves valid and invalid JSON untouched |
 | `--markdownpreviewtest` | Bundled Markdown Preview plugin: loads `MarkdownPreview.dylib`, checks the exported `MdPreviewHtml` conversion (headings, emphasis, lists, table, fenced code, blockquote, hr; HTML escaped) and opens/closes the preview window headlessly |
 | `--csvviewertest` | Bundled CSV Viewer plugin: loads `CsvViewer.dylib`, checks the exported `CsvPreviewText` parser (semicolon detection, quoted fields/doubled quotes, comma) and exact Align Columns output, and toggles the grid window headlessly |
+| `--sqlformatertest` | Bundled SQL Formatter plugin: loads `SqlFormatter.dylib`, checks exact Format SQL output (clauses, AND continuation, qualified names, string literal) and Uppercase Keywords preserving strings/comments, via the editor and the exported cores |
 | `--compareplugintest` | Bundled Compare plugin: loads `Compare.dylib`, checks menu registration and the exact unified-diff core output for two files and for three files (each vs. the first) |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |

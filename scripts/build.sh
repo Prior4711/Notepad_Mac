@@ -132,6 +132,10 @@ mkdir -p "$APP/Contents/PlugIns"
   "$ROOT/plugins/csv/CsvViewerPlugin.mm" \
   -framework Cocoa \
   -o "$APP/Contents/PlugIns/CsvViewer.dylib"
+"$CXX" -std=c++17 -O2 -dynamiclib \
+  -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
+  "$ROOT/plugins/sql/SqlFormatterPlugin.mm" \
+  -o "$APP/Contents/PlugIns/SqlFormatter.dylib"
 "$CXX" -std=c++17 -O2 -fobjc-arc -dynamiclib \
   -I"$ROOT/app" -mmacosx-version-min=12.0 -arch "$ARCH" \
   "$ROOT/plugins/compare/ComparePlugin.mm" \

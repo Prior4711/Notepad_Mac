@@ -23274,6 +23274,91 @@ static int RunCsvViewerPluginTest(void) {
   }
 }
 
+static int RunSqlFormatterPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:
+                                       @"select t.id,name from users t "
+                                       @"where age>30 and t.city='New York' "
+                                       @"order by name;"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *sqlPath = nil;
+    void *sqlHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"SqlFormatter.dylib"]) {
+        sqlPath = plugin[@"path"];
+        sqlHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto format = (char *(*)(const char *))dlsym(sqlHandle, "SqlFormatText");
+    auto upper = (char *(*)(const char *))dlsym(sqlHandle,
+                                                "SqlUppercaseKeywords");
+    BOOL coreOk = NO;
+    if (format && upper) {
+      char *rawF = format("select t.id,name from users t where age>30 "
+                          "and t.city='New York' order by name;");
+      NSString *formatted = rawF ? [NSString stringWithUTF8String:rawF] : nil;
+      if (rawF) free(rawF);
+      NSString *expected =
+          @"SELECT t.id, name\n"
+          @"FROM users t\n"
+          @"WHERE age > 30\n"
+          @"  AND t.city = 'New York'\n"
+          @"ORDER BY name;\n";
+      char *rawU = upper("select 'from x' /* where */ from t");
+      NSString *uppered = rawU ? [NSString stringWithUTF8String:rawU] : nil;
+      if (rawU) free(rawU);
+      coreOk = [formatted isEqualToString:expected] &&
+               [uppered isEqualToString:@"SELECT 'from x' /* where */ FROM t"];
+    }
+    auto invokeSql = [&](NSString *funcName) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : sqlPath ?: @"", @"funcName" : funcName};
+      [d pluginFunctionChosen:item];
+    };
+    invokeSql(@"Format SQL");
+    BOOL formatOk = StringOfView(ed) ==
+        "SELECT t.id, name\n"
+        "FROM users t\n"
+        "WHERE age > 30\n"
+        "  AND t.city = 'New York'\n"
+        "ORDER BY name;\n";
+    [ed message:SCI_SETTEXT wParam:0 lParam:(sptr_t)"select a from t"];
+    invokeSql(@"Uppercase Keywords");
+    BOOL upperOk = StringOfView(ed) == "SELECT a FROM t";
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = sqlPath.length > 0 && coreOk && formatOk && upperOk;
+    std::printf("SQLFORMATTERTEST loaded=%d core=%d format=%d upper=%d ok=%d\n",
+                sqlPath.length ? 1 : 0, coreOk ? 1 : 0, formatOk ? 1 : 0,
+                upperOk ? 1 : 0, ok ? 1 : 0);
+    if (!ok)
+      std::fprintf(stderr, "SQLFORMATTERTEST editor result:\n%s\n",
+                   StringOfView(ed).c_str());
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25742,6 +25827,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--sqlformatertest"]) {
+      return RunSqlFormatterPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--csvviewertest"]) {
       return RunCsvViewerPluginTest();
