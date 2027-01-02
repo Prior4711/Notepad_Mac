@@ -281,7 +281,11 @@ selection; **Insert UUID** inserts a fresh UUID immediately. **Regex Tester**
 expression against the focused editor's text (selection or document,
 with optional live-following) and lists each match with its capture
 groups; flags for case-insensitivity, multiline `^$`, and dot-matches-
-newline are available, and pattern errors are shown inline. **TODO Scanner**
+newline are available, and pattern errors are shown inline. **Image Preview**
+(**Plugins → ImagePreview → Toggle Image Preview**) shows the focused
+editor's image file in its own window (zoom Fit/50 %/100 %/200 %, scrollable)
+with a live follow of file switches and edits; **Open Image…** previews any
+file (PNG/JPEG/GIF/TIFF/WebP/SVG). **TODO Scanner**
 (**Plugins → TodoScanner → Scan for TODOs**) lists TODO/FIXME/HACK/XXX markers
 across all open editors (tag, file, line, text), rescans live while open,
 and clicking a row jumps to the occurrence. **HTML Preview**
@@ -298,7 +302,11 @@ selection; **Insert UUID** inserts a fresh UUID immediately. **Regex Tester**
 expression against the focused editor's text (selection or document,
 with optional live-following) and lists each match with its capture
 groups; flags for case-insensitivity, multiline `^$`, and dot-matches-
-newline are available, and pattern errors are shown inline. **Text Tools**
+newline are available, and pattern errors are shown inline. **Image Preview**
+(**Plugins → ImagePreview → Toggle Image Preview**) shows the focused
+editor's image file in its own window (zoom Fit/50 %/100 %/200 %, scrollable)
+with a live follow of file switches and edits; **Open Image…** previews any
+file (PNG/JPEG/GIF/TIFF/WebP/SVG). **Text Tools**
 (**Plugins → TextTools → …**) are small helpers for the selection (or whole
 document): Remove Duplicate Lines (first occurrence wins), Join Lines
 (single spaces, blank lines dropped), Wrap Lines (80) word-wraps paragraphs,

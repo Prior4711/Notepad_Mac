@@ -24014,6 +24014,88 @@ static int RunRegexTesterPluginTest(void) {
   }
 }
 
+static int RunImagePreviewPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@""
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *imgPath = nil;
+    void *imgHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"ImagePreview.dylib"]) {
+        imgPath = plugin[@"path"];
+        imgHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto probe = (int (*)(const unsigned char *, long long, const char *))
+        dlsym(imgHandle, "ImageProbe");
+    auto dims = (int (*)(const unsigned char *, long long, int *, int *))
+        dlsym(imgHandle, "ImageDimensions");
+    BOOL coreOk = NO;
+    if (probe && dims) {
+      unsigned char png[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n',
+                             0, 0, 0, 13, 'I', 'H', 'D', 'R',
+                             0, 0, 2, 0x80,   // 640
+                             0, 0, 1, 0xE0};  // 480
+      unsigned char gif[] = {'G', 'I', 'F', '8', '9', 'a',
+                             0x40, 0x01,        // 320 LE
+                             0xC8, 0x00};       // 200 LE
+      unsigned char jpg[] = {0xFF, 0xD8, 0xFF, 0xC0, 0x00, 0x11, 0x08,
+                             0x00, 0xC8, 0x01, 0x2C, 0x03};
+      unsigned char txt[] = {'h', 'e', 'l', 'l', 'o'};
+      int w = 0, h = 0;
+      BOOL pngOk = probe(png, sizeof(png), nullptr) == 1 &&
+                   dims(png, sizeof(png), &w, &h) == 1 && w == 640 && h == 480;
+      BOOL gifOk = probe(gif, sizeof(gif), nullptr) == 3 &&
+                   dims(gif, sizeof(gif), &w, &h) == 1 && w == 320 && h == 200;
+      BOOL jpgOk = probe(jpg, sizeof(jpg), nullptr) == 2 &&
+                   dims(jpg, sizeof(jpg), &w, &h) == 1 && w == 300 && h == 200;
+      BOOL extOk = probe(txt, sizeof(txt), "photo.JPG") == 2 &&
+                   probe(txt, sizeof(txt), "notes.txt") == 0 &&
+                   dims(txt, sizeof(txt), &w, &h) == 0;
+      coreOk = pngOk && gifOk && jpgOk && extOk;
+    }
+    BOOL toggleOk = NO;
+    if (imgPath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject =
+          @{@"path" : imgPath, @"funcName" : @"Toggle Image Preview"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = imgPath.length > 0 && coreOk && toggleOk;
+    std::printf("IMAGEPREVIEWTEST loaded=%d core=%d toggle=%d ok=%d\n",
+                imgPath.length ? 1 : 0, coreOk ? 1 : 0, toggleOk ? 1 : 0,
+                ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -26482,6 +26564,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--imagepreviewtest"]) {
+      return RunImagePreviewPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--regexviewertest"]) {
       return RunRegexTesterPluginTest();

@@ -139,6 +139,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--htmlpreviewtest` | Mitgeliefertes HTML-Preview-Plugin: lädt `HtmlPreview.dylib`, prüft den exportierten Kern `HtmlWrapPage` (Fragment-Wrapping mit Charset/Body, Durchreichen kompletter Dokumente) und schaltet das Vorschaufenster kopflos um |
 | `--generatorstest` | Mitgeliefertes Generators-Plugin: lädt `Generators.dylib`, prüft die exportierten Kerne (UUID-v4-Format/Version/Variante, Passwortlänge+Zeichensatz je Option, exakte Lorem-Wortanzahl, Hex-Länge/-Zeichensatz), verifiziert Insert UUID in den Editor und schaltet das Fenster kopflos um |
 | `--regexviewertest` | Mitgeliefertes Regex-Tester-Plugin: lädt `RegexTester.dylib`, prüft den exportierten Kern `RegexTestMatches` exakt (Bereiche, Capture-Gruppen, Case-insensitive-Flag, ungültiges Pattern → NULL + `RegexLastError`) und schaltet das Testerfenster kopflos um |
+| `--imagepreviewtest` | Mitgeliefertes Image-Preview-Plugin: lädt `ImagePreview.dylib`, prüft die exportierten Helfer (`ImageProbe` Magic-Bytes-/Endungsformate, `ImageDimensions` PNG-/GIF-/JPEG-Größen und Fehlerfall) und schaltet das Vorschaufenster kopflos um |
 | `--compareplugintest` | Mitgeliefertes Compare-Plugin: lädt `Compare.dylib`, prüft die Menüregistrierung und die exakte Unified-Diff-Kernausgabe für zwei und für drei Dateien (jeweils gegen die erste) |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
