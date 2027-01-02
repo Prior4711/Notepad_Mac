@@ -2,6 +2,7 @@
 
 ## Phase 5 – Version 0.5.0 (aktuell)
 - Version 0.5.0 in `Info.plist` (`CFBundleShortVersionString` 0.5.0, `CFBundleVersion` 5); Release-Tag `v0.5.0`, Pakete `Notepad++-0.5.0.zip/.dmg`.
+- Mitgeliefertes **HTML-Preview**-Plugin (`plugins/html/`): **Toggle Preview** unter **Plugins → HtmlPreview** rendert das HTML des fokussierten Editors in einem WKWebView (JavaScript deaktiviert, relative Ressourcen über den Dateiordner) mit entprellten Live-Updates; Fragmente erhalten eine minimale Seitenschale (`HtmlWrapPage`), geprüft per `--htmlpreviewtest`.
 - Mitgeliefertes **TODO-Scanner**-Plugin (`plugins/todo/`): **Scan for TODOs** unter **Plugins → TodoScanner** listet TODO-/FIXME-/HACK-/XXX-Marker über alle offenen Editoren (Tag, Datei, Zeile, Text) mit Live-Rescan bei offenem Fenster; ein Klick auf eine Zeile springt zur Fundstelle. Scan-Kern als `TodoScanText` exportiert, geprüft per `--todoscannertest`.
 - Plugin-API: Host-Call `NPPM_GOTOEDITOR` (kombinierter Editor-Index + 1-basierte Zeile; aktiviert den Tab und setzt die Einfügemarke dorthin) — genutzt vom Klick-zum-Springen des TODO-Scanners und für alle Plugins verfügbar.
 - Mitgelieferte Plugins werden jetzt beim Laden auch in `~/Library/Application Support/NppMac/plugins` installiert (aus dem Bundle kopiert, wenn fehlend/geändert, per Dateiname dedupliziert, sodass nichts doppelt geladen wird).

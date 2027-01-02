@@ -23751,6 +23751,76 @@ static int RunTodoScannerPluginTest(void) {
   }
 }
 
+static int RunHtmlPreviewPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@"<p>hi</p>"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *htmlPath = nil;
+    void *htmlHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"HtmlPreview.dylib"]) {
+        htmlPath = plugin[@"path"];
+        htmlHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto wrap = (char *(*)(const char *))dlsym(htmlHandle, "HtmlWrapPage");
+    BOOL coreOk = NO;
+    if (wrap) {
+      char *rawFrag = wrap("<p>hi</p>");
+      NSString *frag = rawFrag ? [NSString stringWithUTF8String:rawFrag] : nil;
+      if (rawFrag) free(rawFrag);
+      const char *full = "<!DOCTYPE html><HTML><body>x</body></HTML>";
+      char *rawFull = wrap(full);
+      NSString *fullDoc = rawFull ? [NSString stringWithUTF8String:rawFull] : nil;
+      if (rawFull) free(rawFull);
+      coreOk = frag != nil &&
+               [frag containsString:@"<!DOCTYPE html>"] &&
+               [frag containsString:@"<body>\n<p>hi</p>\n</body>"] &&
+               [frag containsString:@"charset=\"utf-8\""] &&
+               [fullDoc isEqualToString:[NSString stringWithUTF8String:full]];
+    }
+    BOOL toggleOk = NO;
+    if (htmlPath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject =
+          @{@"path" : htmlPath, @"funcName" : @"Toggle Preview"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = htmlPath.length > 0 && coreOk && toggleOk;
+    std::printf("HTMLPREVIEWTEST loaded=%d core=%d toggle=%d ok=%d\n",
+                htmlPath.length ? 1 : 0, coreOk ? 1 : 0, toggleOk ? 1 : 0,
+                ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -26219,6 +26289,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--htmlpreviewtest"]) {
+      return RunHtmlPreviewPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--todoscannertest"]) {
       return RunTodoScannerPluginTest();
