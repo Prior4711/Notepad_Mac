@@ -11823,9 +11823,15 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
     return;
   }
   if (menu == self.pluginsMenu) {
+    // Build submenu per plugin: each plugin's functions appear under its own
+    // menu. For built-in plugins, the name comes from bundle name (e.g. Compare).
     [menu removeAllItems];
     BOOL anyFuncs = NO;
     for (NSDictionary *plugin in self.loadedPlugins) {
+      NSString *pluginPath = plugin[@"path"];
+      NSString *pluginName =
+          [[pluginPath lastPathComponent] stringByDeletingPathExtension] ?: @"Plugin";
+      NSMenu *pluginMenu = [[NSMenu alloc] init];
       id itemsValue = plugin[@"itemsPtr"];
       void *itemsPtr = [itemsValue isKindOfClass:[NSValue class]] ? [itemsValue pointerValue] : NULL;
       for (NSDictionary *f in plugin[@"funcs"]) {
@@ -11839,19 +11845,26 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
           if (live) name = live;
         }
         if (!name.length) {
-          // Empty-named plugin function = separator in the Plugins menu.
-          [menu addItem:[NSMenuItem separatorItem]];
+          // Empty-named plugin function = separator inside its submenu.
+          [pluginMenu addItem:[NSMenuItem separatorItem]];
           continue;
         }
         NSMenuItem *it = [self menuItemWithTitle:name
                                           action:@selector(pluginFunctionChosen:)
                                  keyEquivalent:@""
                                         target:self];
-        it.representedObject = @{@"path" : plugin[@"path"],
+        it.representedObject = @{@"path" : pluginPath,
                                   @"funcName" : name,
                                   @"index" : @(funcIndex)};
-        [menu addItem:it];
+        [pluginMenu addItem:it];
         anyFuncs = YES;
+      }
+      if (pluginMenu.numberOfItems > 0) {
+        NSMenuItem *pluginItem = [[NSMenuItem alloc] initWithTitle:pluginName
+                                                            action:NULL
+                                                     keyEquivalent:@""];
+        pluginItem.submenu = pluginMenu;
+        [menu addItem:pluginItem];
       }
     }
     if (!anyFuncs) {
@@ -23076,10 +23089,20 @@ extern "C" void beNotified(NppNotification *n) {
                                    initialText:nil
                                          label:@"hello.py"];
     d.leftEditor = ed;
+    [d buildMenus];
     [d loadPlugins];
     BOOL loadedOk = d.loadedPlugins.count == 1 &&
                     [d.loadedPlugins[0][@"funcs"] count] == 1 &&
                     [d.loadedPlugins[0][@"funcs"][0][@"name"] isEqualToString:@"Hello"];
+    [d menuWillOpen:d.pluginsMenu];
+    BOOL groupOk = NO;
+    for (NSMenuItem *root in d.pluginsMenu.itemArray) {
+      // Submenu is titled after the bundle file (TestPlugin.dylib here;
+      // Compare.dylib -> "Compare" in the real app).
+      if (![root.title isEqualToString:@"TestPlugin"] || !root.submenu) continue;
+      for (NSMenuItem *it in root.submenu.itemArray)
+        if (it.action == @selector(pluginFunctionChosen:)) groupOk = YES;
+    }
     BOOL invokedOk = NO, notifiedOk = NO;
     if (loadedOk) {
       NSMenuItem *item = [[NSMenuItem alloc] init];
@@ -23096,10 +23119,10 @@ extern "C" void beNotified(NppNotification *n) {
     [d unloadAllPlugins];
     gPluginsDirOverride = savedOverride;
     [fm removeItemAtPath:base error:nil];
-    BOOL ok = compiled && loadedOk && invokedOk && notifiedOk;
-    std::printf("PLUGINTEST compiled=%d loaded=%d invoked=%d notified=%d ok=%d\n",
-                compiled ? 1 : 0, loadedOk ? 1 : 0, invokedOk ? 1 : 0,
-                notifiedOk ? 1 : 0, ok ? 1 : 0);
+    BOOL ok = compiled && loadedOk && groupOk && invokedOk && notifiedOk;
+    std::printf("PLUGINTEST compiled=%d loaded=%d grouped=%d invoked=%d notified=%d ok=%d\n",
+                compiled ? 1 : 0, loadedOk ? 1 : 0, groupOk ? 1 : 0,
+                invokedOk ? 1 : 0, notifiedOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

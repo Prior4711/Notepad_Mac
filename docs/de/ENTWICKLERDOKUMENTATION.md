@@ -160,9 +160,9 @@ die adressierte `ScintillaView` und beantwortet NPPM_*-Host-Nachrichten
 (`NPPM_GETCURRENTSCINTILLA`, `NPPM_GETNBOPENFILES`, `NPPM_GETFILENAME`,
 `NPPM_GETOPENFILENAMES`); Editor-Notifications gehen über
 `notifyPlugins:` aus `handleMacroNotification:` weiter, plus synthetisches
-`NPPN_FILEOPENED` beim Erstellen eines Datei-Editors. Registrierte
-Funktionen erscheinen im **Plugins**-Menü (`menuWillOpen:`) und laufen auf
-dem Main-Thread. Windows-DLL-Plugins laufen nicht — keine Win32-Emulation;
+`NPPN_FILEOPENED` beim Erstellen eines Datei-Editors. Registrierte Funktionen erscheinen in einem eigenen Untermenü pro Plugin
+unter **Plugins** (`menuWillOpen:` gruppiert nach Bundle-Name) und laufen
+auf dem Main-Thread. Windows-DLL-Plugins laufen nicht — keine Win32-Emulation;
 die ABI spiegelt die originalen Plugin-Formen für neu gebaute Bundles. Das
 Beispiel-Plugin in `plugins/example/HelloPlugin.mm` wird von `build.sh`
 nach `Contents/PlugIns/Hello.dylib` gebaut. `--plugintest` kompiliert ein

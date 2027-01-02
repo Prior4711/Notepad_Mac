@@ -16,7 +16,7 @@ The app is built as a local bundle and started directly:
 - **No arguments:** restores the last session, otherwise opens an empty editor.
 - **One file:** a single editor pane using the full width.
 - **Two files:** both open as tabs in the editor; comparing them is the
-  Compare plugin's job (**Plugins → Compare Open Files**, see §6).
+  Compare plugin's job (**Plugins → Compare → Compare Open Files**, see §6).
 - More files: **File → Open…** (⌘O, several files open as tabs in the
   editor), or drag and drop onto the window.
 - **New Window** (⌥⌘N) starts an independent app instance; **Open in New
@@ -33,7 +33,7 @@ The app is built as a local bundle and started directly:
   Zoom In, AA (Preferences). Tooltips show each action. Find/Replace is also
   available as a panel under **Search → Find…** (⌘F) and **Search → Replace…**
   (⌥⌘F); comparing files lives in the **Compare plugin** under
-  **Plugins → Compare Open Files**.
+  **Plugins → Compare → Compare Open Files**.
 - **Tabs:** one tab strip per pane; drag horizontally to reorder. Dragging into the
   other pane moves the tab there (right half opens a collapsed right pane), and
   dropping onto another Notepad++ window transfers the tab with its unsaved
@@ -98,15 +98,15 @@ The app is built as a local bundle and started directly:
 Comparing files lives in the bundled **Compare plugin** (see §9, Plugins);
 the former built-in **Tools → Compare** menu was removed. With the plugin:
 
-- **Plugins → Compare Open Files** compares the currently open editor
+- **Plugins → Compare → Compare Open Files** compares the currently open editor
   buffers (unsaved changes included) in the Meld-style three-column view:
   file 1 left, change markers in the middle gutter, file 2 right, with
   synchronized scrolling and intra-line highlighting. Exactly two open
   files produce a single pair view; more files are each compared against
   the first.
-- **Plugins → Compare Files…** picks two or more files from disk in the
+- **Plugins → Compare → Compare Files…** picks two or more files from disk in the
   compare dialog (see §9).
-- Options migrated from the old menu are toggles in the **Plugins** menu:
+- Options migrated from the old menu are toggles in the **Plugins → Compare** submenu:
   **Ignore Case**, **Ignore Whitespace**, and **Ignore Empty Lines**
   (checkmarked when active; they affect the next comparison).
 
@@ -229,14 +229,14 @@ Notepad++-style API from `app/NppPlugin.h` (`setInfo`, `getFuncs`,
 `beNotified`, and host calls via `sendMessage` for SCI_* and NPPM_*
 messages). Drop them into `~/Library/Application Support/NppMac/plugins`
 (**Plugins → Open Plugins Folder…**) or the app bundle's `Contents/PlugIns`
-folder, then use **Plugins → Reload Plugins**. Registered plugin functions
-appear in the **Plugins** menu; editor events are forwarded to `beNotified`.
+folder, then use **Plugins → Reload Plugins**. Registered plugin functions appear in a submenu named after the plugin
+(e.g. **Plugins → Compare**); editor events are forwarded to `beNotified`.
 Windows DLL plugins cannot run on macOS and must be rebuilt. A working
-example (**Plugins → Hello**, shows a greeting dialog with the current
+example (**Plugins → Hello → Hello**, shows a greeting dialog with the current
 file name) is bundled with the app, as is **Pretty XML**
 (**Plugins → Pretty XML** indents the current XML document; **Compact XML**
 removes the indentation). The bundled **Compare** plugin
-(**Plugins → Compare Files…** or **Compare Open Files**) shows a colored,
+(**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added
 lines green, synchronized scrolling); with more than two files each is

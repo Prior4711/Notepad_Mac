@@ -18,7 +18,7 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   Editor.
 - **Mit einer Datei:** ein Editorbereich über die volle Breite.
 - **Mit zwei Dateien:** beide öffnen als Tabs im Editor; ihr Vergleich ist
-  Aufgabe des Compare-Plugins (**Plugins → Compare Open Files**, siehe §6).
+  Aufgabe des Compare-Plugins (**Plugins → Compare → Compare Open Files**, siehe §6).
 - Weitere Dateien: **Datei → Öffnen…** (⌘O, mehrere Dateien öffnen als Tabs
   im Editor) oder Drag & Drop auf das Fenster.
 - **Neues Fenster** (⌥⌘N) öffnet eine eigenständige Instanz; **In neuem Fenster
@@ -36,7 +36,7 @@ Die App wird als lokales Bundle gebaut und direkt gestartet:
   (Einstellungen). Tooltips zeigen die jeweilige Aktion.
   Suchen/Ersetzen ist zusätzlich als Panel unter **Suchen → Suchen…** (⌘F) bzw.
   **Suchen → Ersetzen…** (⌥⌘F) erreichbar; das Vergleichen von Dateien
-  lebt im **Compare**-Plugin unter **Plugins → Compare Open Files**.
+  lebt im **Compare**-Plugin unter **Plugins → Compare → Compare Open Files**.
 - **Tabs:** ein Tab-Streifen pro Bereich; Tabs per Drag horizontal umsortieren.
   Ziehen in den anderen Bereich verschiebt das Tab dorthin (bei zugeklapptem
   rechten Bereich in die rechte Fensterhälfte), Ziehen auf ein anderes
@@ -103,16 +103,16 @@ Das Vergleichen von Dateien lebt im mitgelieferten **Compare**-Plugin
 (siehe §9, Plugins); das frühere eingebaute Menü **Werkzeuge → Compare**
 wurde entfernt. Mit dem Plugin:
 
-- **Plugins → Compare Open Files** vergleicht die aktuell geöffneten
+- **Plugins → Compare → Compare Open Files** vergleicht die aktuell geöffneten
   Editor-Puffer (inkl. ungespeicherter Änderungen) in der Meld-artigen
   Drei-Spalten-Ansicht: Datei 1 links, Änderungsmarker in der mittleren
   Spalte, Datei 2 rechts, mit synchronisiertem Scrollen und
   Inline-Hervorhebung. Genau zwei geöffnete Dateien ergeben eine
   Paaransicht; mehr Dateien werden je gegen die erste verglichen.
-- **Plugins → Compare Files…** wählt zwei oder mehr Dateien von der Platte
+- **Plugins → Compare → Compare Files…** wählt zwei oder mehr Dateien von der Platte
   im Compare-Dialog (siehe §9).
 - Die aus dem alten Menü migrierten Optionen sind Schalter im
-  **Plugins**-Menü: **Ignore Case**, **Ignore Whitespace** und
+  **Plugins → Compare**-Untermenü: **Ignore Case**, **Ignore Whitespace** und
   **Ignore Empty Lines** (mit Häkchen markiert, wenn aktiv; sie wirken auf
   den nächsten Vergleich).
 
@@ -239,14 +239,14 @@ Native Plugins sind Mach-O-Bundles (`.dylib`) mit der Notepad++-API aus
 `sendMessage` für SCI_*- und NPPM_*-Nachrichten). Sie gehören in
 `~/Library/Application Support/NppMac/plugins` (**Plugins → Plugins-Ordner
 öffnen…**) oder in den Ordner `Contents/PlugIns` des App-Bundles; danach
-**Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen
-erscheinen im **Plugins**-Menü, Editor-Ereignisse gehen an `beNotified`.
+**Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen erscheinen in einem nach dem Plugin
+benennten Untermenü (z. B. **Plugins → Compare**), Editor-Ereignisse gehen an `beNotified`.
 Windows-DLL-Plugins laufen unter macOS nicht und müssen neu gebaut werden.
-Ein lauffähiges Beispiel (**Plugins → Hello**, zeigt einen Begrüßungsdialog
+Ein lauffähiges Beispiel (**Plugins → Hello → Hello**, zeigt einen Begrüßungsdialog
 mit dem aktuellen Dateinamen) liegt der App bei, ebenso
 **Pretty XML** (**Plugins → Pretty XML** rückt das aktuelle XML-Dokument
 ein; **Compact XML** entfernt die Einrückung wieder). Das mitgelieferte
-**Compare**-Plugin (**Plugins → Compare Files…** oder **Compare Open
+**Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster
 (Datei 1 links, Änderungsmarker in der mittleren Spalte, Datei 2 rechts;
 gelöschte Zeilen rot, hinzugefügte grün, synchronisiertes Scrollen); bei
