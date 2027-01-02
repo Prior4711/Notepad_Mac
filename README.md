@@ -1,6 +1,6 @@
-# Notepad++ 0.4.0 (Phase 4)
+# Notepad++ 0.5.0 (Phase 5)
 
-![Version](https://img.shields.io/badge/version-0.4.0-blue)
+![Version](https://img.shields.io/badge/version-0.5.0-blue)
 ![Platform](https://img.shields.io/badge/platform-macOS%2012%2B-lightgrey)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![CI](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml/badge.svg)](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml)
@@ -59,7 +59,7 @@ build/, dist/         generated artifacts (git-ignored)
 ./scripts/package.sh
 ```
 
-Creates `dist/Notepad++-0.4.0.zip`, `Notepad++-0.4.0.dmg`, and
+Creates `dist/Notepad++-0.5.0.zip`, `Notepad++-0.5.0.dmg`, and
 `SHA256SUMS.txt`. Without further settings the app is ad-hoc signed (local use).
 For real distribution:
 
@@ -75,7 +75,7 @@ submits, waits, staples the ticket, and validates it.
 
 **Help → Check for Updates…** reads a JSON manifest from `update.feedURL`
 (preference) or `NPPMacUpdateFeedURL` (Info.plist):
-`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","sha256":"<64 hex chars>","notes":"…"}`.
+`{"version":"0.5.0","url":"https://…/Notepad++-0.5.0.zip","sha256":"<64 hex chars>","notes":"…"}`.
 Feed and package URLs must use `https://`; the downloaded package is verified
 against `sha256` before it is shown and discarded on mismatch. If the version
 is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
@@ -133,7 +133,7 @@ is newer, the package is downloaded to `~/Downloads` and revealed in Finder.
   drop `.dylib` bundles into the plugins folder; each plugin's functions
   appear grouped under **Plugins → <plugin>** — e.g. the bundled Compare
   toggles **Ignore Case**/**Ignore Whitespace**/**Ignore Empty Lines** under
-  **Plugins → Compare**; bundled plugins: Compare, PrettyXML, JSONTools, MarkdownPreview, CsvViewer, SqlFormatter, HexViewer, ColorPicker, TextTools).
+  **Plugins → Compare**; bundled plugins: Compare, PrettyXML, JSONTools, MarkdownPreview, CsvViewer, SqlFormatter, HexViewer, ColorPicker, TextTools, TodoScanner).
   Windows DLL plugins must be rebuilt for macOS.
 - **Tools:** debugger (DAP: `lldb-dap`, `debugpy`), task runner (`tasks.json`),
   syntax checks with squiggles, spell check, macros, function list, projects,

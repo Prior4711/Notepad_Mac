@@ -1,6 +1,6 @@
 # Benutzerhandbuch – Notepad++
 
-Stand: Phase 4 (Version 0.4.0; funktionaler Klon der Kernfunktionen von
+Stand: Phase 5 (Version 0.5.0; funktionaler Klon der Kernfunktionen von
 Notepad++, ohne Plugin-System). Die Oberfläche ist auf Deutsch und Englisch
 verfügbar
 (Einstellungen → Oberflächensprache).
@@ -269,7 +269,9 @@ Zeilen zeigen Offset | 16 Hex-Bytes | ASCII, Hex-Zellen sind editierbar (zweiste
 zurück auf die Platte (geänderte Dateien sind mit `*` markiert). **Color Picker**
 (**Plugins → ColorPicker → Insert Color…** / **Toggle Color Preview**) öffnet das macOS-Farbpanel und fügt die gewählte Farbe als Hex in den Editor ein
 (#RRGGBB, mit Alpha als #RRGGBBAA) und ersetzt dabei den zuvor eingefügten Wert beim Ziehen; die Vorschau listet jede Hex-/rgb()-/hsl()-Farbe
-im Dokument mit Farbfläche, und ein Klick auf eine Zeile springt zur Fundstelle. **Text Tools** (**Plugins → TextTools → …**) sind kleine Helfer für die Selektion (oder das ganze Dokument): Remove Duplicate Lines (erste Fundstelle gewinnt), Join Lines (einfache Leerzeichen, Leerzeilen entfallen), Wrap Lines (80) bricht Absätze um, Slugify (transliteriert Akzente wie ä→ae, ß→ss; verdichtet zu einem `-`-Slug) sowie die Umwandler snake_case / camelCase / PascalCase.
+im Dokument mit Farbfläche, und ein Klick auf eine Zeile springt zur Fundstelle. **TODO Scanner** (**Plugins → TodoScanner → Scan for TODOs**)
+listet TODO-/FIXME-/HACK-/XXX-Marker über alle offenen Editoren (Tag, Datei, Zeile, Text), scannt bei offenem Fenster live neu,
+und ein Klick auf eine Zeile springt zur Fundstelle. **Text Tools** (**Plugins → TextTools → …**) sind kleine Helfer für die Selektion (oder das ganze Dokument): Remove Duplicate Lines (erste Fundstelle gewinnt), Join Lines (einfache Leerzeichen, Leerzeilen entfallen), Wrap Lines (80) bricht Absätze um, Slugify (transliteriert Akzente wie ä→ae, ß→ss; verdichtet zu einem `-`-Slug) sowie die Umwandler snake_case / camelCase / PascalCase.
 Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

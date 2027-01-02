@@ -134,6 +134,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--hexviewertest` | Bundled Hex Viewer plugin: loads `HexViewer.dylib`, checks the exported helpers (`HexParseByte` valid/invalid, `HexDumpRow` offset/hex/ASCII layout, `HexApplyEdit` bounds) and toggles the editor window headlessly |
 | `--colorpickertest` | Bundled Color Picker plugin: loads `ColorPicker.dylib`, checks the exported scanner (`ColorParseToken` #RGBA/invalid, `ColorScanText` line:col/offset/token/normalized hex for hex, rgb() and hsl()) and toggles the preview window headlessly |
 | `--texttoolstest` | Bundled Text Tools plugin: loads `TextTools.dylib`, checks the exported transforms (duplicate removal, join, wrap at width, slugify with transliteration, snake/camel/PascalCase word-splitting incl. acronym boundaries) exactly, and drives Remove Duplicate Lines/Slugify through the editor |
+| `--todoscannertest` | Bundled TODO Scanner plugin: loads `TodoScanner.dylib`, checks the exported `TodoScanText` core (tags, word boundaries, line numbers) exactly, verifies host `NPPM_GOTOEDITOR` caret placement/out-of-range, and opens the scanner window headlessly |
 | `--compareplugintest` | Bundled Compare plugin: loads `Compare.dylib`, checks menu registration and the exact unified-diff core output for two files and for three files (each vs. the first) |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |

@@ -1,6 +1,6 @@
-# Notepad++ 0.4.0 (Phase 4)
+# Notepad++ 0.5.0 (Phase 5)
 
-![Version](https://img.shields.io/badge/version-0.4.0-blue)
+![Version](https://img.shields.io/badge/version-0.5.0-blue)
 ![Platform](https://img.shields.io/badge/platform-macOS%2012%2B-lightgrey)
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![CI](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml/badge.svg)](https://github.com/Prior4711/Notepad_Mac/actions/workflows/ci.yml)
@@ -64,7 +64,7 @@ build/, dist/         generierte Artefakte (in .gitignore)
 ./scripts/package.sh
 ```
 
-Erzeugt `dist/Notepad++-0.4.0.zip`, `Notepad++-0.4.0.dmg` und
+Erzeugt `dist/Notepad++-0.5.0.zip`, `Notepad++-0.5.0.dmg` und
 `SHA256SUMS.txt`. Ohne weitere Angaben wird ad-hoc signiert (lokal nutzbar).
 Für echte Verteilung:
 
@@ -80,7 +80,7 @@ lädt hoch, wartet, stapelt das Ticket und validiert es.
 
 **Hilfe → Nach Updates suchen…** liest ein JSON-Manifest von `update.feedURL`
 (Preference) bzw. `NPPMacUpdateFeedURL` (Info.plist):
-`{"version":"0.4.0","url":"https://…/Notepad++-0.4.0.zip","sha256":"<64 Hex-Zeichen>","notes":"…"}`.
+`{"version":"0.5.0","url":"https://…/Notepad++-0.5.0.zip","sha256":"<64 Hex-Zeichen>","notes":"…"}`.
 Feed- und Paket-URLs müssen `https://` verwenden; das geladene Paket wird vor
 der Anzeige gegen `sha256` geprüft und bei Abweichung verworfen. Ist die
 Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt.
@@ -139,7 +139,7 @@ Version neuer, wird das Paket nach `~/Downloads` geladen und im Finder angezeigt
   `.dylib`-Bundles in den Plugins-Ordner legen; die Funktionen jedes Plugins
   erscheinen gruppiert unter **Plugins → <Plugin>** — etwa die Compare-Schalter
   **Ignore Case**/**Ignore Whitespace**/**Ignore Empty Lines** unter
-  **Plugins → Compare**; mitgelieferte Plugins: Compare, PrettyXML, JSONTools, MarkdownPreview, CsvViewer, SqlFormatter, HexViewer, ColorPicker, TextTools).
+  **Plugins → Compare**; mitgelieferte Plugins: Compare, PrettyXML, JSONTools, MarkdownPreview, CsvViewer, SqlFormatter, HexViewer, ColorPicker, TextTools, TodoScanner).
   Windows-DLL-Plugins müssen für macOS neu gebaut werden.
 - **Werkzeuge:** Debugger (DAP: `lldb-dap`, `debugpy`), Task-Runner (`tasks.json`),
   Syntaxprüfung mit Squiggles, Rechtschreibung, Druck mit Syntaxfarben, Makros,

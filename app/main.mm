@@ -12662,6 +12662,27 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
         if (l) memcpy((char *)(uintptr_t)l, s, need + 1);
         return (sptr_t)need;
       }
+      case NPPM_GOTOEDITOR: {
+        NSMutableArray<ScintillaView *> *all =
+            [NSMutableArray arrayWithArray:self.leftEditors ?: @[]];
+        NSUInteger leftCount = all.count;
+        [all addObjectsFromArray:self.rightEditors ?: @[]];
+        if (w >= all.count) return 0;
+        ScintillaView *ed = all[(NSUInteger)w];
+        BOOL left = w < leftCount;
+        NSTabView *tv = left ? self.leftTabView : self.rightTabView;
+        if (tv) {
+          for (NSTabViewItem *it in tv.tabViewItems) {
+            if ((ScintillaView *)it.view == ed) {
+              [tv selectTabViewItem:it];
+              break;
+            }
+          }
+        }
+        if (left) self.leftEditor = ed; else self.rightEditor = ed;
+        if (l > 0) [ed message:SCI_GOTOLINE wParam:(uptr_t)(l - 1) lParam:0];
+        return 1;
+      }
       case NPPM_GETOPENFILENAMES: {
         NSMutableArray<NSString *> *paths = [NSMutableArray array];
         for (ScintillaView *ed in self.leftEditors ?: @[])
@@ -23650,6 +23671,86 @@ static int RunTextToolsPluginTest(void) {
   }
 }
 
+static int RunTodoScannerPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@"one\n// TODO: fix this\nthree\n"
+                                           @"// fixme later\n"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *todoPath = nil;
+    void *todoHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"TodoScanner.dylib"]) {
+        todoPath = plugin[@"path"];
+        todoHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto scan = (char *(*)(const char *))dlsym(todoHandle, "TodoScanText");
+    BOOL coreOk = NO;
+    if (scan) {
+      char *raw = scan("// TODO: first\nplain line\n"
+                       "call methodtodo() here\n"
+                       "// fixme: second\n// xXx third\n");
+      NSString *hits = raw ? [NSString stringWithUTF8String:raw] : nil;
+      if (raw) free(raw);
+      coreOk = [hits isEqualToString:@"1\tTODO\t// TODO: first\n"
+                                  @"4\tFIXME\t// fixme: second\n"
+                                  @"5\tXXX\t// xXx third\n"];
+    }
+    // NPPM_GOTOEDITOR: jump to line 4 (index 0), caret must land there.
+    sptr_t gotoRc = [d pluginSendMessage:NULL
+                                     msg:NPPM_GOTOEDITOR
+                                     w:0
+                                     l:4];
+    long caretLine = [ed message:SCI_LINEFROMPOSITION
+                           wParam:(uptr_t)[ed message:SCI_GETCURRENTPOS]];
+    BOOL gotoOk = gotoRc == 1 && caretLine == 3;
+    sptr_t badRc = [d pluginSendMessage:NULL
+                                    msg:NPPM_GOTOEDITOR
+                                    w:99
+                                    l:1];
+    gotoOk = gotoOk && badRc == 0;
+    BOOL toggleOk = NO;
+    if (todoPath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject =
+          @{@"path" : todoPath, @"funcName" : @"Scan for TODOs"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // rescans in place, must not crash
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = todoPath.length > 0 && coreOk && gotoOk && toggleOk;
+    std::printf("TODOSCANNERTEST loaded=%d core=%d goto=%d toggle=%d ok=%d\n",
+                todoPath.length ? 1 : 0, coreOk ? 1 : 0, gotoOk ? 1 : 0,
+                toggleOk ? 1 : 0, ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -26118,6 +26219,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--todoscannertest"]) {
+      return RunTodoScannerPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--texttoolstest"]) {
       return RunTextToolsPluginTest();

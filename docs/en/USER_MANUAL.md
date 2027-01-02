@@ -1,6 +1,6 @@
 # User Manual – Notepad++
 
-Status: Phase 4 (version 0.4.0; functional clone of Notepad++'s core features,
+Status: Phase 5 (version 0.5.0; functional clone of Notepad++'s core features,
 without a plugin system). The UI is available in German and English
 (Settings → Interface Language).
 
@@ -267,7 +267,10 @@ Save / Save As… write back to disk (modified files are marked `*`). **Color Pi
 macOS color panel and inserts the picked color into the editor as hex
 (#RRGGBB, with alpha as #RRGGBBAA), replacing the previously inserted
 value while dragging; the preview lists every hex/rgb()/hsl() color in the
-document with a swatch, and clicking a row jumps to the occurrence. **Text Tools**
+document with a swatch, and clicking a row jumps to the occurrence. **TODO Scanner**
+(**Plugins → TodoScanner → Scan for TODOs**) lists TODO/FIXME/HACK/XXX markers
+across all open editors (tag, file, line, text), rescans live while open,
+and clicking a row jumps to the occurrence. **Text Tools**
 (**Plugins → TextTools → …**) are small helpers for the selection (or whole
 document): Remove Duplicate Lines (first occurrence wins), Join Lines
 (single spaces, blank lines dropped), Wrap Lines (80) word-wraps paragraphs,

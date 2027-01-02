@@ -81,6 +81,7 @@ typedef struct {
 #define NPPM_GETEDITORTEXT (NPPM_BASE + 5)        // wParam: combined editor index (left tabs, then right tabs); lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL)
 #define NPPM_GETEDITORNAME (NPPM_BASE + 6)        // wParam: combined editor index; lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL); empty when untitled
 #define NPPM_GETCURRENTFILE (NPPM_BASE + 7)       // direct shortcut for the focused editor's path (no index juggling like NPPM_GETFILENAME wParam 0): wParam ignored; lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL); empty when untitled or no editor
+#define NPPM_GOTOEDITOR (NPPM_BASE + 8)           // wParam: combined editor index (left tabs, then right tabs); lParam: 1-based target line (0 = stay); activates that tab and moves the caret there; returns 1 on success, 0 when the index is out of range
 
 typedef intptr_t (*NppSendMessageProc)(void *handle, unsigned int message,
                                        uintptr_t wParam, intptr_t lParam);
