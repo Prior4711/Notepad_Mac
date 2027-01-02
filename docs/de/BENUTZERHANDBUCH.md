@@ -239,7 +239,8 @@ Native Plugins sind Mach-O-Bundles (`.dylib`) mit der Notepad++-API aus
 `sendMessage` für SCI_*- und NPPM_*-Nachrichten). Sie gehören in
 `~/Library/Application Support/NppMac/plugins` (**Plugins → Plugins-Ordner
 öffnen…**) oder in den Ordner `Contents/PlugIns` des App-Bundles; danach
-**Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen erscheinen in einem eigenen Untermenü
+**Plugins → Plugins neu laden** wählen. Beim Start installiert die App die mitgelieferten Plugins
+außerdem in diesen Benutzerordner (wenn fehlend/geändert), sodass sie auch dort vorhanden sind; geladen wird jedes Plugin weiterhin nur einmal. Registrierte Plugin-Funktionen erscheinen in einem eigenen Untermenü
 nach dem Bundle-Dateinamen ohne `.dylib`-Endung (`Compare.dylib` →
 **Plugins → Compare**, `PrettyXML.dylib` → **Plugins → PrettyXML**),
 Editor-Ereignisse gehen an `beNotified` (inkl. `NPPN_FILEOPENED`/

@@ -12779,14 +12779,52 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
   return YES;
 }
 
+// Copies bundled plugins from the app bundle's Contents/PlugIns into the
+// per-user plugins folder (~/Library/Application Support/NppMac/plugins)
+// when missing or changed, so the shipped plugins are also present (and
+// inspectable/replaceable) there. Skipped when a test override directory
+// is active. Loading de-duplicates by file name afterwards, so a plugin
+// present in both places is loaded only once (bundle copy wins).
+- (void)installBundledPluginsIntoUserFolder {
+  if (gPluginsDirOverride) return;
+  NSString *bundlePlugins = [[[NSBundle mainBundle] bundlePath]
+      stringByAppendingPathComponent:@"Contents/PlugIns"];
+  NSFileManager *fm = [NSFileManager defaultManager];
+  NSArray<NSString *> *names = [fm contentsOfDirectoryAtPath:bundlePlugins
+                                                       error:nil];
+  if (names.count == 0) return;
+  NSString *userDir = PluginsDirectory();
+  if ([userDir isEqualToString:bundlePlugins]) return;
+  for (NSString *file in names) {
+    if (![file.pathExtension isEqualToString:@"dylib"]) continue;
+    NSString *src = [bundlePlugins stringByAppendingPathComponent:file];
+    NSString *dst = [userDir stringByAppendingPathComponent:file];
+    NSData *srcData = [NSData dataWithContentsOfFile:src];
+    if (!srcData) continue;
+    NSData *dstData = [fm fileExistsAtPath:dst] ? [NSData dataWithContentsOfFile:dst] : nil;
+    if (dstData && [dstData isEqualToData:srcData]) continue;
+    NSError *error = nil;
+    if ([srcData writeToFile:dst options:NSDataWritingAtomic error:&error]) {
+      NSLog(@"NppMac: installed bundled plugin %@ into %@", file, userDir);
+    } else {
+      NSLog(@"NppMac: could not install bundled plugin %@: %@", file,
+            error.localizedDescription ?: @"?");
+    }
+  }
+}
+
 - (void)loadPlugins {
   [self unloadAllPlugins];
+  [self installBundledPluginsIntoUserFolder];
   gActivePluginDelegate = self;
   NSFileManager *fm = [NSFileManager defaultManager];
+  NSMutableSet<NSString *> *seen = [NSMutableSet set];
   for (NSString *dir in [self pluginSearchDirectories]) {
     NSArray<NSString *> *names = [fm contentsOfDirectoryAtPath:dir error:nil];
     for (NSString *file in [names sortedArrayUsingSelector:@selector(compare:)]) {
       if (![file.pathExtension isEqualToString:@"dylib"]) continue;
+      if ([seen containsObject:file]) continue;  // same plugin in both folders
+      [seen addObject:file];
       [self loadPluginAtPath:[dir stringByAppendingPathComponent:file]];
     }
   }

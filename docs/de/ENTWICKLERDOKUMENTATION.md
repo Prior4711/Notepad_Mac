@@ -150,7 +150,10 @@ auf die aktive Datei (Unstage nutzt `git reset HEAD -- <pfad>`, ohne HEAD
 Native Mach-O-Bundles (`.dylib`) nach der ABI in `app/NppPlugin.h`
 (`setInfo`, `getFuncs` mit NULL-`_pFunc`-Terminator, optionales
 `beNotified`) werden in `Contents/PlugIns` des Bundles und in
-`~/Library/Application Support/NppMac/plugins` gesucht, beim Start (und über
+`~/Library/Application Support/NppMac/plugins` gesucht; beim Laden werden mitgelieferte Plugins
+zusätzlich in den Benutzerordner installiert, wenn sie dort fehlen oder abweichen
+(`installBundledPluginsIntoUserFolder`), und das Laden dedupliziert nach Dateiname,
+sodass ein Plugin in beiden Ordnern nur einmal geladen wird (Bundle-Kopie gewinnt). Beim Start (und über
 **Plugins → Plugins neu laden**) per `dlopen` geladen und bei Beendigung/
 `dealloc` per `dlclose` entladen. `loadPluginAtPath:` löst die Entry-Points
 auf und ruft `setInfo` mit `NppData` (AppDelegate als `nppHandle`,

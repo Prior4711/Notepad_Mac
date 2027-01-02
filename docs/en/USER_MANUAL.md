@@ -229,7 +229,9 @@ Notepad++-style API from `app/NppPlugin.h` (`setInfo`, `getFuncs`,
 `beNotified`, and host calls via `sendMessage` for SCI_* and NPPM_*
 messages). Drop them into `~/Library/Application Support/NppMac/plugins`
 (**Plugins → Open Plugins Folder…**) or the app bundle's `Contents/PlugIns`
-folder, then use **Plugins → Reload Plugins**. Registered plugin functions appear in a per-plugin submenu named after
+folder, then use **Plugins → Reload Plugins**. At launch the app also
+installs the bundled plugins into that user folder (when missing/changed),
+so they are present there too; each plugin still loads only once. Registered plugin functions appear in a per-plugin submenu named after
 the bundle file without its `.dylib` extension (e.g. `Compare.dylib` →
 **Plugins → Compare**, `PrettyXML.dylib` → **Plugins → PrettyXML**);
 editor events are forwarded to `beNotified` (including `NPPN_FILEOPENED`/

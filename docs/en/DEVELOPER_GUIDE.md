@@ -148,7 +148,10 @@ Stage/Unstage All, Commit… and Clone Repository…; `ensureGitPanel`/
 Native Mach-O bundles (`.dylib`) implementing the ABI in `app/NppPlugin.h`
 (`setInfo`, `getFuncs` with NULL-`_pFunc` termination, optional
 `beNotified`) are discovered in the bundle's `Contents/PlugIns` directory
-and in `~/Library/Application Support/NppMac/plugins`, loaded with
+and in `~/Library/Application Support/NppMac/plugins`; on load, bundled
+plugins are also installed into the per-user folder when missing/changed
+(`installBundledPluginsIntoUserFolder`), and loading de-duplicates by file
+name so a plugin present in both places loads once (bundle copy wins). Loaded with
 `dlopen` at launch (and on **Plugins → Reload Plugins**), and unloaded with
 `dlclose` on termination/dealloc. `loadPluginAtPath:` resolves the entry
 points and calls `setInfo` with `NppData` (AppDelegate as `nppHandle`,
