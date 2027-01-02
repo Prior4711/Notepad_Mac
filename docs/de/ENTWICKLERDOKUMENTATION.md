@@ -160,7 +160,14 @@ die adressierte `ScintillaView` und beantwortet NPPM_*-Host-Nachrichten
 (`NPPM_GETCURRENTSCINTILLA`, `NPPM_GETNBOPENFILES`, `NPPM_GETFILENAME`,
 `NPPM_GETOPENFILENAMES`); Editor-Notifications gehen über
 `notifyPlugins:` aus `handleMacroNotification:` weiter, plus synthetisches
-`NPPN_FILEOPENED` beim Erstellen eines Datei-Editors. Registrierte Funktionen erscheinen in einem eigenen Untermenü pro Plugin
+`NPPN_FILEOPENED` beim Erstellen eines Datei-Editors und
+`NPPN_FILECLOSED` (Pfad in `text`, schließende View in `nmhdr.hwndFrom`),
+nachdem ein Datei-Editor seinen Bereich verlassen hat — auch wenn der
+letzte linke Tab auf einen unbenannten Platzhalter zurückgesetzt wird.
+Beide feuern nur für Datei-Editoren, nie für unbenannte Puffer, sodass
+Plugins die offene Dateimenge symmetrisch verfolgen können. Als Host-Calls
+stehen u. a. `NPPM_GETCURRENTFILE` (Pfad des fokussierten Editors direkt,
+leer bei unbenannt/keinem Editor) neben `NPPM_GETFILENAME` etc. zur Verfügung. Registrierte Funktionen erscheinen in einem eigenen Untermenü pro Plugin
 unter **Plugins**: `menuWillOpen:` betitelt das Untermenü nach der
 Bundle-Datei ohne `.dylib` (`Compare.dylib` → **Compare**,
 `PrettyXML.dylib` → **PrettyXML**), liest bei jedem Öffnen den Live-`_funcName`

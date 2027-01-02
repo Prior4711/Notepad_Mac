@@ -64,7 +64,13 @@ typedef struct {
 #define NPP_SCN_URIDROPPED 2015
 
 // Synthetic host notifications delivered to beNotified (nmhdr.code).
+// For both, text is the file path (UTF-8) and nmhdr.hwndFrom is the editor
+// view involved; they fire only for file-backed editors (never for untitled
+// buffers). FILECLOSED is delivered after the editor has been removed from
+// its pane (or, for the last left-pane tab, after it was reset to an
+// untitled placeholder), so NPPM_GETOPENFILENAMES no longer lists the path.
 #define NPPN_FILEOPENED 1
+#define NPPN_FILECLOSED 2
 
 // Host messages answered by the host itself (not forwarded to Scintilla).
 #define NPPM_BASE 0x10000
@@ -74,6 +80,7 @@ typedef struct {
 #define NPPM_GETOPENFILENAMES (NPPM_BASE + 4)     // wParam: max entries; lParam: char** array receiving strdup'd paths (plugin frees with free()); returns count filled
 #define NPPM_GETEDITORTEXT (NPPM_BASE + 5)        // wParam: combined editor index (left tabs, then right tabs); lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL)
 #define NPPM_GETEDITORNAME (NPPM_BASE + 6)        // wParam: combined editor index; lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL); empty when untitled
+#define NPPM_GETCURRENTFILE (NPPM_BASE + 7)       // direct shortcut for the focused editor's path (no index juggling like NPPM_GETFILENAME wParam 0): wParam ignored; lParam: char buffer or NULL to query length; returns byte length needed (excluding NUL); empty when untitled or no editor
 
 typedef intptr_t (*NppSendMessageProc)(void *handle, unsigned int message,
                                        uintptr_t wParam, intptr_t lParam);

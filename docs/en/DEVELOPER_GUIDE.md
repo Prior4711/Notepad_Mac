@@ -156,9 +156,16 @@ left/right editors as scintilla handles, `PluginSendMessageTrampoline` as
 `sendMessage`). `pluginSendMessage:msg:w:l:` routes SCI_* messages to the
 addressed `ScintillaView` and answers NPPM_* host messages
 (`NPPM_GETCURRENTSCINTILLA`, `NPPM_GETNBOPENFILES`, `NPPM_GETFILENAME`,
-`NPPM_GETOPENFILENAMES`); editor notifications are forwarded via
-`notifyPlugins:` from `handleMacroNotification:`, plus synthetic
-`NPPN_FILEOPENED` when a file editor is created. Registered functions appear in a per-plugin submenu under **Plugins**:
+`NPPM_GETOPENFILENAMES`, `NPPM_GETEDITORTEXT`, `NPPM_GETEDITORNAME`, and
+`NPPM_GETCURRENTFILE` — the focused editor's path directly, without index
+juggling; empty for untitled/no editor); editor notifications are forwarded
+via `notifyPlugins:` from `handleMacroNotification:`, plus synthetic
+`NPPN_FILEOPENED` when a file-backed editor is created and
+`NPPN_FILECLOSED` (path in `text`, closing view in `nmhdr.hwndFrom`) after
+a file-backed editor leaves its pane — including the last left tab being
+reset to an untitled placeholder. Both fire only for file-backed editors,
+never for untitled buffers, so plugins can track the open-file set
+symmetrically. Registered functions appear in a per-plugin submenu under **Plugins**:
 `menuWillOpen:` titles the submenu after the bundle file without `.dylib`
 (`Compare.dylib` → **Compare**, `PrettyXML.dylib` → **PrettyXML**), reads
 the live `_funcName` on each open (so plugin-side toggles such as the

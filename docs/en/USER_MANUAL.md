@@ -232,7 +232,9 @@ messages). Drop them into `~/Library/Application Support/NppMac/plugins`
 folder, then use **Plugins → Reload Plugins**. Registered plugin functions appear in a per-plugin submenu named after
 the bundle file without its `.dylib` extension (e.g. `Compare.dylib` →
 **Plugins → Compare**, `PrettyXML.dylib` → **Plugins → PrettyXML**);
-editor events are forwarded to `beNotified`. The Compare toggles
+editor events are forwarded to `beNotified` (including `NPPN_FILEOPENED`/
+`NPPN_FILECLOSED` when a file-backed editor is created/removed), and plugins
+can ask the host for the current file directly via `NPPM_GETCURRENTFILE`. The Compare toggles
 **Ignore Case**, **Ignore Whitespace**, and **Ignore Empty Lines** are
 functions of the Compare plugin in its submenu — not separate plugins.
 Windows DLL plugins cannot run on macOS and must be rebuilt. **Pretty XML**

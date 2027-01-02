@@ -12654,6 +12654,14 @@ static void UpdateSmartHighlight(ScintillaView *editor, int indicator, BOOL enab
         if (l) memcpy((char *)(uintptr_t)l, s, need + 1);
         return (sptr_t)need;
       }
+      case NPPM_GETCURRENTFILE: {
+        ScintillaView *ed = [self focusedEditor];
+        NSString *path = ed ? [self pathOfEditor:ed] : nil;
+        const char *s = path.UTF8String ?: "";
+        size_t need = strlen(s);
+        if (l) memcpy((char *)(uintptr_t)l, s, need + 1);
+        return (sptr_t)need;
+      }
       case NPPM_GETOPENFILENAMES: {
         NSMutableArray<NSString *> *paths = [NSMutableArray array];
         for (ScintillaView *ed in self.leftEditors ?: @[])
@@ -18067,6 +18075,9 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
   NSMutableArray *encs = left ? self.leftEncodings : self.rightEncodings;
   NSUInteger idx = [eds indexOfObject:ed];
   if (idx == NSNotFound) return;
+  // Captured before the pane arrays mutate; delivered below once the file
+  // is gone from the pane (symmetric to NPPN_FILEOPENED on creation).
+  NSString *closedPath = [self pathOfEditor:ed];
   NSTabViewItem *item = nil;
   for (NSTabViewItem *it in tv.tabViewItems)
     if ((ScintillaView *)it.view == ed) { item = it; break; }
@@ -18098,6 +18109,13 @@ static NSString *FormattedDateTime(NSDate *date, int mode) {
     if (item) item.label = L(@"Untitled");
   }
   [self updatePaneVisibility];
+  if (closedPath.length) {
+    SCNotification closed = {};
+    closed.nmhdr.code = NPPN_FILECLOSED;
+    closed.nmhdr.hwndFrom = (__bridge void *)ed;
+    closed.text = closedPath.UTF8String;
+    [self notifyPlugins:&closed];
+  }
 }
 
 - (void)moveCurrentTabToOtherView:(id)sender {
@@ -23026,6 +23044,8 @@ static int RunPluginTest(void) {
     root = [root stringByDeletingLastPathComponent];
     NSString *helloOut = [base stringByAppendingPathComponent:@"hello.txt"];
     NSString *notifyOut = [base stringByAppendingPathComponent:@"notify.txt"];
+    NSString *currentOut = [base stringByAppendingPathComponent:@"current.txt"];
+    NSString *closedOut = [base stringByAppendingPathComponent:@"closed.txt"];
     static const char *kPluginSource = R"CPP(
 #include "NppPlugin.h"
 #include <cstdio>
@@ -23038,11 +23058,24 @@ static void Hello(void *) {
     std::fprintf(f, "%s", buffer);
     std::fclose(f);
   }
+  char current[1024] = {};
+  g_data.sendMessage(NULL, NPPM_GETCURRENTFILE, 0,
+                     reinterpret_cast<intptr_t>(current));
+  if (FILE *f = std::fopen("__CURRENT_OUT__", "w")) {
+    std::fprintf(f, "%s", current);
+    std::fclose(f);
+  }
 }
 static NppFuncItem g_funcs[] = {{"Hello", 0, nullptr, Hello}, {"", 0, nullptr, nullptr}};
 extern "C" void setInfo(NppData data) { g_data = data; }
 extern "C" NppFuncItem *getFuncs(void) { return g_funcs; }
 extern "C" void beNotified(NppNotification *n) {
+  if (n->nmhdr.code == NPPN_FILECLOSED) {
+    if (FILE *f = std::fopen("__CLOSED_OUT__", "w")) {
+      std::fprintf(f, "%s", n->text ? n->text : "");
+      std::fclose(f);
+    }
+  }
   if (n->nmhdr.code == NPP_SCN_MODIFIED) {
     if (FILE *f = std::fopen("__NOTIFY_OUT__", "w")) {
       std::fprintf(f, "modified");
@@ -23054,6 +23087,8 @@ extern "C" void beNotified(NppNotification *n) {
     NSString *code = [[NSString stringWithUTF8String:kPluginSource]
         stringByReplacingOccurrencesOfString:@"__HELLO_OUT__" withString:helloOut];
     code = [code stringByReplacingOccurrencesOfString:@"__NOTIFY_OUT__" withString:notifyOut];
+    code = [code stringByReplacingOccurrencesOfString:@"__CURRENT_OUT__" withString:currentOut];
+    code = [code stringByReplacingOccurrencesOfString:@"__CLOSED_OUT__" withString:closedOut];
     NSString *srcPath = [base stringByAppendingPathComponent:@"TestPlugin.cpp"];
     NSString *libPath = [base stringByAppendingPathComponent:@"TestPlugin.dylib"];
     [code writeToFile:srcPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -23103,7 +23138,7 @@ extern "C" void beNotified(NppNotification *n) {
       for (NSMenuItem *it in root.submenu.itemArray)
         if (it.action == @selector(pluginFunctionChosen:)) groupOk = YES;
     }
-    BOOL invokedOk = NO, notifiedOk = NO;
+    BOOL invokedOk = NO, notifiedOk = NO, currentOk = NO, closedOk = NO;
     if (loadedOk) {
       NSMenuItem *item = [[NSMenuItem alloc] init];
       item.representedObject = @{@"path" : d.loadedPlugins[0][@"path"],
@@ -23113,16 +23148,29 @@ extern "C" void beNotified(NppNotification *n) {
                                                       encoding:NSUTF8StringEncoding
                                                          error:nil];
       invokedOk = helloText != nil && [helloText containsString:@"hello.py"];
+      NSString *currentText = [NSString stringWithContentsOfFile:currentOut
+                                                        encoding:NSUTF8StringEncoding
+                                                           error:nil];
+      currentOk = currentText != nil && [currentText containsString:@"hello.py"];
       [d.leftEditor message:SCI_REPLACESEL wParam:0 lParam:(sptr_t)"X"];
       notifiedOk = [fm fileExistsAtPath:notifyOut];
+      // Closing the (only, hence placeholder-reset) left tab must deliver
+      // NPPN_FILECLOSED carrying the file path to beNotified.
+      [d removeEditor:ed fromPaneLeft:YES];
+      NSString *closedText = [NSString stringWithContentsOfFile:closedOut
+                                                       encoding:NSUTF8StringEncoding
+                                                          error:nil];
+      closedOk = closedText != nil && [closedText containsString:@"hello.py"];
     }
     [d unloadAllPlugins];
     gPluginsDirOverride = savedOverride;
     [fm removeItemAtPath:base error:nil];
-    BOOL ok = compiled && loadedOk && groupOk && invokedOk && notifiedOk;
-    std::printf("PLUGINTEST compiled=%d loaded=%d grouped=%d invoked=%d notified=%d ok=%d\n",
+    BOOL ok = compiled && loadedOk && groupOk && invokedOk && notifiedOk &&
+              currentOk && closedOk;
+    std::printf("PLUGINTEST compiled=%d loaded=%d grouped=%d invoked=%d notified=%d current=%d closed=%d ok=%d\n",
                 compiled ? 1 : 0, loadedOk ? 1 : 0, groupOk ? 1 : 0,
-                invokedOk ? 1 : 0, notifiedOk ? 1 : 0, ok ? 1 : 0);
+                invokedOk ? 1 : 0, notifiedOk ? 1 : 0, currentOk ? 1 : 0,
+                closedOk ? 1 : 0, ok ? 1 : 0);
     return ok ? 0 : 1;
   }
 }

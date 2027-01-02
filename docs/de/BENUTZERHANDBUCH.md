@@ -242,7 +242,9 @@ Native Plugins sind Mach-O-Bundles (`.dylib`) mit der Notepad++-API aus
 **Plugins → Plugins neu laden** wählen. Registrierte Plugin-Funktionen erscheinen in einem eigenen Untermenü
 nach dem Bundle-Dateinamen ohne `.dylib`-Endung (`Compare.dylib` →
 **Plugins → Compare**, `PrettyXML.dylib` → **Plugins → PrettyXML**),
-Editor-Ereignisse gehen an `beNotified`. Die Compare-Schalter
+Editor-Ereignisse gehen an `beNotified` (inkl. `NPPN_FILEOPENED`/
+`NPPN_FILECLOSED` beim Erstellen/Entfernen eines Datei-Editors), und Plugins
+können die aktuelle Datei direkt per `NPPM_GETCURRENTFILE` abfragen. Die Compare-Schalter
 **Ignore Case**, **Ignore Whitespace** und **Ignore Empty Lines** sind
 Funktionen des Compare-Plugins in dessen Untermenü — keine eigenen Plugins.
 Windows-DLL-Plugins laufen unter macOS nicht und müssen neu gebaut werden.
