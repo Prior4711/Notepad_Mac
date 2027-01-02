@@ -23118,6 +23118,89 @@ static int RunJsonToolsPluginTest(void) {
   }
 }
 
+static int RunMarkdownPreviewPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    const char *md =
+        "# Title\n\n"
+        "Hello **bold** and `code`.\n\n"
+        "- one\n- two\n\n"
+        "| A | B |\n|---|---|\n| 1 | 2 |\n\n"
+        "```swift\nlet x = 1 < 2\n```\n\n"
+        "> quoted\n\n"
+        "---\n";
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:[NSString stringWithUTF8String:md]
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *mdPath = nil;
+    void *mdHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"MarkdownPreview.dylib"]) {
+        mdPath = plugin[@"path"];
+        mdHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto convert = (char *(*)(const char *))dlsym(mdHandle, "MdPreviewHtml");
+    NSString *html = nil;
+    if (convert) {
+      char *raw = convert(md);
+      html = raw ? [NSString stringWithUTF8String:raw] : nil;
+      if (raw) free(raw);
+    }
+    BOOL coreOk = mdPath.length > 0 && convert != nullptr && html != nil &&
+                  [html containsString:@"<h1>Title</h1>"] &&
+                  [html containsString:@"<strong>bold</strong>"] &&
+                  [html containsString:@"<code>code</code>"] &&
+                  [html containsString:@"<li>one</li>"] &&
+                  [html containsString:@"<th>A</th>"] &&
+                  [html containsString:@"<td>2</td>"] &&
+                  [html containsString:@"language-swift"] &&
+                  [html containsString:@"1 &lt; 2"] &&
+                  [html containsString:@"<blockquote>"] &&
+                  [html containsString:@"<hr>"];
+    // Opening the preview window must not crash (headless-safe smoke check).
+    BOOL toggleOk = NO;
+    if (mdPath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : mdPath, @"funcName" : @"Toggle Preview"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = coreOk && toggleOk;
+    std::printf("MARKDOWNPREVIEWTEST loaded=%d core=%d toggle=%d ok=%d\n",
+                mdPath.length ? 1 : 0, coreOk ? 1 : 0, toggleOk ? 1 : 0,
+                ok ? 1 : 0);
+    if (!ok)
+      std::fprintf(stderr, "MARKDOWNPREVIEWTEST html:\n%s\n",
+                   html.UTF8String ?: "(null)");
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25586,6 +25669,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--markdownpreviewtest"]) {
+      return RunMarkdownPreviewPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--jsontooltest"]) {
       return RunJsonToolsPluginTest();

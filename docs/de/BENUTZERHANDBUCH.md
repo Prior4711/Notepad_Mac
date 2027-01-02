@@ -253,7 +253,10 @@ ein; **Plugins → PrettyXML → Compact XML** entfernt die Einrückung wieder).
 (**Plugins → JSONTools → Format JSON** / **Minify JSON** / **Sort Keys & Format** /
 **Validate JSON**) formatiert, minimiert, sortiert Schlüssel und validiert JSON in der
 Selektion (oder im ganzen Dokument); Validierungsfehler werden mit Zeile:Spalte gemeldet und
-das fehlerhafte Zeichen wird markiert. Zahlen-/String-Tokens bleiben unverändert erhalten.
+das fehlerhafte Zeichen wird markiert. Zahlen-/String-Tokens bleiben unverändert erhalten. **Markdown Preview**
+(**Plugins → MarkdownPreview → Toggle Preview**) zeigt das gerenderte Markdown des fokussierten Editors in einem eigenen Fenster
+und aktualisiert live beim Tippen (relative Bilder lösen über den Dateiordner auf; rohes HTML wird escaped, die Scrollposition
+wird nicht mit dem Editor synchronisiert).
 Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

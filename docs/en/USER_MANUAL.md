@@ -245,7 +245,10 @@ indentation). **JSON Tools** (**Plugins → JSONTools → Format JSON** /
 minifies, key-sorts, and validates JSON in the selection (or whole
 document); validation errors are reported with line:column and the
 offending character is selected. Number/string tokens are preserved
-verbatim. The bundled **Compare** plugin
+verbatim. **Markdown Preview** (**Plugins → MarkdownPreview → Toggle Preview**)
+shows the focused editor's Markdown rendered in its own window and updates
+live while you type (relative images resolve against the file's folder;
+raw HTML is escaped, and scroll position is not synced with the editor). The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added

@@ -128,6 +128,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--plugintest` | Plugin system end-to-end: compiles a throwaway `.dylib`, loads it via the plugin host, checks the grouped **Plugins → TestPlugin → Hello** submenu, invokes its menu function (host `NPPM_GETFILENAME`/`NPPM_GETCURRENTFILE` round-trips) and checks `beNotified` forwarding incl. `NPPN_FILECLOSED` on tab close |
 | `--prettyxmltest` | Bundled Pretty XML plugin: loads `PrettyXML.dylib` from the app bundle, runs Pretty XML and Compact XML on messy XML and compares the exact output |
 | `--jsontooltest` | Bundled JSON Tools plugin: loads `JSONTools.dylib`, checks exact Format/Minify/Sort-Keys output and that Validate leaves valid and invalid JSON untouched |
+| `--markdownpreviewtest` | Bundled Markdown Preview plugin: loads `MarkdownPreview.dylib`, checks the exported `MdPreviewHtml` conversion (headings, emphasis, lists, table, fenced code, blockquote, hr; HTML escaped) and opens/closes the preview window headlessly |
 | `--compareplugintest` | Bundled Compare plugin: loads `Compare.dylib`, checks menu registration and the exact unified-diff core output for two files and for three files (each vs. the first) |
 | `--tasktest`, `--task2test` | Task runner/parser incl. injection protection for shell auto tasks (paths as positional parameters) |
 | `--cargotest` | Cargo detection |
