@@ -256,7 +256,11 @@ auto-detected, and quoted fields (with doubled quotes) are handled. **SQL Format
 (**Plugins → SqlFormatter → Format SQL** / **Uppercase Keywords**) lays SQL out
 clause-per-line (SELECT/FROM/WHERE/JOIN/GROUP BY/ORDER BY/AND/OR/subqueries/CASE)
 with keywords uppercased, working on the selection or whole document; strings,
-quoted identifiers, and comments are left untouched. The bundled **Compare** plugin
+quoted identifiers, and comments are left untouched. **Hex Viewer**
+(**Plugins → HexViewer → Toggle Hex Viewer**) is a small binary editor in
+its own window: Open… loads a file (up to 64 MiB), rows show offset |
+16 hex bytes | ASCII, hex cells are editable (two-digit values), and
+Save / Save As… write back to disk (modified files are marked `*`). The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added

@@ -262,7 +262,10 @@ zeigt die CSV/TSV-Daten des fokussierten Editors als Raster (erste Zeile = Spalt
 erkannt, zitierte Felder (mit verdoppelten Anführungszeichen) werden unterstützt. **SQL Formatter**
 (**Plugins → SqlFormatter → Format SQL** / **Uppercase Keywords**) formatiert SQL klauselweise pro Zeile
 (SELECT/FROM/WHERE/JOIN/GROUP BY/ORDER BY/AND/OR/Subqueries/CASE) mit großgeschriebenen Schlüsselwörtern,
-auf Selektion oder ganzes Dokument; Strings, zitierte Bezeichner und Kommentare bleiben unverändert.
+auf Selektion oder ganzes Dokument; Strings, zitierte Bezeichner und Kommentare bleiben unverändert. **Hex Viewer**
+(**Plugins → HexViewer → Toggle Hex Viewer**) ist ein kleiner Binäreditor in eigenem Fenster: Open… lädt eine Datei (bis 64 MiB),
+Zeilen zeigen Offset | 16 Hex-Bytes | ASCII, Hex-Zellen sind editierbar (zweistellige Werte), und Save / Save As… schreiben
+zurück auf die Platte (geänderte Dateien sind mit `*` markiert).
 Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

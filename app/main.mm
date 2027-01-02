@@ -23359,6 +23359,85 @@ static int RunSqlFormatterPluginTest(void) {
   }
 }
 
+static int RunHexViewerPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@""
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *hexPath = nil;
+    void *hexHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"HexViewer.dylib"]) {
+        hexPath = plugin[@"path"];
+        hexHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto parseByte = (int (*)(const char *))dlsym(hexHandle, "HexParseByte");
+    auto dumpRow = (char *(*)(const unsigned char *, long long, long long))
+        dlsym(hexHandle, "HexDumpRow");
+    auto applyEdit = (int (*)(unsigned char *, long long, long long,
+                              const char *))dlsym(hexHandle, "HexApplyEdit");
+    unsigned char data[] = {'H', 'i', 0x00, 0xFF};
+    BOOL coreOk = NO;
+    std::string dump;
+    if (parseByte && dumpRow && applyEdit) {
+      char *raw = dumpRow(data, 4, 0);
+      if (raw) {
+        dump = raw;
+        free(raw);
+      }
+      BOOL editOk = applyEdit(data, 4, 1, "21") == 1 && data[1] == 0x21 &&
+                    applyEdit(data, 4, 1, "zz") == 0 && data[1] == 0x21 &&
+                    applyEdit(data, 4, 9, "00") == 0;
+      coreOk =
+          parseByte("0a") == 10 && parseByte(" FF ") == 255 &&
+          parseByte("g1") == -1 && parseByte("123") == -1 &&
+          parseByte("") == -1 && editOk &&
+          dump.rfind("00000000  48 69 00 FF", 0) == 0 &&
+          dump.find("|Hi..|") != std::string::npos;
+    }
+    BOOL toggleOk = NO;
+    if (hexPath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject =
+          @{@"path" : hexPath, @"funcName" : @"Toggle Hex Viewer"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = hexPath.length > 0 && coreOk && toggleOk;
+    std::printf("HEXVIEWERTEST loaded=%d core=%d toggle=%d ok=%d\n",
+                hexPath.length ? 1 : 0, coreOk ? 1 : 0, toggleOk ? 1 : 0,
+                ok ? 1 : 0);
+    if (!ok) std::fprintf(stderr, "HEXVIEWERTEST dump:\n%s\n", dump.c_str());
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25827,6 +25906,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--hexviewertest"]) {
+      return RunHexViewerPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--sqlformatertest"]) {
       return RunSqlFormatterPluginTest();

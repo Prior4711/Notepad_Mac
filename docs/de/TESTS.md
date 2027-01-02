@@ -132,6 +132,7 @@ $B --dapclienttest "$(pwd)/build/daptest/main" "$(pwd)/build/daptest/main.c"
 | `--markdownpreviewtest` | Mitgeliefertes Markdown-Preview-Plugin: lädt `MarkdownPreview.dylib`, prüft die exportierte `MdPreviewHtml`-Konvertierung (Überschriften, Hervorhebung, Listen, Tabelle, Fenced Code, Zitat, Trennlinie; HTML escaped) und öffnet/schließt das Vorschaufenster kopflos |
 | `--csvviewertest` | Mitgeliefertes CSV-Viewer-Plugin: lädt `CsvViewer.dylib`, prüft den exportierten Parser `CsvPreviewText` (Semikolon-Erkennung, zitierte Felder/verdoppelte Quotes, Komma) und die exakte Align-Columns-Ausgabe und schaltet das Rasterfenster kopflos um |
 | `--sqlformatertest` | Mitgeliefertes SQL-Formatter-Plugin: lädt `SqlFormatter.dylib`, prüft die exakte Format-SQL-Ausgabe (Klauseln, AND-Fortsetzung, qualifizierte Namen, String-Literal) und Uppercase Keywords mit erhaltenen Strings/Kommentaren, über den Editor und die exportierten Kerne |
+| `--hexviewertest` | Mitgeliefertes Hex-Viewer-Plugin: lädt `HexViewer.dylib`, prüft die exportierten Helfer (`HexParseByte` gültig/ungültig, `HexDumpRow`-Layout Offset/Hex/ASCII, `HexApplyEdit`-Grenzen) und schaltet das Editorfenster kopflos um |
 | `--compareplugintest` | Mitgeliefertes Compare-Plugin: lädt `Compare.dylib`, prüft die Menüregistrierung und die exakte Unified-Diff-Kernausgabe für zwei und für drei Dateien (jeweils gegen die erste) |
 | `--tasktest`, `--task2test` | Task-Runner/Parser inkl. Injection-Schutz für Shell-Auto-Tasks (Pfade als Positionsparameter) |
 | `--cargotest` | Cargo-Erkennung |
