@@ -2,6 +2,7 @@
 
 ## Phase 5 – Version 0.5.0 (current)
 - Version 0.5.0 in `Info.plist` (`CFBundleShortVersionString` 0.5.0, `CFBundleVersion` 5); release tag `v0.5.0`, packages `Notepad++-0.5.0.zip/.dmg`.
+- Bundled **Generators** plugin (`plugins/generators/`): **Toggle Generators** / **Insert UUID** under **Plugins → Generators** — UUID v4, passwords (length/charset options), lorem ipsum and random hex from `arc4random_buf`, inserted at the caret replacing the selection; cores exported as `Gen*`, covered by `--generatorstest`.
 - Bundled **HTML Preview** plugin (`plugins/html/`): **Toggle Preview** under **Plugins → HtmlPreview** renders the focused editor's HTML in a WKWebView (JavaScript disabled, relative resources via the file's folder) with debounced live updates; fragments are wrapped in a minimal page shell (`HtmlWrapPage`), covered by `--htmlpreviewtest`.
 - Bundled **TODO Scanner** plugin (`plugins/todo/`): **Scan for TODOs** under **Plugins → TodoScanner** lists TODO/FIXME/HACK/XXX markers across all open editors (tag, file, line, text) with live rescan while the window is open; clicking a row jumps to the occurrence. Scan core exported as `TodoScanText`, covered by `--todoscannertest`.
 - Plugin API: `NPPM_GOTOEDITOR` host call (combined editor index + 1-based line; activates the tab and moves the caret there) — used by the TODO Scanner's click-to-jump and available to all plugins.

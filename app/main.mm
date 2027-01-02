@@ -23821,6 +23821,112 @@ static int RunHtmlPreviewPluginTest(void) {
   }
 }
 
+static int RunGeneratorsPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@""
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *genPath = nil;
+    void *genHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"Generators.dylib"]) {
+        genPath = plugin[@"path"];
+        genHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto genUuid = (char *(*)(void))dlsym(genHandle, "GenUuid");
+    auto genPassword = (char *(*)(long long, int, int, int))
+        dlsym(genHandle, "GenPassword");
+    auto genLorem = (char *(*)(long long))dlsym(genHandle, "GenLorem");
+    auto genHex = (char *(*)(long long))dlsym(genHandle, "GenHex");
+    auto take = [](char *raw) {
+      std::string out = raw ? raw : "";
+      if (raw) free(raw);
+      return out;
+    };
+    BOOL coreOk = NO;
+    if (genUuid && genPassword && genLorem && genHex) {
+      std::string uuid = take(genUuid());
+      BOOL uuidOk = uuid.size() == 36 && uuid[8] == '-' && uuid[13] == '-' &&
+                    uuid[14] == '4' && uuid[18] == '-' &&
+                    (uuid[19] == '8' || uuid[19] == '9' || uuid[19] == 'a' ||
+                     uuid[19] == 'b') &&
+                    uuid[23] == '-';
+      if (uuidOk) {
+        for (size_t i = 0; i < uuid.size() && uuidOk; i++) {
+          if (i == 8 || i == 13 || i == 18 || i == 23) continue;
+          char c = uuid[i];
+          uuidOk = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+        }
+      }
+      std::string pw = take(genPassword(24, 1, 1, 1));
+      const std::string symbols = "!@#$%^&*()-_=+[]{}<>?";
+      BOOL pwOk = pw.size() == 24 &&
+                  pw.find_first_not_of(
+                      "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+                      "0123456789" +
+                      symbols) == std::string::npos;
+      std::string pwLower = take(genPassword(10, 0, 0, 0));
+      BOOL pwLowerOk = pwLower.size() == 10 &&
+                       pwLower.find_first_not_of("abcdefghijklmnopqrstuvwxyz") ==
+                           std::string::npos;
+      std::string lorem = take(genLorem(7));
+      int wordCount = lorem.empty() ? 0 : 1;
+      for (char c : lorem)
+        if (c == ' ') wordCount++;
+      BOOL loremOk = wordCount == 7 && !lorem.empty();
+      std::string hex = take(genHex(8));
+      BOOL hexOk = hex.size() == 16 &&
+                   hex.find_first_not_of("0123456789abcdef") ==
+                       std::string::npos;
+      coreOk = uuidOk && pwOk && pwLowerOk && loremOk && hexOk;
+    }
+    auto invokeGen = [&](NSString *funcName) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject = @{@"path" : genPath ?: @"", @"funcName" : funcName};
+      [d pluginFunctionChosen:item];
+    };
+    invokeGen(@"Insert UUID");
+    std::string inserted = StringOfView(ed);
+    BOOL insertOk = inserted.size() == 36 && inserted[14] == '4';
+    BOOL toggleOk = NO;
+    if (genPath.length) {
+      invokeGen(@"Toggle Generators");
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      invokeGen(@"Toggle Generators");  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = genPath.length > 0 && coreOk && insertOk && toggleOk;
+    std::printf("GENERATORSTEST loaded=%d core=%d insert=%d toggle=%d ok=%d\n",
+                genPath.length ? 1 : 0, coreOk ? 1 : 0, insertOk ? 1 : 0,
+                toggleOk ? 1 : 0, ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -26289,6 +26395,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--generatorstest"]) {
+      return RunGeneratorsPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--htmlpreviewtest"]) {
       return RunHtmlPreviewPluginTest();

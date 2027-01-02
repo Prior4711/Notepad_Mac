@@ -271,14 +271,24 @@ document with a swatch, and clicking a row jumps to the occurrence. **HTML Previ
 (**Plugins → HtmlPreview → Toggle Preview**) renders the focused editor's
 HTML in its own window and updates live while typing (relative CSS/images
 resolve against the file's folder; JavaScript is disabled in the preview).
-Fragments without an `<html>` tag get a minimal page shell. **TODO Scanner**
+Fragments without an `<html>` tag get a minimal page shell. **Generators**
+(**Plugins → Generators → Toggle Generators** / **Insert UUID**) creates
+random values (system CSPRNG via `arc4random_buf`): UUID v4, passwords
+(length and uppercase/digits/symbols options), lorem ipsum (word count),
+and random hex — **Insert** places the result at the caret, replacing the
+selection; **Insert UUID** inserts a fresh UUID immediately. **TODO Scanner**
 (**Plugins → TodoScanner → Scan for TODOs**) lists TODO/FIXME/HACK/XXX markers
 across all open editors (tag, file, line, text), rescans live while open,
 and clicking a row jumps to the occurrence. **HTML Preview**
 (**Plugins → HtmlPreview → Toggle Preview**) renders the focused editor's
 HTML in its own window and updates live while typing (relative CSS/images
 resolve against the file's folder; JavaScript is disabled in the preview).
-Fragments without an `<html>` tag get a minimal page shell. **Text Tools**
+Fragments without an `<html>` tag get a minimal page shell. **Generators**
+(**Plugins → Generators → Toggle Generators** / **Insert UUID**) creates
+random values (system CSPRNG via `arc4random_buf`): UUID v4, passwords
+(length and uppercase/digits/symbols options), lorem ipsum (word count),
+and random hex — **Insert** places the result at the caret, replacing the
+selection; **Insert UUID** inserts a fresh UUID immediately. **Text Tools**
 (**Plugins → TextTools → …**) are small helpers for the selection (or whole
 document): Remove Duplicate Lines (first occurrence wins), Join Lines
 (single spaces, blank lines dropped), Wrap Lines (80) word-wraps paragraphs,
