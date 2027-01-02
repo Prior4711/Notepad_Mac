@@ -265,7 +265,10 @@ erkannt, zitierte Felder (mit verdoppelten Anführungszeichen) werden unterstüt
 auf Selektion oder ganzes Dokument; Strings, zitierte Bezeichner und Kommentare bleiben unverändert. **Hex Viewer**
 (**Plugins → HexViewer → Toggle Hex Viewer**) ist ein kleiner Binäreditor in eigenem Fenster: Open… lädt eine Datei (bis 64 MiB),
 Zeilen zeigen Offset | 16 Hex-Bytes | ASCII, Hex-Zellen sind editierbar (zweistellige Werte), und Save / Save As… schreiben
-zurück auf die Platte (geänderte Dateien sind mit `*` markiert).
+zurück auf die Platte (geänderte Dateien sind mit `*` markiert). **Color Picker**
+(**Plugins → ColorPicker → Insert Color…** / **Toggle Color Preview**) öffnet das macOS-Farbpanel und fügt die gewählte Farbe als Hex in den Editor ein
+(#RRGGBB, mit Alpha als #RRGGBBAA) und ersetzt dabei den zuvor eingefügten Wert beim Ziehen; die Vorschau listet jede Hex-/rgb()-/hsl()-Farbe
+im Dokument mit Farbfläche, und ein Klick auf eine Zeile springt zur Fundstelle.
 Das mitgelieferte
 **Compare**-Plugin (**Plugins → Compare → Compare Files…** oder **Compare Open
 Files**) zeigt einen Meld-artigen Drei-Spalten-Diff in einem eigenen Fenster

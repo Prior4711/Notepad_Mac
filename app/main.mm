@@ -23438,6 +23438,81 @@ static int RunHexViewerPluginTest(void) {
   }
 }
 
+static int RunColorPickerPluginTest(void) {
+  @autoreleasepool {
+    [NSApplication sharedApplication];
+    AppDelegate *d = [[AppDelegate alloc] init];
+    d.leftTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.rightTabView = [[NSTabView alloc] initWithFrame:NSMakeRect(0, 0, 300, 300)];
+    d.leftEditors = [NSMutableArray array];
+    d.rightEditors = [NSMutableArray array];
+    d.leftPaths = [NSMutableArray array];
+    d.rightPaths = [NSMutableArray array];
+    d.leftEncodings = [NSMutableArray array];
+    d.rightEncodings = [NSMutableArray array];
+    ScintillaView *ed = [d addEditorToTabView:d.leftTabView
+                                       editors:d.leftEditors
+                                         paths:d.leftPaths
+                                     encodings:d.leftEncodings
+                                          path:nil
+                                   initialText:@"a{color:#f00;background:rgb(0, 128, 255)}\n"
+                                           @"/* hsl(120, 100%, 25%) */\n"
+                                         label:@"Untitled"];
+    d.leftEditor = ed;
+    NSString *savedOverride = gPluginsDirOverride;
+    NSString *plugInsDir = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Contents/PlugIns"];
+    gPluginsDirOverride = plugInsDir;
+    [d loadPlugins];
+    NSString *colorPath = nil;
+    void *colorHandle = NULL;
+    for (NSDictionary *plugin in d.loadedPlugins) {
+      if ([plugin[@"path"] hasSuffix:@"ColorPicker.dylib"]) {
+        colorPath = plugin[@"path"];
+        colorHandle = [plugin[@"handle"] pointerValue];
+      }
+    }
+    auto parseToken = (int (*)(const char *, unsigned char *))
+        dlsym(colorHandle, "ColorParseToken");
+    auto scanText = (char *(*)(const char *))dlsym(colorHandle, "ColorScanText");
+    BOOL coreOk = NO;
+    if (parseToken && scanText) {
+      unsigned char rgba[4] = {0};
+      BOOL hexOk = parseToken("#0F08", rgba) == 1 && rgba[0] == 0 &&
+                   rgba[1] == 255 && rgba[2] == 0 && rgba[3] == 136;
+      BOOL badOk = parseToken("#12345", rgba) == 0 &&
+                   parseToken("rgb(256,0,0)", rgba) == 0 &&
+                   parseToken("notacolor", rgba) == 0;
+      char *raw = scanText("a{color:#f00;background:rgb(0, 128, 255)}\n"
+                           "/* hsl(120, 100%, 25%) */\n");
+      NSString *scan = raw ? [NSString stringWithUTF8String:raw] : nil;
+      if (raw) free(raw);
+      coreOk = hexOk && badOk && scan != nil &&
+               [scan containsString:@"1:9\t8\t#f00\t#FF0000"] &&
+               [scan containsString:@"rgb(0, 128, 255)\t#0080FF"] &&
+               [scan containsString:@"hsl(120, 100%, 25%)\t#008000"];
+    }
+    BOOL toggleOk = NO;
+    if (colorPath.length) {
+      NSMenuItem *item = [[NSMenuItem alloc] init];
+      item.representedObject =
+          @{@"path" : colorPath, @"funcName" : @"Toggle Color Preview"};
+      [d pluginFunctionChosen:item];
+      [[NSRunLoop currentRunLoop]
+          runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+      toggleOk = YES;
+      [d pluginFunctionChosen:item];  // close again
+    }
+    [d unloadAllPlugins];
+    gPluginsDirOverride = savedOverride;
+    BOOL ok = colorPath.length > 0 && coreOk && toggleOk;
+    std::printf("COLORPICKERTEST loaded=%d core=%d toggle=%d ok=%d\n",
+                colorPath.length ? 1 : 0, coreOk ? 1 : 0, toggleOk ? 1 : 0,
+                ok ? 1 : 0);
+    return ok ? 0 : 1;
+  }
+}
+
 static int RunPluginTest(void) {
   @autoreleasepool {
     [NSApplication sharedApplication];
@@ -25906,6 +25981,9 @@ int main(int argc, const char *argv[]) {
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--prettyxmltest"]) {
       return RunPrettyXmlPluginTest();
+    }
+    if (args.count > 1 && [args[1] isEqualToString:@"--colorpickertest"]) {
+      return RunColorPickerPluginTest();
     }
     if (args.count > 1 && [args[1] isEqualToString:@"--hexviewertest"]) {
       return RunHexViewerPluginTest();

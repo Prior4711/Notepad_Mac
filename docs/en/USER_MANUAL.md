@@ -260,7 +260,12 @@ quoted identifiers, and comments are left untouched. **Hex Viewer**
 (**Plugins → HexViewer → Toggle Hex Viewer**) is a small binary editor in
 its own window: Open… loads a file (up to 64 MiB), rows show offset |
 16 hex bytes | ASCII, hex cells are editable (two-digit values), and
-Save / Save As… write back to disk (modified files are marked `*`). The bundled **Compare** plugin
+Save / Save As… write back to disk (modified files are marked `*`). **Color Picker**
+(**Plugins → ColorPicker → Insert Color…** / **Toggle Color Preview**) opens the
+macOS color panel and inserts the picked color into the editor as hex
+(#RRGGBB, with alpha as #RRGGBBAA), replacing the previously inserted
+value while dragging; the preview lists every hex/rgb()/hsl() color in the
+document with a swatch, and clicking a row jumps to the occurrence. The bundled **Compare** plugin
 (**Plugins → Compare → Compare Files…** or **Compare Open Files**) shows a colored,
 Meld-style three-column diff in its own window (file 1 left, change
 markers in the middle gutter, file 2 right; deleted lines red, added
